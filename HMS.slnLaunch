@@ -1,0 +1,19 @@
+[
+  {
+    "Name": "start",
+    "Projects": [
+      {
+        "Path": "DMC_Framework\\DMC_API\\DMC_API.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "DMC_Framework\\TFCommon_API\\TFCommon_API.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "WebApps\\HMS_App\\HMS_App.csproj",
+        "Action": "Start"
+      }
+    ]
+  }
+]
