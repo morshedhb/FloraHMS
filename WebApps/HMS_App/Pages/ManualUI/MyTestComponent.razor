@@ -9,6 +9,8 @@
 @inject FormSettings formSettings
 @inject fxSessionService sessionService
 
+
+
 <h3>MyTestComponent</h3>
 
 @code {
@@ -16,30 +18,8 @@
     void testDBCalling()
     {
         string sql = $@"select * from user_info where user_code = 10 and user_Name = 'abc'";
-        //DataTable dt = sql.getDataTable();
-        DataSet dataSet = sql.getDataSet();
-
-        if (dataSet != null && dataSet.Tables.Count > 0)
-        {
-            DataTable dt = dataSet.Tables[0];
-            if (dt.Rows.Count > 0)
-            {
-                foreach (DataRow row in dt.Rows)
-                {
-                    string userCode = row["user_code"].ToString();
-                    string userName = row["user_Name"].ToString();
-                    Console.WriteLine($"User Code: {userCode}, User Name: {userName}");
-                }
-            }
-            else
-            {
-                Console.WriteLine("No rows found.");
-            }
-        }
-        else
-        {
-            Console.WriteLine("No tables found in the dataset.");
-        }
+        DataTable dt = sql.getDataTable();
     }
+
 
 }

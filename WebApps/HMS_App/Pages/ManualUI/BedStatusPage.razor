@@ -1,4 +1,5 @@
 ﻿@page "/BedStatusPage"
+@page "/BedStatusPage/{somevaue}"
 
 
 @using FBUtility
@@ -8,1118 +9,320 @@
 @using TFEntity
 @using TFEntity.DMC
 @using HMS_App.Pages.DTO
-@using Blazorise
 
-@inject IJSRuntime JS
+
 @inject NavigationManager navigationManager
 @inject FormSettings formSettings
 @inject fxSessionService sessionService
 
-@code {
-    private string PageTitle = "Bed Status";
-}
-
-<PageTitle>@PageTitle</PageTitle>
+<PageTitle>Bed Status</PageTitle>
 
 <style>
-    .box-container {
-/*         display: flex;
-        flex-wrap: wrap;
-        gap: 10px;
-        margin-bottom: 1rem; */
-
-        display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    padding: 10px;
+    body {
+        background: #f8f9fa;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
     }
 
-    .bed-box {
-/*         flex-shrink: 0;
-        flex: 0 0 110px;
-        height: 110px;
-        border: 1px solid #dee2e6;
-        border-radius: 6px;
-        display: flex;
-        justify-content: center;
-        text-align: center;
-        overflow: hidden;
-        color:white!important */
-
-        width: 100px;       /* fixed width */
-    height: 100px;      /* fixed height */
-    background: green;
-    color: white;
-    border-radius: 6px;
-    font-weight: bold;
-    text-align: center;
-    cursor: pointer;
-
-    display: flex;          /* center align */
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-
-    overflow: hidden;       /* hide overflow text */
-    text-overflow: ellipsis;
-        
+    .container {
+        /*margin-top: 2rem;*/
+        padding: 0rem 1rem;
+        background: #fff;
+        border-radius: 0.5rem;
+        box-shadow: 0 0.2rem 0.5rem rgba(0,0,0,0.1);
     }
-    .bed-box span {
-    font-size: 12px;    /* ছোট font এ patient info */
-    white-space: nowrap;
-}
 
-        .bed-box:hover {
-            transform: translateY(-6px) scale(1.05);
-            box-shadow: 0 0 6px rgba(13, 110, 253, 0.3);
+    .form-inline-label {
+        display: flex;
+        align-items: center;
+        gap: 0.2rem; /* reduced gap */
+        white-space: nowrap;
+    }
+
+        .form-inline-label label {
+            font-size: 0.85rem; /* increased font size */
+            font-weight: 600;
+            color: #6c757d;
+            min-width: 65px;
+            user-select: none;
         }
 
-    .color-box:hover {
-        text-decoration: underline;
-        cursor: pointer;
-        font-weight: bold !important;
+    .form-control-sm {
+        height: 28px; /* slightly smaller */
+        font-size: 0.85rem;
+        padding: 0.2rem 0.5rem;
+        border-radius: 0.3rem;
+        box-shadow: none;
+        border: 1px solid #ced4da;
+        transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
     }
 
-    .context-menu {
-        position: fixed; /* Use fixed to position relative to the viewport */
-        z-index: 1000;
-        background-color: white;
-        border: 1px solid #ccc;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-        list-style: none;
-        padding: 5px 0;
+        .form-control-sm:focus {
+            border-color: #495057;
+            box-shadow: 0 0 0 0.2rem rgba(33, 37, 41, 0.25);
+        }
+
+    .autocomplete-wrapper {
+        position: relative;
+        width: 100%;
+    }
+
+    .dropdown-menu {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        max-height: 220px;
+        overflow-y: auto;
+        background: #fff;
+        border: 1px solid rgba(0,0,0,.15);
+        border-radius: 0 0 0.375rem 0.375rem;
+        z-index: 1050;
+        padding: 0;
         margin: 0;
-        border-radius: 5px;
-        display: none; /* Hide by default */
-    }
-    
-    .context-menu.show {
-        display: block; /* Show when active */
+        box-shadow: 0 0.5rem 1rem rgba(0,0,0,.15);
     }
 
-    .context-menu li {
-        padding: 8px 12px;
+        .dropdown-menu.show {
+            display: block;
+        }
+
+    /* Dropdown list items */
+    #menu1 li, #menu2 li {
+        list-style: none;
+        padding: 0.4rem 0.8rem;
         cursor: pointer;
+        font-size: 0.85rem;
+        color: #212529;
+        border-bottom: 1px solid #e9ecef;
+        transition: background-color 0.15s ease-in-out;
     }
 
-    .context-menu li:hover {
-        background-color: #f0f0f0;
+        #menu1 li:hover, #menu2 li:hover {
+            background-color: #f1f3f5;
+        }
+
+    /* Table styles in dropdown */
+    #menu3 table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.85rem;
+        user-select: none;
     }
-    .context-menu-backdrop {
-    position: fixed;
-    top: 0; left: 0;
-    width: 100%; height: 100%;
-    z-index: 9998;
-}
+
+    #menu3 th, #menu3 td {
+        padding: 0.4rem 0.6rem;
+        border: 1px solid #dee2e6;
+        text-align: left;
+    }
+
+    #menu3 thead tr {
+        background-color: #f8f9fa;
+        font-weight: 600;
+        color: #495057;
+    }
+
+    #menu3 tbody tr {
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+    }
+
+        #menu3 tbody tr:hover {
+            background-color: #e9ecef;
+        }
+
+    /* Link Buttons */
+    .link-label a {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #fff;
+        background-color: #0d6efd;
+        padding: 0.35rem 0.7rem;
+        border-radius: 0.3rem;
+        text-decoration: none;
+        display: inline-block;
+        user-select: none;
+        transition: background-color 0.2s ease;
+        white-space: nowrap;
+    }
+
+        .link-label a:hover {
+            background-color: #0b5ed7;
+        }
+
+    /* Responsive adjustments */
+   /*  media (max-width: 576px) {
+        .form-inline-label
+
+    {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.2rem;
+    }
+
+    .form-inline-label label {
+        min-width: auto;
+    }
+
+    .link-label a {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.8rem;
+    }
+ */
+    }
 </style>
-
-
+  
 <div class="container">
-    <div class="form-group d-flex flex-wrap align-items-center gap-3 text-nowrap">
-        <div class="d-flex align-items-center gap-2">
-        <span style="margin:5px!important">Bed Category:</span>
-            <select class="form-control"
-                @bind="bedCategory">
-            <option value=0>[ All ]</option>
-            @foreach (var cat in bedCategories)
-            {
-                <option value="@cat.BedCategoryId">@cat.BedCategoryName</option>
-            }
-        </select>
+    <div class="row align-items-center g-3">
+        <!-- Dropdown 1 -->
+        <div class="col-md-2 col-6">
+            <div class="form-inline-label">
+                <label for="input1">Fruit A:</label>
+                <div class="autocomplete-wrapper">
+                    <input type="text"
+                           class="form-control form-control-sm"
+                           id="input1"
+                           placeholder="Select Fruit A..."
+                           oninput="filterDropdown('input1', 'menu1')"
+                           onfocus="showDropdown('menu1')"
+                           onblur="hideDropdown('menu1')"
+                           autocomplete="off" />
+                    <ul class="dropdown-menu" id="menu1" tabindex="-1">
+                        <li onclick="selectItem('input1', 'Apple')">Apple</li>
+                        <li onclick="selectItem('input1', 'Banana')">Banana</li>
+                        <li onclick="selectItem('input1', 'Cherry')">Cherry</li>
+                        <li onclick="selectItem('input1', 'Date')">Date</li>
+                    </ul>
+                </div>
+            </div>
         </div>
-        <div class="d-flex align-items-center gap-2">
-        <span style="margin:5px!important">Bed Status:</span>
-        <select @bind="bedStatus"
-                class="form-control">
-            <option value="">[ All ]</option>
-            @foreach (var status in bedCateStatus)
-            {
-                <option value="@status.BedStatusCode" style="background: @status.BedStatusColor;">@status.BedStatusName</option>
-            }
-        </select>
+
+        <!-- Dropdown 2 -->
+        <div class="col-md-2 col-6">
+            <div class="form-inline-label">
+                <label for="input2">Fruit B:</label>
+                <div class="autocomplete-wrapper">
+                    <input type="text"
+                           class="form-control form-control-sm"
+                           id="input2"
+                           placeholder="Select Fruit B..."
+                           oninput="filterDropdown('input2', 'menu2')"
+                           onfocus="showDropdown('menu2')"
+                           onblur="hideDropdown('menu2')"
+                           autocomplete="off" />
+                    <ul class="dropdown-menu" id="menu2" tabindex="-1">
+                        <li onclick="selectItem('input2', 'Elderberry')">Elderberry</li>
+                        <li onclick="selectItem('input2', 'Fig')">Fig</li>
+                        <li onclick="selectItem('input2', 'Grape')">Grape</li>
+                        <li onclick="selectItem('input2', 'Honeydew')">Honeydew</li>
+                    </ul>
+                </div>
+            </div>
         </div>
-        <div class="d-flex align-items-center gap-2 position-relative">
-            <span style="margin:5px!important">Patient:</span>
 
-            <input id="sText" class="form-control"
-                   style="width:100%;"
-                   placeholder="Select Patient..."
-                   @bind="searchText"
-                   @bind:event="oninput"
-                   @onfocus="() => showDropdown = true"
-                   @onblur="HideDropdown"
-                   />
-
-            @if (showDropdown && filteredPatients.Any())
-            {
-                <div class="border position-absolute bg-white"
-                     style="top:100%; width:auto; max-height:400px; overflow-y:auto; z-index:1050;">
-
-                    <table class="table table-sm table-bordered table-hover mb-0">
-                        <thead class="table-light" style="position: sticky; top: 0; z-index: 10;  background-color:lightblue;">
-                            <tr>
-                                <th>UHID</th>
-                                <th>IP No.</th>
-                                <th>Name</th>
-                                <th>Age/Gender</th>
-                                <th>Ward/Bed</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var pat in filteredPatients)
-                            {
-                                
-                                <tr id="@pat.RegistrationId" style="cursor:pointer;"
-                                    @onclick="() => SelectPatient1(pat.PatientName, pat.RegistrationId)">
-                                    <td>@pat.RegistrationNo</td>
-                                    <td>@pat.EncounterNo</td>
-                                    <td>@((MarkupString)pat.PatientName)</td>
-                                    <td>@pat.AgeGender</td>
-                                    <td>@pat.Ward_Bed</td>
+        <!-- Dropdown 3 with table -->
+        <div class="col-md-3 col-12">
+            <div class="form-inline-label">
+                <label for="input3">Fruit C:</label>
+                <div class="autocomplete-wrapper">
+                    <input type="text"
+                           class="form-control form-control-sm"
+                           id="input3"
+                           placeholder="Select Fruit C..."
+                           oninput="filterTableDropdown()"
+                           onfocus="showDropdown('menu3')"
+                           onblur="hideDropdown('menu3')"
+                           autocomplete="off" />
+                    <div class="dropdown-menu p-2" id="menu3" tabindex="-1">
+                        <table class="table table-sm table-bordered table-hover mb-0">
+                            <thead>
+                                <tr class="table-light">
+                                    <th>Name</th>
+                                    <th>Code</th>
                                 </tr>
-                            }
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody id="tableBody">
+                                <tr onclick="selectItem('input3', 'Jackfruit')">
+                                    <td>Jackfruit</td>
+                                    <td>JF</td>
+                                </tr>
+                                <tr onclick="selectItem('input3', 'Kiwi')">
+                                    <td>Kiwi</td>
+                                    <td>KW</td>
+                                </tr>
+                                <tr onclick="selectItem('input3', 'Lemon')">
+                                    <td>Lemon</td>
+                                    <td>LM</td>
+                                </tr>
+                                <tr onclick="selectItem('input3', 'Mango')">
+                                    <td>Mango</td>
+                                    <td>MG</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
-            }
+            </div>
         </div>
-        
-        <div>
-            <label id="showAll" style="margin:5px!important; font-weight:bold!important; cursor:pointer;"   onmouseover="this.style.textDecoration='underline';"
-                   onmouseout="this.style.textDecoration='none';" @onclick="ClearAllAsync">Show All</label>
-            <label id="preBedCategory" style="margin:5px!important; font-weight:bold!important; cursor:pointer;"    onmouseover="this.style.textDecoration='underline';"
-                   onmouseout="this.style.textDecoration='none';" @onclick="OnShowModalPreferredBedCategory">Preferred Bed Category (0)</label>
-            <label id="markedForDischarge" style="margin:5px!important; font-weight:bold!important; cursor:pointer;"    onmouseover="this.style.textDecoration='underline';"
-                   onmouseout="this.style.textDecoration='none';" @onclick="@(e => OnBedCategoryChangedAsync("M"))">Marked For Discharge</label>
-            <label id="bookingDashboard" style="margin:5px!important; font-weight:bold!important;cursor:pointer;"   onmouseover="this.style.textDecoration='underline';"
-                   onmouseout="this.style.textDecoration='none';" @onclick="OnShowModalBookingDashboard">Booking Dashboard</label>
-        </div>
-    </div>
-</div>
-<div class="container">
-    <div class="form-group">
-        @foreach (var status in bedCategories1)
-        {
-            var countBedStatus = filteredList.Count(c => c.BedStatus == status.BedStatusCode);
 
-            <button id="@status.BedStatusCode" class="color-box"
-                    style="background:@status.BedStatusColor; margin:5px; border:none;
-                                                   @(status.BedStatusCode == "H" || status.BedStatusCode == "I" ? "color:black!important;" : "color:white;")"
-                    @onclick="@(e => OnBedCategoryChangedAsync(status.BedStatusCode))">
-
-                @(status.BedStatusCode == "I"
-                            ? $"{status.BedStatusName}/Discharge Approval ({countBedStatus})"
-                            : $"{status.BedStatusName} ({countBedStatus})")
-            </button>
-
-                }
-
-        <button id="M" class="color-box" style="border:none;" @onclick="@(e => OnBedCategoryChangedAsync("M"))">Marked For Discharge (0)</button>
-
-    </div>
-</div>
-
-<div class="container">
-    <div class="card shadow-sm p-2">
-        <div class="card-body p-2" style="max-height: 500px; overflow-y: auto;">
-           
-
-                @if (filteredList.Count() <= 0)
-                {
-
-                  <h5>Unassigned Beds</h5>
-
-                }
-
-                @foreach (var dept1 in filteredList.GroupBy(x => new { x.BedCatg, x.BedCategoryName }))
-                {
-
-                    var Namee = dept1.Key.BedCategoryName;
-                    // Filter the BedPatientInfo list based on the selected category
-                    var count = dept1.Count();
-                    if (@count == 0)
-                    {
-                        continue; // Skip if no beds in this category
-                    }
-                    <!-- Category Header -->
-                    <div class="row bg-primary text-white mb-2" data-toggle="tooltip" data-placement="left">
-                        <div class="col-12">
-                            <h5 class="mb-0 py-2 px-3">@Namee (@count)</h5>
-                        </div>
-                    </div>
-
-                    <!-- Beds under this category -->
-                <div class="box-container" @onclick="NewListOfEmptyBed">
-                        @foreach (var dept in dept1.OrderBy(x => x.BedId))
-                        {
-                            if (dept1.Key.BedCatg == dept.BedCatg)
-                            {
-                                var color = bedCategories1.FirstOrDefault(c => c.BedStatusCode == dept.BedStatus)?.BedStatusColor ?? "#000000";
-
-                                @if (!string.IsNullOrEmpty(dept.Patient_Name))
-                                {
-
-                                    <div title="@($"UHID: {dept.RegistrationNo},\rName: {dept.Patient_Name},\rIP No: {dept.EncounterNo},\r Ward: {dept.WardName},\r Bed Category: {dept.BedCategoryName}")" class="bed-box" style="background-color: @color; @GetBedNoColorStyle(dept.BedStatus)" @onclick:stopPropagation="true"
-                                    @onclick="e => ShowContextMenuWithPatient(e, dept.BedId)">
-                                            @dept.BedNo<br/>
-                                         <span> UHID: @dept.RegistrationNo<br/>
-                                            @((MarkupString)dept.Patient_Name)<br/>
-                                            @dept.Doctor_Name</span>
-                                        </div>
-                                }
-                                else
-                                {
-                                    <div class="bed-box" style="background-color: @color; @GetBedNoColorStyle(dept.BedStatus)" 
-                                    @onclick:stopPropagation="true"
-                                    @onclick="e => ShowContextMenu(e, dept.BedId)">
-                                        @dept.BedNo
-                                    </div>
-                                }
-
-                                 
-                            }
-                            else
-                            {
-                                break;
-                            }
-                        }
-                    </div>
-                    @if (dept1.Key.BedCatg == "M")
-                    {
-                        <div class="row bg-warning text-dark mb-2" data-toggle="tooltip" data-placement="left">
-                            <div class="col-12">
-                                <h5 class="mb-0 py-2 px-3">Marked For Discharge (@count)</h5>
-                            </div>
-                        </div>
-                    }
-                }
-            
-        </div>
+        <!-- Links -->
+        <div class="col-md-1 col-6 link-label"><a href="#">Link 1</a></div>
+        <div class="col-md-1 col-6 link-label"><a href="#">Link 2</a></div>
+        <div class="col-md-1 col-6 link-label"><a href="#">Link 3</a></div>
+        <div class="col-md-1 col-6 link-label"><a href="#">Link 4</a></div>
     </div>
 </div>
 
 
-
-@if (modalPreferredBedCategory)
-{
-    <div class="modal show d-block" tabindex="-1" role="dialog">
-        <div class="modal-dialog modal-dialog-centered modal-xl" role="document">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="form-label">Preferred Bed Category</h5>
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close" @onclick="OnHideModalClick">
-                        <span aria-hidden="true">&times;</span> 
-                    </button>
-                </div>
-                <div class="modal-body overflow-auto" >
-                    <div class="card shadow-sm">
-                        <div class="form-label bg-light fw-bold">
-                            Patient List
-                        </div>
-                        <div class="form-group">
-
-                            <!-- Filter & Buttons -->
-                            <div class="d-flex align-items-center mb-2 flex-wrap" style="gap: 15px;">
-                                <select class="form-control" style="width:200px;">
-                                    <option selected disabled>Select Bed Category</option>
-                                    @foreach (var prefBedCategory in preferredBedCategory)
-                                    {
-                                        <option value="@prefBedCategory.ServiceId">@prefBedCategory.ServiceName</option>
-                                    }
-                                </select>
-
-                                <button class="btn btn-primary btn-sm">Search</button>
-                                <button class="btn btn-info btn-sm text-white">Export</button>
-                            </div>
-
-                            <!-- Table -->
-                            <div class="table-responsive">
-                                <table class="table table-bordered table-striped table-hover text-center align-middle mb-0">
-                                    <thead class="table-primary">
-                                        <tr>
-                                            <th>Sl. No</th>
-                                            <th>UHID</th>
-                                            <th>IP No.</th>
-                                            <th>Patient Name</th>
-                                            <th>Current Bed Category Name</th>
-                                            <th>Preferred Bed Category Name</th>
-                                            <th>Admission Date</th>
-                                            <th>Preferred Cancel Remarks</th>
-                                            <th>Delete</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr>
-                                            <td colspan="9" class="text-danger fw-bold">No Record Found.</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-
-                    
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal" @onclick="OnHideModalClick">Close</button>
-                </div>
-            </div>
-        </div>
-    </div>
-}
-
-
-@if (modalBookingDashboard)
-{
-    <div class="modal modal-fullscreen" tabindex="-1" style="display:block; background-color:powderblue">
-        <div>
-            <div class="modal-content" style="height:fit-content!important">
-                <div class="modal-header">
-                    <h5 class="form-label">Booking Dashboard</h5>
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close" @onclick="OnHideModalClick">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
-                </div>
-                <div class="modal-body">
-                    <div class="card">
-                        <div class="form-label bg-light fw-bold" style="margin-left: 5px;">
-                            Admission Confirmation Dashboard
-                        </div>
-                        <div class="form-group">
-                            @foreach (var status in bedCategories1)
-                            {
-                                var countBedStatus = filteredList.Count(c => c.BedStatus == status.BedStatusCode);
-
-                                <label id="@status.BedStatusCode" style="@GetBedNoColorStyle(status.BedStatusCode);background:@status.BedStatusColor; margin:5px; border:none;">
-                                       @*  style="background:@status.BedStatusColor; margin:5px; border:none;
-                                                           @(status.BedStatusCode == "H" || status.BedStatusCode == "I" ? "color:black!important;" : "color:white;")" >*@
-                                        
-
-                                    @(status.BedStatusName)
-                                </label>
-
-                            }
-
-                        </div>
-                        <div class="d-flex align-items-center flex-wrap gap-3" style="gap: 15px; margin-left: 5px;">
-                           
-                            <div class="d-flex align-items-center" style="gap: 15px;">
-                                <label class="me-2 mb-0 text-primary">From Date</label>
-                                <InputDate @bind-Value="FromDate" @bind-Value:format="dd/MM/yyyy" class="form-control form-control-sm" style="width:160px; line-height:normal!important" />
-
-                                <label class="ms-3 me-2 mb-0 text-primary">To Date</label>
-                                <InputDate @bind-Value="ToDate" @bind-Value:format="dd/MM/yyyy" class="form-control form-control-sm" style="width:160px; line-height:normal!important" />
-                            </div>
-
-                            <!-- Bed Category -->
-                            <div class="d-flex align-items-center" style="gap: 15px;">
-                                <label class="me-2 mb-0">Bed Category</label>
-                                <select class="form-control form-control-sm" style="width:200px;"
-                                      value="@SelectedBedCategoryId"  @onchange="OnShowModalBookingDashboardList">
-                                    <option value=0>[ All ]</option>
-                                    @foreach (var cat in bedCategories)
-                                    {
-                                        <option value="@cat.BedCategoryId">@cat.BedCategoryName</option>
-                                    }
-                                </select>
-                            </div>
-
-                            <!-- Bed No -->
-                            <div class="d-flex align-items-center" style="gap: 15px;">
-                                <label class="me-2 mb-0">Bed No</label>
-                                <select class="form-control form-control-sm" style="width:150px;" @bind="SelectedBedNoId">
-                                    <option value=0>[ All ]</option>
-                                    @foreach (var cat in bookingBedCategory)
-                                    {
-                                        <option value="@cat.BedId">@cat.BedNo</option>
-                                    }
-                                </select>
-                            </div>
-
-                            <!-- Buttons -->
-                            <div class="ms-auto" style="gap: 15px;">
-                                <button class="btn btn-primary btn-sm me-2" @onclick="() => BookingAdmissionDashBoardAsync(FromDate, ToDate, SelectedBedCategoryId, SelectedBedNoId)">Search</button>
-                            </div>
-                        </div>
-                    </div>
-                   
-
-
-
-                </div>
-                <div class="modal-body" style=" height:400px; overflow-y:auto">
-                    <div class="table-responsive" style="min-width: fit-content;">
-                        @if (groupedData != null)
-                        {
-                            @foreach (var bedCategory in groupedData)
-                            {
-                                <h4>@bedCategory.Key</h4>
-
-                                <table class="table table-bordered" >
-                                    <thead>
-                                        <tr>
-                                            <th style="text-wrap:nowrap; font-weight: bold; background-color: lightblue;
-            }">Bed No</th>
-                                            @if (bedCategory.Value.Any())
-                                            {
-                                                // Get headers from the first item in the group
-                                                @foreach (var header in bedCategory.Value.First().DynamicColumns.Keys)
-                                                {
-                                                    <th style="text-wrap:nowrap; font-weight: bold; background-color: lightblue;
-                    }">@header</th>
-                                                }
-                                            }
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach (var item in bedCategory.Value)
-                                        {
-                                            <tr>
-                                                <td style="text-wrap:nowrap">@item.BedNo</td>
-                                                @foreach (var cell in item.DynamicColumns)
-                                                {
-                                                    <td style="background-color: green;">@cell.Value</td>
-                                                }
-                                            </tr>
-                                        }
-                                    </tbody>
-                                </table>
-                            }
-                        }
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal" @onclick="OnHideModalClick">Close</button>
-                </div>
-            </div>
-        </div>
-    </div>
-}
-
-@if (showContextMenu)
-{
-
-    <ul class="context-menu show" style="@contextMenuPosition" @onclick:stopPropagation="true">
-        <li @onclick="() => HandleAction('a')">Admission</li>
-        <li @onclick="() => HandleAction('b')">Bed Retain</li>
-        <li @onclick="() => HandleAction('c')">Bed Release</li>
-        <li @onclick="() => HandleAction('d')">Patient Details</li> 
-
-    </ul> 
-}
-
-@if (showContextMenuWithPatient)
-{
-
-    <ul class="context-menu show" style="@contextMenuPosition" @onclick:stopPropagation="true">
-        <li @onclick="() => HandleAction('x')">Admission Update</li>
-        <li @onclick="() => HandleAction('y')">Bed Retain</li>
-        <li @onclick="() => HandleAction('z')">Bed Transfer</li>
-        <li @onclick="() => HandleAction('e')">Patient Details</li> 
-        <li @onclick="() => HandleAction('f')">Primary Doctor Transfer</li> 
-        <li @onclick="() => HandleAction('g')">Secondary Doctor Transfer</li> 
-
-    </ul> 
-}
-
-
-@if (showAdmission)
-{
-    <div class="modal modal-fullscreen" tabindex="-1" style="display:block; background-color:powderblue">
-        <div>
-            <div class="modal-content" style="height:fit-content!important">
-
-                <div class="modal-header">
-                    <h5 class="form-label">Admission</h5>
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close" @onclick="OnHideAdmission">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
-                </div>
-                <div class="modal-body" style=" height:600px; overflow-y:auto">
-                                         <div class="container-fluid p-3">
-    <!-- Header -->
-    <div class="section-header d-flex justify-content-between">
-        <span>Admitted Patient</span>
-       
-    </div>
-
-    <!-- Main Form -->
-    <div class="row mt-3">
-        <!-- Left Photo Upload -->
-        <div class="col-md-3">
-            <div class="photo-box">
-                <img src="https://via.placeholder.com/100x120.png?text=Photo" alt="Patient">
-                <div>
-                    <button class="btn btn-sm btn-primary">Upload</button>
-                    <button class="btn btn-sm btn-danger">Remove</button>
-                </div>
-            </div>
-        </div>
-
-        <!-- Right Form -->
-        <div class="col-md-9">
-            <div class="row g-2">
-                <div class="col-md-4">
-                    <label class="form-label">Date & Time</label>
-                    <input type="datetime-local" class="form-control form-control-sm">
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label">Ward *</label>
-                    <select class="form-control form-control-sm">
-                        <option>CHEMO THERAPY-DAY CARE</option>
-                    </select>
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label">Source *</label>
-                    <select class="form-control form-control-sm">
-                        <option>Direct Patient</option>
-                    </select>
-                </div>
-
-                <div class="col-md-4">
-                    <label class="form-label">Admitting Team</label>
-                    <input type="text" class="form-control form-control-sm">
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label">Bed Category</label>
-                    <select class="form-control form-control-sm">
-                        <option>CHEMOTHERAPY DAYCARE BED</option>
-                    </select>
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label">Payer Type</label>
-                    <select class="form-control form-control-sm">
-                        <option>Direct Patient</option>
-                    </select>
-                </div>
-
-                <div class="col-md-4">
-                    <label class="form-label">Admitting Doctor *</label>
-                    <input type="text" class="form-control form-control-sm">
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label">Billing Category</label>
-                    <select class="form-control form-control-sm">
-                        <option>CHEMOTHERAPY DAYCARE BED</option>
-                    </select>
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label">Payer</label>
-                    <input type="text" class="form-control form-control-sm">
-                </div>
-
-                <div class="col-md-4">
-                    <label class="form-label">Secondary Doctor</label>
-                    <select class="form-control form-control-sm">
-                        <option>Select</option>
-                    </select>
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label">Bed No *</label>
-                    <select class="form-control form-control-sm">
-                        <option>CB-6</option>
-                    </select>
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label">Sponsor</label>
-                    <input type="text" class="form-control form-control-sm">
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Tabs -->
-    <ul class="nav nav-tabs mt-4" id="myTab" role="tablist">
-        <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#kin">Kin Details</button></li>
-        <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#outstanding">Outstanding</button></li>
-        <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#address">Permanent Address</button></li>
-        <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#custom">Custom Fields</button></li>
-    </ul>
-
-    <div class="tab-content border border-top-0 p-3 bg-white">
-        <!-- Kin Details -->
-        <div class="tab-pane fade show active" id="kin">
-            <div class="row g-2">
-                <div class="col-md-3">
-                    <label class="form-label">No of Attendant</label>
-                    <input type="number" value="1" class="form-control form-control-sm">
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Name *</label>
-                    <input type="text" class="form-control form-control-sm">
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Relationship *</label>
-                    <select class="form-control form-control-sm">
-                        <option>Select</option>
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Gender</label>
-                    <select class="form-control form-control-sm">
-                        <option>Male</option>
-                        <option>Female</option>
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Date of Birth</label>
-                    <input type="date" class="form-control form-control-sm">
-                </div>
-                <div class="col-md-9">
-                    <label class="form-label">Address</label>
-                    <input type="text" class="form-control form-control-sm">
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Country</label>
-                    <input type="text" value="BANGLADESH" class="form-control form-control-sm">
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">State</label>
-                    <input type="text" value="DHAKA" class="form-control form-control-sm">
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">City</label>
-                    <input type="text" value="DHAKA" class="form-control form-control-sm">
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Pin Code</label>
-                    <input type="text" class="form-control form-control-sm">
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Mobile # *</label>
-                    <input type="text" class="form-control form-control-sm">
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Email</label>
-                    <input type="email" class="form-control form-control-sm">
-                </div>
-            </div>
-        </div>
-
-        <!-- Other tabs -->
-        <div class="tab-pane fade" id="outstanding">Outstanding content...</div>
-        <div class="tab-pane fade" id="address">Permanent Address content...</div>
-        <div class="tab-pane fade" id="custom">Custom Fields content...</div>
-    </div>
-
-    <!-- Footer Buttons -->
-    <div class="mt-3 text-end">
-        <button class="btn btn-secondary btn-sm">Cancel</button>
-        <button class="btn btn-dark btn-sm">Close</button>
-        <button class="btn btn-success btn-sm">Save</button>
-    </div>
-</div>
-                   
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal" @onclick="OnHideAdmission">Close</button>
-                </div>
-            </div>
-        </div>
-    </div>
-        
-
-}
 
 
 @code {
-    MySession mSession = new MySession();
+
     [Parameter]
-    public string? somevaue { get; set; }
+    public string somevaue { get; set; }
 
-    private DotNetObjectReference<BedStatusPage>? _dotNetRef;
-    private IJSObjectReference? _jsCleanupRef;
+    string selectedWard = "";
+    string selectedStatus = "";
+    string selectedFloor = "";
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    List<HMS_App.Pages.DTO.BedStatusDTO> bedCategories = new();
+    List<HMS_App.Pages.DTO.BedStatusDTO1> bedCategories1 = new();
+    List<HMS_App.Pages.DTO.BedStatusDTO> bedCategories2 = new();
+
+    int currentPage = 1;
+    int pageSize = 5;
+    int totalPages = 1;
+
+    protected override void OnInitialized()
     {
-        if (showContextMenu == true)
-        {
-            if (_dotNetRef == null)
-                _dotNetRef = DotNetObjectReference.Create(this);
-
-            _jsCleanupRef = await JS.InvokeAsync<IJSObjectReference>(
-                "registerOutsideClick",
-                ".modal-content-preferred", // CSS selector for your modal content
-                _dotNetRef
-            );
-
-            showContextMenu = false;
-        }
-        if (showContextMenuWithPatient == true)
-        {
-            if (_dotNetRef == null)
-                _dotNetRef = DotNetObjectReference.Create(this);
-
-            _jsCleanupRef = await JS.InvokeAsync<IJSObjectReference>(
-                "registerOutsideClick",
-                ".modal-content-preferred", // CSS selector for your modal content
-                _dotNetRef
-            );
-
-            showContextMenuWithPatient = false;
-        }
-        else if (_jsCleanupRef != null)
-        {
-            await _jsCleanupRef.InvokeVoidAsync("dispose");
-            _jsCleanupRef = null;
-        }
+        dBCalling();
+        // UpdatePagedData();
     }
 
-    // New variables for context menu functionality
-    private bool showContextMenu = false;
-    private bool showContextMenuWithPatient = false;
-    private bool showAdmission = false;
-    private int selectedBedId;
-    private string? contextMenuPosition;
+    // void dBCalling()
+    // {
+    //     string sql = $@"exec SP_SG_SelectBedCategory_DY";
+    //     DataTable dt = sql.getDataTable();
 
+    //     departmentTypes.Clear();
 
+    //     foreach (DataRow row in dt.Rows)
+    //     {
+    //         departmentTypes.Add(new HMS_App.Pages.DTO.DepartmentTypeDTO
+    //             {
+    //                 ID = Convert.ToInt32(row["BedCategoryId"]),
+    //             Name = row["BedCategoryName"].ToString()
+    //             });
+    //     }
 
-    private async Task ShowContextMenu(MouseEventArgs e, int bedId)
+    //     totalPages = (int)Math.Ceiling((double)departmentTypes.Count / pageSize);
+    // }
+
+    void dBCalling()
     {
-
-        selectedBedId = bedId;
-        showContextMenu = true;
-
-        // var rect = await JSRuntime.InvokeAsync<ElementRect>("getElementRect", e.Element);
-        // contextMenuPosition = $"left: {rect.Left}px; top: {rect.Top + 10}px;";
-        contextMenuPosition = $"left: {e.ClientX}px; top: {e.ClientY}px;";
-    }
-    private async Task ShowContextMenuWithPatient(MouseEventArgs e, int bedId)
-    {
-
-        selectedBedId = bedId;
-        showContextMenuWithPatient = true;
-
-        // var rect = await JSRuntime.InvokeAsync<ElementRect>("getElementRect", e.Element);
-        // contextMenuPosition = $"left: {rect.Left}px; top: {rect.Top + 10}px;";
-        contextMenuPosition = $"left: {e.ClientX}px; top: {e.ClientY}px;";
-    }
-
-    private async Task ShowAdmission(MouseEventArgs e, int bedId)
-    {
-
-        selectedBedId = bedId;
-        showContextMenu = true;
-
-        // var rect = await JSRuntime.InvokeAsync<ElementRect>("getElementRect", e.Element);
-        // contextMenuPosition = $"left: {rect.Left}px; top: {rect.Top + 10}px;";
-        contextMenuPosition = $"left: {e.ClientX}px; top: {e.ClientY}px;";
-    }
-
-    public async Task HideContextMenu()
-    {
-        await Task.Delay(200);
-        showContextMenu = false;
-        StateHasChanged();
-    }
-
-    public async Task OnHideAdmission()
-    {
-        await Task.Delay(200);
-        showAdmission = false;
-        StateHasChanged();
-    }
-    public async Task OnHideAdmissionWithPatient()
-    {
-        await Task.Delay(200);
-        showContextMenuWithPatient = false;
-        StateHasChanged();
-    }
-    private void HandleAction(char action)
-    {
-        showContextMenu = false; // Hide the menu after an option is selected
-        if(action == 'a'){
-            // Handle Admission action
-                    showAdmission = true;
-            //navigationManager.NavigateTo($"/AdmissionPage?bedId={selectedBedId}");
-        }
-        else if(action == 'b')
-        {
-            // Handle Bed Retain action
-        }
-        else if(action == 'c')
-        {
-            // Handle Bed Release action
-        }
-        else if(action == 'd')
-        {
-            // Handle Patient Details action
-        }
-        
-    }
-
-    private int SelectedBedCategoryId { get; set; } = 0;
-    private int SelectedBedNoId { get; set; } = 0;
-
-    public string? idForBookingDashboard { get; set; }
-    private Dictionary<string, List<BookDashboardAdmissionDTO>> groupedData = new();
-
-    private DateTime FromDate { get; set; } = DateTime.Today; // default value
-    private DateTime ToDate { get; set; } = DateTime.Today.AddDays(16);
-
-
-    bool modalPreferredBedCategory = false;
-    bool modalBookingDashboard = false;
-    [Parameter] public EventCallback<bool> OnModalVisibilityChanged { get; set; }
-    void OnShowModalPreferredBedCategory()
-    {
-        modalBookingDashboard = false;
-        modalPreferredBedCategory = true;
-
-    }
-    private void OnShowModalBookingDashboard()
-    {
-        modalPreferredBedCategory = false;
-        modalBookingDashboard = true;
-        BookingAdmissionDashBoardAsync(FromDate, ToDate, SelectedBedCategoryId, SelectedBedNoId);
-
-    }
-
-    @functions {
-    string GetBedNoColorStyle(string BedStatusCode)
-    {
-        if (BedStatusCode == "H" || BedStatusCode == "I")
-        {
-            return "color:black!important;";
-        }
-        
-        return "color:white!important;";
-    }
-}
-    private void OnHideModalClick()
-    {
-        SelectedBedCategoryId = 0;
-        SelectedBedNoId = 0;
-        FromDate = DateTime.Today;
-        ToDate = DateTime.Today.AddDays(15);
-        modalPreferredBedCategory = false;
-        modalBookingDashboard = false;
-    }
-
-    private int _bedCategory { get; set; } = 0;
-    private int bedCategory
-    {
-        get => _bedCategory;
-        set
-        {
-            if (_bedCategory == value) return;
-            _bedCategory = value;
-            OnBedCategoryChangedAsync();   // <-- your callback
-        }
-    }
-    private string _bedStatus = string.Empty;
-    private string bedStatus
-    {
-        get => _bedStatus;
-        set
-        {
-            if (_bedStatus == value) return;
-            _bedStatus = value;
-            OnBedCategoryChangedAsync();   // <-- your callback
-        }
-    }
-    private string _searchText = string.Empty;
-    private string searchText
-    {
-        get => _searchText;
-        set
-        {
-            _searchText = value;
-            FilterPatients();
-        }
-    }
-
-    [Parameter] public IEnumerable<BedStatusDTO2> Patients { get; set; } = new List<BedStatusDTO2>();
-    [Parameter] public EventCallback<BedStatusDTO2> OnSelected { get; set; }
-
-    private IEnumerable<BedStatusDTO2> FilteredPatients = Enumerable.Empty<BedStatusDTO2>();
-    private bool ShowDropdown;
-    private int SelectedIndex = -1;
-
-    private string branchcode { get; set; }
-    private string usercode { get; set; }
-
-    [Parameter] public RenderFragment ChildContent { get; set; }
-    [Parameter] public RenderFragment TooltipTemplate { get; set; }
-
-    private bool _visible;
-    private void Show() => _visible = true;
-    private void Hide() => _visible = false;
-
-
-    // private int SelectedBedCategoryId = 0;
-    private string? selectedBedStatus;
-    private string? searchText1;
-    private bool showDropdown = false;
-
-    private void SelectPatient1(string name, int registrationId)
-    {
-        searchText = name;
-        searchText1 = registrationId.ToString();
-        showDropdown = false;
-        OnBedCategoryChangedAsync();
-    }
-    List<BedPatientInfo> filteredList = new List<BedPatientInfo>();
-    List<BedPatientInfo> bedCatgList = new();
-    List<BedCategoryDTO> bedCategories = new();
-    List<BedStatusDTO> bedCateStatus = new();
-    List<BedStatusDTO> bedCategories1 = new();
-    List<BedStatusDTO2> bedCategories2 = new();
-    List<BedPatientInfo> BedPatientInfo = new();
-    List<PreferredBedCategoryDTO> preferredBedCategory = new();
-    List<BedPatientInfo> bookingBedCategory = new();
-    List<BookDashboardAdmissionDTO> bookDashboardAdmissionDTO = new();
-
-
-    private IEnumerable<BedStatusDTO2> filteredPatients =>
-        bedCategories2.Where(p => string.IsNullOrEmpty(searchText) ||
-                                  p.RegistrationNo.Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
-        p.EncounterNo.Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
-        p.PatientName.Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
-        p.AgeGender.Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
-        p.Ward_Bed.Contains(searchText, StringComparison.OrdinalIgnoreCase) );
-
-
-    private async Task HideDropdown(FocusEventArgs e)
-    {
-        await Task.Delay(200);
-        showDropdown = false;
-    }
-    void OnShowModalBookingDashboardList(ChangeEventArgs e)
-    {
-        if (!e.Value.isNullOrEmpty())
-        {
-            SelectedBedCategoryId = e.Value.toInt32();
-            var filteredItems = BedPatientInfo.Where(x => x.BedCatg == e.Value.ToString()).ToList();
-            bookingBedCategory.Clear();
-            bookingBedCategory.AddRange(filteredItems);
-            BookingAdmissionDashBoardAsync(FromDate, ToDate, SelectedBedCategoryId, SelectedBedNoId);
-        }
-        else
-        {
-            bookingBedCategory.Clear();
-            bookingBedCategory.AddRange(BedPatientInfo);
-        }
-
-    }
-
-    protected override async Task OnInitializedAsync()
-    {
-
-        mSession = await sessionService.GetSessionValueAsync();
-        usercode = mSession.CurrentUser.user_code.ToString();
-        branchcode = mSession.CurrentUser.branch_code.ToString();
-        dbCallingAsync();
-        // await base.OnInitializedAsync();
-
-    }
-
-    private async Task ClearAllAsync()
-    {
-        bedStatus = "";
-        bedCategory = 0;
-        searchText = "";
-        @* bedCategories.Clear();
-        bedCatgList.Clear();
-        bedCateStatus.Clear();
-        bedCategories1.Clear();
-        bedCategories2.Clear();
-        BedPatientInfo.Clear();
-        preferredBedCategory.Clear();
-        filteredList.Clear();*@
-        await OnInitializedAsync();
-
-    }
-
-    private void NewListOfEmptyBed()
-    {
-        // bedStatus = value;
-        // await LoadBedPatientInfoAsync(bedCategory, bedStatus, searchText);
-    }
-    private void OnBedCategoryChangedAsync(string value)
-    {
-        bedStatus = value;
-        LoadBedPatientInfoAsync(bedCategory, bedStatus, searchText1);
-    }
-
-    private void OnBedCategoryChangedAsync()
-    {
-        if (searchText.isNullOrEmpty())
-        {
-            searchText1 = "";
-        }
-        LoadBedPatientInfoAsync(bedCategory, bedStatus, searchText1);
-    }
-
-
-    private void LoadBedPatientInfoAsync(int categoryId, string statuscode, string searchSelect)
-    {
-
-        var filteredItems = BedPatientInfo.Where(x => (categoryId == 0 || x.BedCatg == categoryId.ToString()) &&
-                (string.IsNullOrEmpty(statuscode) || x.BedStatus == statuscode) &&
-                (string.IsNullOrEmpty(searchSelect) || x.RegistrationId.ToString() == searchSelect)).ToList();
-
-        filteredList.Clear();
-        filteredList.AddRange(filteredItems);
-
-        StateHasChanged(); // Tell Blazor to refresh the UI
-    }
-
-    private void BookingAdmissionDashBoardAsync(DateTime fromDate, DateTime toDate, int bedCategory, int bedNo)
-    {
+        // Existing code for departmentTypes...
         string sql = string.Empty;
         DataTable dt = new DataTable();
-        //var bookDashboardAdmissionDTO = new List<BookDashboardAdmissionDTO>();
-        bookDashboardAdmissionDTO.Clear();
-        // Assuming 'sql.getDataTable()' is your method to execute the SP.
-        sql = $@"exec SP_SG_GetAdmissionConfirmationDashboard_DY {branchcode},2,'{fromDate}','{toDate}',{bedNo},{bedCategory}";
-        dt = sql.getDataTable();
-
-        // Convert DataTable to a List of DTOs in a single pass.
-        foreach (DataRow row in dt.Rows)
-        {
-            var newRow = new BookDashboardAdmissionDTO
-            {
-                BedCategoryName = row["BedCategoryName"].ToString(),
-                BedNo = row["BedNo"].ToString(),
-                DynamicColumns = new Dictionary<string, object>()
-            };
-
-            // Iterate through all columns in the DataRow
-            foreach (DataColumn column in dt.Columns)
-            {
-                // Skip the fixed columns you've already handled
-                if (column.ColumnName.toLower() != "BedCategoryName".toLower() && column.ColumnName.toLower() != "BedNo".toLower())
-                {
-                    // Add the dynamic column name and its value to the dictionary
-                    newRow.DynamicColumns.Add(column.ColumnName, row[column]);
-                }
-            }
-            bookDashboardAdmissionDTO.Add(newRow);
-        }
-        groupedData = bookDashboardAdmissionDTO.OrderBy(item => item.BedCategoryName)
-                                           .ThenBy(item => item.BedNo)
-                                           .GroupBy(item => item.BedCategoryName)
-                                           .ToDictionary(g => g.Key, g => g.ToList());
-    }
-
-    void dbCallingAsync()
-    {
-        string sql = string.Empty;
-        DataTable dt = new DataTable();
-
-        sql = $@"exec SP_SG_GetPreferredBedCategory_DY '{branchcode}'";
-        dt = sql.getDataTable();
-
-        preferredBedCategory.Clear();
-        foreach (DataRow row in dt.Rows)
-        {
-            preferredBedCategory.Add(new PreferredBedCategoryDTO
-            {
-                ServiceId = Convert.ToInt32(row["ServiceId"]),
-                ServiceName = row["ServiceName"].ToString()
-            });
-        }
         // Fetch Bed Categories
         sql = @"exec SP_SG_SelectBedCategory_DY '2'";
         dt = sql.getDataTable();
@@ -1127,149 +330,114 @@
         bedCategories.Clear();
         foreach (DataRow row in dt.Rows)
         {
-            bedCategories.Add(new BedCategoryDTO
+            bedCategories.Add(new BedStatusDTO
             {
                 BedCategoryId = Convert.ToInt32(row["BedCategoryId"]),
                 BedCategoryName = row["BedCategoryName"].ToString()
             });
         }
 
-        sql = $@"SELECT Status, StatusColor, StatusId, Code FROM GetStatus({branchcode}, 'BedStatus')";
-        dt = sql.getDataTable();
+         sql = @"SELECT Status, StatusColor, StatusId, Code FROM GetStatus(1, 'BedStatus')";
+         dt = sql.getDataTable();
 
         bedCategories1.Clear();
         foreach (DataRow row in dt.Rows)
         {
-            bedCategories1.Add(new BedStatusDTO
+            bedCategories1.Add(new BedStatusDTO1
             {
-                BedStatusCode = row["Code"].ToString(),
-                BedStatusName = row["Status"].ToString(),
-                BedStatusColor = row["StatusColor"].ToString()
+                BedStatusId1 = row["Code"].ToString(),
+                BedStatusName1 = row["Status"].ToString()
             });
-            bedCateStatus.Clear();
-            bedCateStatus = bedCategories1.ToList();
         }
+        //exec SearchAdmitedPatientByName @inyHospitalLocationId = 1,@intFacilityId = 2,@chvKeyword = '%'
+        sql = @"exec SP_SG_SearchAdmitedPatientByName_DY 1, 2,'%'";
+         dt = sql.getDataTable();
 
-        sql = $@"exec SP_SG_SearchAdmitedPatientByName_DY {branchcode}, 2,'%'";
-        dt = sql.getDataTable();
+        //RegistrationId EncounterId RegistrationNo EncounterNo PatientName AgeGender   Ward / Bed PhoneHome MobileNo BillingCategory PatientCompanyName FatherName AdmittingDoctorId
 
         bedCategories2.Clear();
         foreach (DataRow row in dt.Rows)
         {
-            bedCategories2.Add(new BedStatusDTO2
+            bedCategories2.Add(new BedStatusDTO
             {
                 RegistrationId = Convert.ToInt32(row["RegistrationId"]),
-                RegistrationNo = row["RegistrationNo"].ToString(),
+                RegistrationNo = row["RegistrationNo"].toString(),
                 EncounterNo = row["EncounterNo"].ToString(),
                 PatientName = row["PatientName"].ToString(),
                 AgeGender = row["AgeGender"].ToString(),
                 Ward_Bed = row["Ward/Bed"].ToString()
             });
         }
-        sql = $@"exec SP_SG_IpAtdGetBedStatusBetCategorywise_DY {branchcode},2,0,NULL,0,NULL,0,0";
-        dt = sql.getDataTable();
 
-        BedPatientInfo.Clear();
-        foreach (DataRow row in dt.Rows)
-        {
-            BedPatientInfo.Add(new BedPatientInfo
-            {
-                BedId = row["BedId"] != DBNull.Value ? Convert.ToInt32(row["BedId"]) : 0,
-                BedNo = row["BedNo"].ToString(),
-                Remark = row["Remark"].ToString(),
-                BedCatg = row["BedCatg"].ToString(),
-                WardNo = row["WardNo"] != DBNull.Value ? Convert.ToInt32(row["WardNo"]) : 0,
-                BedCategoryName = row["BedCategoryName"].ToString(),
-                WardName = row["WardName"].ToString(),
-                BedStatus = row["BedStatus"].ToString(),
-                RegistrationId = row["RegistrationId"] != DBNull.Value ? Convert.ToInt32(row["RegistrationId"]) : 0,
-                RegistrationNo = row["RegistrationNo"].ToString(),
-                EncounterNo = row["EncounterNo"].ToString(),
-                Patient_Name = row["Patient_Name"].ToString(),
 
-                Doctor_Name = row["Doctor_Name"]?.ToString() ?? string.Empty,
-                CompanyType = row["CompanyType"]?.ToString() ?? string.Empty,
-                EncounterStatusColor = row["EncounterStatusColor"]?.ToString() ?? string.Empty,
-                EncounterStatusID = row["EncounterStatusID"] != DBNull.Value ? Convert.ToInt32(row["EncounterStatusID"]) : 0,
-                IsMedicalAlert = row["IsMedicalAlert"] != DBNull.Value && Convert.ToBoolean(row["IsMedicalAlert"]),
-                IsMLC = row["IsMLC"] != DBNull.Value && Convert.ToBoolean(row["IsMLC"]),
-                BlockedRemark = row["BlockedRemark"]?.ToString(),
-
-            });
-
-        }
-        filteredList.Clear();
-        filteredList.AddRange(BedPatientInfo);
-
-        bookingBedCategory.Clear();
-        bookingBedCategory.AddRange(BedPatientInfo);
-
+        // Existing code for departmentTypes...
     }
 
-     private void HandleKeyDown(KeyboardEventArgs e)
-     {
-         if (!ShowDropdown) return;
+    // void UpdatePagedData()
+    // {
+    //     pagedDepartmentTypes = departmentTypes
+    //         .Skip((currentPage - 1) * pageSize)
+    //         .Take(pageSize)
+    //         .ToList();
+    // }
 
-         switch (e.Key)
-         {
-             case "ArrowDown":
-                 SelectedIndex = Math.Min(SelectedIndex + 1, FilteredPatients.Count() - 1);
-                 break;
-             case "ArrowUp":
-                 SelectedIndex = Math.Max(SelectedIndex - 1, 0);
-                 break;
-             case "Enter":
-                 if (SelectedIndex >= 0)
-                     SelectPatient(FilteredPatients.ElementAt(SelectedIndex));
-                 break;
-             case "Escape":
-                 ShowDropdown = false;
-                 break;
-         }
-     }
+    // void ChangePage(int page)
+    // {
+    //     if (page < 1 || page > totalPages)
+    //         return;
 
-     private void SelectPatient(BedStatusDTO2 patient)
-     {
-         searchText = patient.PatientName;
-         ShowDropdown = false;
-         SelectedIndex = -1;
-         OnSelected.InvokeAsync(patient); // 🔥 callback to parent
-     }
-
-
-    private void FilterPatients()
-    {
-        if (string.IsNullOrWhiteSpace(searchText))
-        {
-            FilteredPatients = Patients.Take(10);
-            return;
-        }
-
-        var query = searchText.ToLower();
-        FilteredPatients = Patients
-            .Where(p =>
-                (p.PatientName?.ToLower().Contains(query) ?? false) ||
-                (p.RegistrationNo?.ToLower().Contains(query) ?? false) ||
-                (p.Ward_Bed?.ToLower().Contains(query) ?? false) ||
-                (p.EncounterNo?.ToLower().Contains(query) ?? false))
-            .Take(25);
-
-        SelectedIndex = -1;
-        ShowDropdown = true;
-    }
+    //     currentPage = page;
+    //     UpdatePagedData();
+    // }
 }
+<!-- There is a bug in your script filterDropdown function -->
+<!-- The selector for menu items should be using backticks with proper template literal -->
+
 <script>
-    window.registerOutsideClick = (modalSelector, dotNetHelper) => {
-        function handler(event) {
-            const modal = document.querySelector(modalSelector);
-            if (modal && !modal.contains(event.target)) {
-                dotNetHelper.invokeMethodAsync('HideContextMenu');
+    function showDropdown(id) {
+        setTimeout(() => document.getElementById(id).classList.add('show'), 100);
+    }
+
+    function hideDropdown(id) {
+        setTimeout(() => document.getElementById(id).classList.remove('show'), 200);
+    }
+
+    function selectItem(inputId, value) {
+        document.getElementById(inputId).value = value;
+    }
+
+    function filterDropdown(inputId, menuId) {
+        const input = document.getElementById(inputId).value.toLowerCase();
+        const items = document.querySelectorAll(`#${menuId} li`); // <-- FIXED THIS LINE
+        items.forEach(item => {
+            item.style.display = item.textContent.toLowerCase().includes(input) ? '' : 'none';
+        });
+    }
+
+    function filterTableDropdown() {
+        const input = document.getElementById('input3').value.toLowerCase();
+        const rows = document.querySelectorAll('#tableBody tr');
+        rows.forEach(row => {
+            const text = row.textContent.toLowerCase();
+            row.style.display = text.includes(input) ? '' : 'none';
+        });
+    }
+
+    // Set first dropdown item in inputs on page load
+    window.addEventListener('DOMContentLoaded', () => {
+        [['input1', 'menu1'], ['input2', 'menu2']].forEach(([inputId, menuId]) => {
+            const menu = document.getElementById(menuId);
+            const firstItem = menu.querySelector('li');
+            if (firstItem) {
+                document.getElementById(inputId).value = firstItem.textContent.trim();
             }
+        });
+
+        const tableBody = document.getElementById('tableBody');
+        const firstRow = tableBody.querySelector('tr');
+        if (firstRow) {
+            const firstName = firstRow.cells[0].textContent.trim();
+            document.getElementById('input3').value = firstName;
         }
-        document.addEventListener('mousedown', handler);
-        // Return a cleanup function
-        return {
-            dispose: () => document.removeEventListener('mousedown', handler)
-        };
-    };
+    });
 </script>

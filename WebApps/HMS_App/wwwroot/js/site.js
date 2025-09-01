@@ -27,25 +27,3 @@ window.siteFunction={
     }
 
 }
-
-window.initializeDatepicker = function (dotNetHelper) {
-        $("#datepicker").datepicker({
-            inline: true,
-            onSelect: function (dateText) {
-                if (dotNetHelper) {
-                    dotNetHelper.invokeMethodAsync('OnDateSelected', dateText);
-                }
-            }
-
-        });
-    var initialDate = $('#datepicker').datepicker('getDate');
-    if (initialDate && dotNetHelper) {
-        // Format as yyyy-MM-dd
-        var formatted = $.datepicker.formatDate('yy-mm-dd', initialDate);
-        dotNetHelper.invokeMethodAsync('OnDateSelected', formatted);
-    }
-};
-
-//window.getDatepickerValue = function () {
-//    return window.selectedDateFromPicker || null;
-//};

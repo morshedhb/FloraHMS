@@ -28,32 +28,22 @@ namespace Inventory_Logics
                         field.FieldValue = null;
                     }
                     field.VisibleYN = visibleYN;
+
+
                 }
+
             }
         }
         #endregion SetFieldsVisibleYN
-        #region UpdateGridInfo
-        private static void UpdateGridInfo(FormMaster fMaster, string tabName, DataTable dataSource)
-        {
-            // Remove all grids with the same tab name
-            fMaster.ShowGridInfo.RemoveAll(g => g.TabName == tabName);
-
-            // Add the new grid info
-            fMaster.ShowGridInfo.Add(new InFormGrid
-            {
-                TabName = tabName,
-                GridDataSource = dataSource
-            });
-        }
-        #endregion UpdateGridInfo
         public dynamic ValueChanged(FormFields p, List<FormFields> fParameters, FormMaster fMaster,
-        List<FieldValues> ParamValuesList, string vCode, string vMsg, MySession mSession)
+    List<FieldValues> ParamValuesList, string vCode, string vMsg, MySession mSession)
         {
             DMC_All_Class rv = new DMC_All_Class();
             string sql = "";
             string apiUrl = "";
             SpExecute_Entity pObj = new SpExecute_Entity();
             DataTable dt = new DataTable();
+
 
             #region Field Show/Hide
             try
@@ -100,74 +90,21 @@ namespace Inventory_Logics
             }
             #endregion Field Show/Hide
 
-            //For Advance Filter Search            
-            if (p.RID == "INV021037")
-            {
-                var departmentId = fParameters.FirstOrDefault(r => r.RID == "INV021033")?.FieldValue;
-                if (departmentId.toInt32() < 0)
-                {
-                    vCode = "-1";
-                    vMsg = "Select Store";
-                }
-                else
-                {
-                    var inyHospitalLocationId = mSession.CurrentUser.branch_code;
-                    var fromDate = fParameters.FirstOrDefault(r => r.RID == "INV021031")?.FieldDateValue;
-                    var dtFromDate = fromDate != null ? ((DateTime)fromDate).ToString("yyyy-MM-dd") : null;
-                    var toDate = fParameters.FirstOrDefault(r => r.RID == "INV021032")?.FieldDateValue;
-                    var dtToDate = toDate != null ? ((DateTime)toDate).ToString("yyyy-MM-dd") : null;
-                    int intFacilityId = Convert.ToInt32(fParameters.FirstOrDefault(r => r.RID == "INV02107")?.FieldValue);
-                    //var chrStatus = fParameters.FirstOrDefault(r => r.RID == "INV021034")?.FieldValue.Replace("ZZ", "");
-                    int intStoreId = Convert.ToInt32(fParameters.FirstOrDefault(r => r.RID == "INV021036")?.FieldValue);
-                    var chrDocumentType = fParameters.FirstOrDefault(r => r.RID == "INV021033")?.FieldValue;
-                    var chvAdjType = "NULL";
-                    int intLoginFacilityId = intFacilityId;
-                    var chvOANo = "NULL";
-                    int intOAId = Convert.ToInt32(fParameters.FirstOrDefault(r => r.RID == "INV02100")?.FieldValue);
-                    var chrProcessStatusStatus = "NULL";
-                    var chvErrorStatus = "NULL";
-                    sql = $@"EXEC SP_SG_uspPhrGetOpeningAdjustmentMain_DY {intOAId},'{chvOANo}','{chrProcessStatusStatus}','{chrDocumentType}',{inyHospitalLocationId},'{dtFromDate}','{dtToDate}',{intFacilityId},{intStoreId},{intLoginFacilityId},'{chvAdjType}','{chvErrorStatus}'";
-                    //sql = $@"EXEC SP_SG_uspPhrGetOpeningAdjustmentMain_DY {intOAId},'{chvOANo}','{chrProcessStatusStatus}','{chrDocumentType}',{inyHospitalLocationId},'{dtFromDate}','{dtToDate}',{intFacilityId},{intStoreId},{intLoginFacilityId},'{chvAdjType}',''";
-                    dt = sql.getDataTable();
-                    if (dt.hasRow())
-                    {
-                        UpdateGridInfo(fMaster, "Search", dt);
-                    }
-
-                    else
-                    {
-
-                    }
-                }
-                #region LoadGrid
-                fMaster.ShowAddRowYN = "N";
-
-                #endregion
-                rv.Fields = p;
-                rv.Fields_List = fParameters;
-                rv.paramValuesList = ParamValuesList;
-                rv.fMaster = fMaster;
-                rv.vCode = vCode;
-                rv.vMsg = vMsg;
-
-                return rv;
-            }
-
             if (p.RID == "INV02101")
             {
                 //@intFacilityId=2,@intEncodedBy=9519,@chvItemSearch=' ',@intStoreId=0,@inyHospitalLocationId=1,@bitActive=1
 
-                /*                @intItemId INT = 0,    
-                                @chvItemSearch VARCHAR(50) = '',    
-                                @intFacilityId INT = 0,
-                                @intStoreId INT = 0,    
-                                @intSupplierId INT = 0,
-                                @inyHospitalLocationId TINYINT,    
-                                @bitActive BIT = 0,
-                                @bitWithStockOnly BIT = 0,    
-                                @intEncodedBy INT,
-                                @intLoginStoreId INT = 0,    
-                                @chvErrorStatus VARCHAR(200) = '' OUTPUT*/
+/*                @intItemId INT = 0,    
+                @chvItemSearch VARCHAR(50) = '',    
+                @intFacilityId INT = 0,
+                @intStoreId INT = 0,    
+                @intSupplierId INT = 0,
+                @inyHospitalLocationId TINYINT,    
+                @bitActive BIT = 0,
+                @bitWithStockOnly BIT = 0,    
+                @intEncodedBy INT,
+                @intLoginStoreId INT = 0,    
+                @chvErrorStatus VARCHAR(200) = '' OUTPUT*/
 
                 var intEncodedBy = fParameters.FirstOrDefault(r => r.RID == "INV021010").FieldValue;
                 var StoreId = fParameters.FirstOrDefault(r => r.RID == "INV02101")?.FieldValue;
@@ -195,8 +132,11 @@ namespace Inventory_Logics
                         ParamValuesList.Add(fv);
                     }
                 }
+
                 var ss = ParamValuesList.OrderBy(x => x.DataText).ToList();
+
             }
+
             if (p.RID == "INV021026")
             {
 
@@ -306,6 +246,7 @@ namespace Inventory_Logics
                     int nRate = Convert.ToInt32(fParameters.FirstOrDefault(r => r.RID == "INV021017").FieldValue);
                     int totalPrice = nQty * nRate;
                     gdr["Total_Cost"] = totalPrice;
+
                     gdr["COMMAND"] = $@"REMOVE>{slNo.toString()}";
 
                     GridDt.Rows.Add(gdr);
@@ -324,90 +265,6 @@ namespace Inventory_Logics
             rv.vMsg = vMsg;
             return rv;
         }
-
-        private void AddOrUpdateGridRow(FormMaster fMaster, List<FormFields> fParameters, List<FieldValues> ParamValuesList, string batchId, string batchNo,
-         string itemId, string itemName, string expireDate, string quantity,
-        string costPrice, string salePrice, string netAmount, string TaxAmt, string MrpAmt, string bitActive, string consumptionId, ref string vCode, ref string vMsg)
-        {
-            if (fMaster.ShowGridInfo != null && fMaster.ShowGridInfo.Count > 0 && fMaster.ShowGridInfo[0].GridDataSource.hasRow())
-            {
-                InFormGrid? existingGrid = fMaster.ShowGridInfo.FirstOrDefault(r => r.grid_id == 0);
-                DataTable GridDt = existingGrid.GridDataSource.DeepCopy();
-                var existingRow = GridDt.AsEnumerable()
-                    .FirstOrDefault(r => r["item_Id"]?.ToString() == itemId);
-                if (existingRow == null)
-                {
-                    CreateGridRow(GridDt, fParameters, ParamValuesList, fMaster, batchId, batchNo, itemId, itemName, expireDate, quantity, costPrice, salePrice, netAmount, TaxAmt, MrpAmt, bitActive, consumptionId,
-                existingGrid);
-                }
-                else
-                {
-                    vCode = "0";
-                    vMsg = "Item already exists in the grid. Please remove the existing item before adding a new one.";
-                }
-            }
-            else
-            {
-                // Create a new grid if it doesn't exist or is empty
-                DataTable gridDt = new DataTable();
-                gridDt.Columns.Add("Sno");
-                gridDt.Columns.Add("item_Id");
-                gridDt.Columns.Add("item_Name");
-                gridDt.Columns.Add("batch_Id");
-                gridDt.Columns.Add("batch_No");
-                gridDt.Columns.Add("expire_Date");
-                gridDt.Columns.Add("quantity");
-                gridDt.Columns.Add("cost_Price");
-                gridDt.Columns.Add("sale_Price");
-                gridDt.Columns.Add("net_Amount");
-                gridDt.Columns.Add("Tax_Amt");
-                gridDt.Columns.Add("Mrp_Amt");
-                gridDt.Columns.Add("Active");
-                gridDt.Columns.Add("ConsumptionId");
-                gridDt.Columns.Add("COMMAND");
-
-                CreateGridRow(gridDt, fParameters, ParamValuesList, fMaster, batchId, batchNo, itemId, itemName,
-                    expireDate, quantity, costPrice, salePrice, netAmount, TaxAmt, MrpAmt, bitActive, consumptionId);
-            }
-        }
-
-        private void CreateGridRow(DataTable gridDt, List<FormFields> fParameters, List<FieldValues> ParamValuesList, FormMaster fMaster, string batchId, string batchNo, string itemId, string itemName,
-            string expireDate, string quantity, string costPrice, string salePrice, string netAmount, string TaxAmt, string MrpAmt, string bitActive, string consumptionId, InFormGrid? existingGrid = null)
-        {
-            DataRow gdr = gridDt.NewRow();
-            int slNo = gridDt.Rows.Count + 1;
-            gdr["Sno"] = slNo;
-            gdr["item_Id"] = itemId;
-            gdr["item_Name"] = itemName is not null ? itemName : null;
-            gdr["batch_Id"] = batchId is not null ? batchId : null;
-            gdr["batch_No"] = batchNo is not null ? batchNo : null;
-            gdr["expire_Date"] = expireDate is not null ? expireDate : null;
-            gdr["quantity"] = quantity is not null ? quantity : null;
-            gdr["cost_Price"] = costPrice is not null ? costPrice : null;
-            gdr["sale_Price"] = salePrice is not null ? salePrice : null;
-            gdr["net_Amount"] = netAmount is not null ? netAmount : null;
-            gdr["Tax_Amt"] = TaxAmt is not null ? TaxAmt : null;
-            gdr["Mrp_Amt"] = MrpAmt is not null ? MrpAmt : null;
-            gdr["Active"] = bitActive is not null ? bitActive : null;
-            gdr["ConsumptionId"] = consumptionId is not null ? consumptionId : null;
-            gdr["COMMAND"] = $@"REMOVE>{slNo.ToString()}";
-            gridDt.Rows.Add(gdr);
-
-            InFormGrid gridInfo = new InFormGrid();
-            gridInfo.grid_id = 0;
-            gridInfo.TabName = "Step 1";
-            gridInfo.GridDataSource = gridDt;
-
-            if (existingGrid == null)
-                existingGrid = fMaster.ShowGridInfo.FirstOrDefault(r => r.grid_id == 0);
-            if (existingGrid != null)
-            {
-                fMaster.ShowGridInfo.Remove(existingGrid);
-            }
-            fMaster.ShowGridInfo?.Add(gridInfo);
-
-        }
-
         public string DoSave(string FormID, FormMaster fMaster, List<FormFields> fParameters, string Edit_RID,
          string ChargeVoucherInfo, string MarginVoucherInfo, List<FieldValues> ParamValuesList, string CommonVoucherInfo, MySession mSession)
         {
@@ -419,10 +276,13 @@ namespace Inventory_Logics
             var inyHospitalLocationId = mSession.CurrentUser.branch_code;
             try
             {
+
                 DataTable fullgridDt = fMaster.ShowGridInfo.FirstOrDefault(r => r.grid_id == 0).GridDataSource;
+
                 string xmlGridData = "";
                 if (fullgridDt != null && fullgridDt.Rows.Count > 0)
                 {
+
                     for (int i = 0; i < fullgridDt.Columns.Count - 1; i++)
                     {
                         fullgridDt.Columns[i].ColumnName = $@"c{i + 1}";
@@ -450,6 +310,7 @@ namespace Inventory_Logics
                 {
                     toDocType = "";
                 }
+                
                 int intOAId = 0;
                 //int intOAId = Convert.ToInt32(fParameters.FirstOrDefault(r => r.RID == "INV02100").FieldValue);
                 //string intOAId = fParameters.FirstOrDefault(r => r.RID == "INV02100")?.FieldValue;
@@ -466,6 +327,7 @@ namespace Inventory_Logics
                 //string SaveUniqueId = fParameters.FirstOrDefault(r => r.RID == "INV021012").FieldValue;
                 string SaveUniqueId = SaveUniqNo();
                 var chvErrorStatus = "";
+                
                 string chvDocumentNo = fParameters.FirstOrDefault(r => r.RID == "INV021025")?.FieldValue.toString();
                 int intAdjustementtype = Convert.ToInt32(fParameters.FirstOrDefault(r => r.RID == "INV021013").FieldValue);
                 string? Remarks = fParameters.FirstOrDefault(r => r.RID == "INV02105")?.FieldValue;
@@ -487,6 +349,8 @@ namespace Inventory_Logics
                     vCode = "0";
                     vMsg = "No Items in the grid to save !!!";
                 }
+
+
                 #region comment
                 //var aaa = fParameters.FirstOrDefault(r => r.RID == "STRSET019").gridValueList.Where(x => x.isSelected == true).ToList();
                 //var RowIds = fParameters.FirstOrDefault(r => r.RID == "STRSET019").gridValueList.DistinctBy(r => r.rowid).Select(x => x.rowid).ToList();
@@ -551,6 +415,7 @@ namespace Inventory_Logics
 
                 #endregion
 
+
                 rv = $@"{vCode}~" + vMsg;
                 //loadgrid(fParameters, fMaster, ParamValuesList, mSession);
             }
@@ -558,9 +423,12 @@ namespace Inventory_Logics
             {
                 rv = ex.Message;
                 //rv = $@"0~" + "Permission Save Failed!";
+
             }
+
             return rv;
         }
+
         #region Jaman vai
 
         public string RemoveCommand(string CommandName, FormMaster fMaster, List<FormFields> fParameters, List<FieldValues> paramValuesList, List<Form_Operation> fOperation, string refNo)
@@ -591,7 +459,10 @@ namespace Inventory_Logics
                     fMaster.resetGridUI();
                     rv = "1~Remove sucessfully";
                 }
+
             }
+
+
             return rv;
         }
 
@@ -617,12 +488,15 @@ namespace Inventory_Logics
             return x;
         }
         #endregion Jaman vai
+
         private string SaveUniqNo()
         {
             Random rand = new Random();
             string result = "";
+
             // Generate the first digit (non-zero)
             result += rand.Next(1, 10).ToString();
+
             // Generate the remaining 14 digits (can be zero)
             for (int i = 1; i < 20; i++)
             {
@@ -641,5 +515,10 @@ namespace Inventory_Logics
                 row["COMMAND"] = $"REMOVE>{row["Sno"]}";
             }
         }
+
+
+
+
+
     }
 }

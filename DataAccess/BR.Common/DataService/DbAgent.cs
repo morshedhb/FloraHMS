@@ -1966,6 +1966,27 @@ namespace BR.Common.DataService
 		}
 
 
+		public DataSet GetDataSet(string SQL)
+		{
+			DataSet ds = new DataSet();
+
+			DbProviderFactory factory = SqlClientFactory.Instance;
+
+			using (DbCommand cmd = objSqlConnection.CreateCommand())
+			{
+				cmd.CommandText = SQL;
+				cmd.CommandType = CommandType.Text;
+
+				using (DbDataAdapter adapter = factory.CreateDataAdapter())
+				{
+					adapter.SelectCommand = cmd;
+					adapter.Fill(ds);
+				}
+			}
+
+			return ds;
+		}
+
 	}
 }
 

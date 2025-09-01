@@ -42,7 +42,7 @@ namespace Inventory_Logics
 
             sql = $"select dbo.FBSTRCONCAT('DOFIND>',Unitid)COMMAND, UnitName," +
                 $" (CASE Active WHEN '1' THEN 'Active' WHEN '0' THEN 'In-Active' END) as Active" +
-                $" from PhrUnitMaster order by Unitname";  
+                $" from PhrUnitMaster order by Unitname";
             dt = sql.getDataTable();
             if (dt.hasRow())
             {
