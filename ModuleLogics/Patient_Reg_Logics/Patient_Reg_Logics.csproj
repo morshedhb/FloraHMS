@@ -1,0 +1,15 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\DMC_Framework\FBUtility\FBUtility.csproj" />
+    <ProjectReference Include="..\..\DMC_Framework\FB_DB_Query\FB_DB_Query.csproj" />
+    <ProjectReference Include="..\..\DMC_Framework\TFEntity\TFEntity.csproj" />
+  </ItemGroup>
+
+</Project>

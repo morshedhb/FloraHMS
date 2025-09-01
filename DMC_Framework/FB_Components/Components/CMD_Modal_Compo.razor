@@ -1,0 +1,129 @@
+﻿@using System.Data
+@using FBUtility
+@using TFEntity.DMC
+
+
+
+@inject FormSettings formSettings
+@inject IJSRuntime js
+
+
+<h3>FloraBank Command Console</h3>
+
+<div class="row">
+	<div class="col-md-12">
+		<div class="panel panel-default">
+			<div class="panel-body">
+				<div class="form-group my-flex">
+					<div class="input-container">
+						<input class="form-control form-control-sm" @bind="@commandtext" />
+					</div>
+					<button class="form-control form-control-sm btn btn-primary" onclick="@doExecute">Execute</button>
+				</div>
+			</div>
+		</div>
+	</div>
+	<div class="col-md-12">
+		<span>@vMsg</span>
+	</div>
+	<div class="col-md-12">
+		<table class="table table-sm border">
+			<thead>
+				<tr>
+					@foreach (DataColumn dc in resDt.Columns)
+					{
+						<th>
+							@dc.ColumnName.Replace("_"," ").toTitleCase()
+						</th>
+					}
+				</tr>
+			</thead>
+			@foreach (DataRow dr in resDt.Rows)
+			{
+				<tr>
+					@foreach (DataColumn dc in resDt.Columns)
+					{
+						<td>@dr[dc].toString()</td>
+					}
+				</tr>
+			}
+		</table>
+	</div>
+</div>
+
+
+
+@code {
+
+	// [Parameter] public FormMaster fMaster { get; set; } = new FormMaster();
+
+	private string _commandtext { get; set; } = "";
+	public string commandtext
+	{
+		get
+		{
+			return _commandtext;
+		}
+		set
+		{
+			_commandtext = value;
+		}
+	}
+
+	public DataTable resDt { get; set; } = new DataTable();
+
+	public string vCode { get; set; } = "";
+	public string vMsg { get; set; } = "";
+
+
+	protected override async Task OnInitializedAsync()
+	{
+		try
+		{
+			//doNothing now ...
+		}
+		catch (Exception ex)
+		{
+
+		}
+	}
+
+
+	async Task doExecute()
+	{
+		try
+		{
+			if (commandtext == "Test")
+			{
+				DataTable dt = new DataTable();
+
+				dt.Columns.Add("Column 1");
+				dt.Columns.Add("Column 2");
+				dt.Columns.Add("Column 3");
+
+				DataRow dr = dt.NewRow();
+
+				dr["Column 1"] = "Test Data";
+				dr["Column 2"] = "Test Data";
+				dr["Column 3"] = "Test Data";
+
+				dt.Rows.Add(dr);
+
+				resDt = dt;
+			}
+		}
+		catch (Exception ex)
+		{
+			vCode = "-1";
+			vMsg = ex.Message;
+		}
+
+		StateHasChanged();
+	}
+
+
+
+
+
+
+}

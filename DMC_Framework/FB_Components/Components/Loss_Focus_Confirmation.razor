@@ -1,0 +1,68 @@
+﻿@using System.Data
+@using FBUtility
+@using TFEntity.DMC.Voucher
+@using Login_App.Data
+@using TFEntity
+@using TFEntity.DMC
+@using TFEntity.DMC.Voucher
+@using TF_Common_Logics
+
+
+@inject DMC_Service dmcData
+@inject fxSessionService sessionService
+@inject NavigationManager NavManager
+
+
+<div class="row">
+    <div class="col-sm-12">
+        <div style="overflow:scroll auto;">
+            <table class="table" style="font-size: 14px;">
+                <thead>
+                    <tr>
+                        @if (Confirmation_dt.hasRow())
+                        {
+                            foreach (DataColumn dc in Confirmation_dt.Columns)
+                            {
+                                <th>@(dc.ColumnName.toTitleCase().Replace("_", " "))</th>
+                            }
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Confirmation_dt.hasRow())
+                    {
+                        foreach (DataRow dr in Confirmation_dt.Rows)
+                        {
+                            <tr>
+                                @foreach (DataColumn dc in Confirmation_dt.Columns)
+                                {
+                                    <td style="cursor: pointer;">@((MarkupString)dr[dc.ColumnName].toString())</td>
+                                }
+
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+
+
+@code {
+
+    [Parameter] public DataTable Confirmation_dt { get; set; }
+
+    [Parameter] public FormMaster fMaster { get; set; } = new FormMaster();
+    [Parameter] public List<FormFields> fParameters { get; set; } = new List<FormFields>();
+    [Parameter] public List<FieldValues> ParamValuesList { get; set; } = new List<FieldValues>();
+    [Parameter] public string IslamicYN { get; set; } = "N";
+    [Parameter] public string vCode { get; set; }
+    [Parameter] public string vMsg { get; set; }
+    [Parameter] public string rid { get; set; }
+
+
+
+
+}

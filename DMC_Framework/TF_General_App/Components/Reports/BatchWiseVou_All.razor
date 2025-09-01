@@ -1,0 +1,112 @@
+﻿@using TFEntity.ReportEntity
+@inject IJSRuntime Js
+
+
+
+<button class="btn btn-primary" style="margin-left:2%" @onclick="Print" id="btnprint">Print</button>
+
+<div id="PrintDiv" style="margin: 2%; width: 80%;" @ref="divContents" class="divContents">
+    <table cellpadding="0" cellspacing="0" width="100%" border="0">
+        <tr>
+            <td width="33%">
+                <img src="@logoPath" alt="Logo" height="75" width="150" />
+            </td>
+            <td width="33%" style="text-align: center;">
+                @BankName <br />
+                @BranchName <br />
+                <label style="margin-left: -40%;">Customer Name : @customer</label>
+            </td>
+            <td width="33%" style="text-align: center;">
+                <label style="font-weight:bold;">@reportType</label><br />
+                <label>Date: @tDate</label>
+            </td>
+        </tr>
+    </table>
+    <br />
+    <table cellpadding="0" cellspacing="0" width="100%" border="1">
+        <thead style="text-align: center;">
+            <tr>
+                <th>Particulers</th>
+                <th>Charge Name & <br /> GL Code</th>
+                <th style="min-width: 20%;">Amount in LCY <br />(Local Currency)</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td colspan="2" style="padding-left: 1%; padding:1%;">
+                    @BreakDownRemarks <br /><br />
+                    Debited account no : <span>@drAccount</span>
+                </td>
+                <td style="text-align:right; padding-right:1%;"> @list.Where(x => x.dr_cr == "DR").Sum(x => x.amount_tk).ToString("#,##0.00")</td>
+            </tr>
+
+            @foreach (var item in list.Where(x => x.dr_cr == "CR"))
+            {
+                <tr>
+                    <td colspan="2" style="padding:1%;">
+                        <span style="margin-left:30%;">@item.accountno</span>    <span style="float: right; padding-right: 1%;"> @item.charge_Name</span>
+                    </td>
+                    <td style="text-align:right; padding-right:1%;">@item.amount_tk.ToString("#,##0.00")</td>
+                </tr>
+            }
+        </tbody>
+        <tfoot>
+            <tr style="font-weight: bold;">
+                <td colspan="2" style="padding:1%;"><span style="float: right; padding-right: 1%;">Total Realised Amoun:</span></td>
+                <td style="text-align:right; padding-right:1%;"> @list.Where(x => x.dr_cr == "DR").Sum(x => x.amount_tk).ToString("#,##0.00")</td>
+            </tr>
+        </tfoot>
+    </table>
+    <br />
+    In Word: @amntWord
+
+    <div style="margin-top: 7%;">
+        <table cellpadding="0" cellspacing="0" width="100%" border="0">
+            <tr style="text-align:center">
+                <td width="33%">
+                    <label>@list.Select(x => x.username).FirstOrDefault()</label>
+                    <hr style="width: 90%; border: 1px solid;" />
+                    <label>Prepared By</label>
+                </td>
+                <td width="33%">
+                    <label>@list.Select(x => x.pass_user).FirstOrDefault()</label>
+                    <hr style="width: 90%; border: 1px solid;" />
+                    <label>Authorized Officer</label>
+                </td>
+                <td width="33%">
+                    <label>.</label>
+                    <hr style="width: 90%; border: 1px solid;" />
+                    <label>Authorized Officer</label>
+                </td>
+            </tr>
+        </table>
+    </div>
+</div>
+
+@code {
+
+    [Parameter] public string amntWord { get; set; } = "";
+    [Parameter] public string tDate { get; set; } = "";
+    [Parameter] public string drAccount { get; set; } = "";
+    [Parameter] public string BreakDownRemarks { get; set; } = "";
+    [Parameter] public string reportType { get; set; } = "";
+    [Parameter] public string logoPath { get; set; } = "";
+    [Parameter] public string BankName { get; set; } = "";
+    [Parameter] public string BranchName { get; set; } = "";
+    [Parameter] public string customer { get; set; } = "";
+
+    [Parameter]
+    public List<ChargeVoucherDetailsReport_LC_Entity> list { get; set; } = new List<ChargeVoucherDetailsReport_LC_Entity>();
+
+
+     private ElementReference divContents;
+
+ 
+
+    private async Task Print()
+    {
+
+        await Js.InvokeVoidAsync("printVoucherDiv", divContents);
+    }
+
+}

@@ -1,0 +1,16 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+	  <TargetFramework>net8.0</TargetFramework>
+	  <EnableUnsafeBinaryFormatterSerialization>true</EnableUnsafeBinaryFormatterSerialization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FBUtility\FBUtility.csproj" />
+    <ProjectReference Include="..\FB_DB_Query\FB_DB_Query.csproj" />
+    <ProjectReference Include="..\TFDataService\TFDataService.csproj" />
+    <ProjectReference Include="..\TFEntity\TFEntity.csproj" />
+    <ProjectReference Include="..\TF_Common_Logics\TF_Common_Logics.csproj" />
+  </ItemGroup>
+
+</Project>

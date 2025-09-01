@@ -1,0 +1,880 @@
+﻿@*@page "/LC_Cust_Office_Copy"*@
+@using FBUtility
+@using System.Data
+@*@using DMC.Data*@
+@using Login_App.Data
+@using TFEntity
+@using TFEntity.ReportEntity
+@using TF_Common_Logics
+
+@*@inject DMC_DataService dmcData*@
+@inject DMC_Service dmcData
+@inject NavigationManager NavManager
+@inject fxSessionService SessionService
+@inject IJSRuntime Js
+
+
+<style type="text/css">
+    @@media print {
+        header, footer {
+            display: none;
+        }
+    }
+</style>
+
+<style>
+    .spinner {
+        border: 16px solid silver;
+        border-top: 16px solid red;
+        border-radius: 50%;
+        width: 80px;
+        height: 80px;
+        animation: spin 700ms linear infinite;
+        top: 40%;
+        left: 45%;
+        position: absolute;
+    }
+
+    @@keyframes spin {
+        0% {
+            transform: rotate(0deg)
+        }
+
+        100% {
+            transform: rotate(360deg)
+        }
+    }
+</style>
+
+<div style="padding-top: 10px; padding-left: 10px; background-color: #f7f7f7; text-align: center; height:50px;">
+    <h4>Office / Customer Copy Voucher</h4>
+</div>
+
+<div class="col-md-5" style="margin: 1%;">
+    <table class="table table-sm">
+        <tr>
+            <td>Module :</td>
+            <td>
+                <select name="@Module" @onchange="SelectModule">
+                    @if (ModuleDDL.hasRow())
+                    {
+                        foreach (DataRow dr in ModuleDDL.Rows)
+                        {
+                            <option value="@dr["DataValue"]">@dr["DataText"]</option>
+                        }
+                    }
+
+                </select>
+            </td>
+        </tr>
+        <tr>
+            <td>Report Type:</td>
+            <td>
+                <select @bind="reportType" class="form-select">
+                    <option value="Customer Copy" selected>Customer Copy</option>
+                    <option value="Office Copy">Office Copy</option>
+                </select>
+            </td>
+        </tr>
+        <tr>
+            <td style="min-width:40%;">LC/Account No:</td>
+            <td><input type="text" @bind="account" class="form-control form-control-sm" style="display: revert;" /><br /></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td><button @onclick="GetReport" class="btn btn-primary">Get Report</button></td>
+        </tr>
+    </table>
+</div>
+
+@if (spinnerShow)
+{
+    <div class="spinner"></div>
+}
+
+@if (vCode == "0")
+{
+    <span style="@(vCode == "1" ? "color:green;" : "color:red;");margin:2%;">@vMsg</span>
+}
+
+@if (Isvisible)
+{
+    <button class="btn btn-primary" style="margin-left:2%" @onclick="Print" id="btnprint">Print</button>
+
+    <div id="PrintDiv" style="margin: 2%; width: 80%;" @ref="divContents" class="divContents">
+        <table cellpadding="0" cellspacing="0" width="100%" border="0">
+            <tr>
+                <td width="33%">
+                    <img src="@logoPath" alt="Logo" height="75" width="150" />
+                </td>
+                <td width="33%" style="text-align: center;">
+                    @BankName <br />
+                    @BranchName <br />
+                    <label style="margin-left: -40%;">Customer Name : @customer</label>
+                </td>
+                <td width="33%" style="text-align: center;">
+                    <label style="font-weight:bold;">@reportType</label><br />
+                    <label>Date: @tDate</label>
+                </td>
+            </tr>
+        </table>
+        <br />
+        <table cellpadding="0" cellspacing="0" width="100%" border="1">
+            <thead style="text-align: center;">
+                <tr>
+                    <th>Particulers</th>
+                    <th>Charge Name & <br /> GL Code</th>
+                    <th style="min-width: 20%;">Amount in LCY <br />(Local Currency)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td colspan="2" style="padding-left: 1%; padding:1%;">
+                        @BreakDownRemarks <br /><br />
+                        Debited account no : <span>@drAccount</span>
+                    </td>
+                    <td style="text-align:right; padding-right:1%;"> @list.Where(x => x.dr_cr == "DR").Sum(x => x.amount_tk).ToString("#,##0.00")</td>
+                </tr>
+
+                @foreach (var item in list.Where(x => x.dr_cr == "CR"))
+                {
+                    <tr>
+                        <td colspan="2" style="padding:1%;">
+                            <span style="margin-left:30%;">@item.accountno</span>    <span style="float: right; padding-right: 1%;"> @item.charge_Name</span>
+                        </td>
+                        <td style="text-align:right; padding-right:1%;">@item.amount_tk.ToString("#,##0.00")</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr style="font-weight: bold;">
+                    <td colspan="2" style="padding:1%;"><span style="float: right; padding-right: 1%;">Total Realised Amoun:</span></td>
+                    <td style="text-align:right; padding-right:1%;"> @list.Where(x => x.dr_cr == "DR").Sum(x => x.amount_tk).ToString("#,##0.00")</td>
+                </tr>
+            </tfoot>
+        </table>
+        <br />
+        In Word: @amntWord
+
+        <div style="margin-top: 7%;">
+            <table cellpadding="0" cellspacing="0" width="100%" border="0">
+                <tr style="text-align:center">
+                    <td width="33%">
+                        <label>@list.Select(x => x.username).FirstOrDefault()</label>
+                        <hr style="width: 90%; border: 1px solid;" />
+                        <label>Prepared By</label>
+                    </td>
+                    <td width="33%">
+                        <label>@list.Select(x => x.pass_user).FirstOrDefault()</label>
+                        <hr style="width: 90%; border: 1px solid;" />
+                        <label>Authorized Officer</label>
+                    </td>
+                    <td width="33%">
+                        <label>.</label>
+                        <hr style="width: 90%; border: 1px solid;" />
+                        <label>Authorized Officer</label>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+}
+
+
+@code {
+
+    #region Param
+    [Parameter]
+    public string lcref { get; set; } = "";
+
+    #endregion
+
+    #region Initelize
+
+    string account = "";
+
+    string vCode = "";
+    string vMsg = "";
+    string Module = "";
+    string lcBill_Type = "";
+    string bill_no = "";
+    string LCNo = "";
+    string plc_type = "";
+    string OperationType = "";  // For LC Amendment
+    string SlNo = ""; // Lc Amendment SlNo in table
+    string reportType = "";
+    string logoPath = "";
+    string BankName = "";
+    string BranchName = "";
+    string customer = "";
+    string tDate = "";
+    string BreakDownRemarks = "";
+    string customerCode = "";
+
+    string drAccount = "";
+    string BatchNum = "";
+    string BranchCode = "";
+    string amnt = "";
+    string amntWord = "";
+    bool Isvisible = false;
+    public bool spinnerShow = false;
+
+    private ElementReference divContents;
+
+    MySession mSession = new MySession();
+    List<ChargeVoucherDetailsReport_LC_Entity> list = new List<ChargeVoucherDetailsReport_LC_Entity>();
+
+    #endregion
+
+    #region IRM
+
+    string control_No = "";
+    string payment_type = "";
+    string remitance_type = "";
+
+    DataTable ModuleDDL = new DataTable();
+
+    #endregion
+
+    protected override async void OnInitialized()
+    {
+        spinnerShow = true;
+        try
+        {
+            mSession = await SessionService.GetSessionValueAsync();
+            if (mSession.CurrentUser.user_code > 0)
+            {
+                //BranchCode = mSession.CurrentUser.branch_code;
+                BranchCode = mSession.generalInfo.branch_code;
+                tDate = mSession.ServerDate.ToString("dd-MMM-yyyy");
+                BankName = mSession.generalInfo.Pub_bank_name;
+                BranchName = mSession.generalInfo.pub_bank_branch;
+                //plc_type = mSession.plc_type;
+
+                ModuleDDL = LoadModule();
+            }
+        }
+        catch (Exception ex)
+        {
+            vCode = "-1";
+            vMsg = ex.Message;
+            NavManager.NavigateTo("/", true);
+        }
+        spinnerShow = false;
+        StateHasChanged();
+    }
+
+
+    private async Task Print()
+    {
+        //await Js.InvokeVoidAsync("printDiv");
+        await Js.InvokeVoidAsync("printVoucherDiv", divContents);
+    }
+
+    private async Task GetReport()
+    {
+        spinnerShow = true;
+        Isvisible = false;
+        await Task.Delay(1);
+
+        lcref = account;
+        drAccount = "";
+
+        if (Module == "0" || string.IsNullOrEmpty(Module))
+        {
+            vCode = "0";
+            vMsg = "Please Select Module";
+            Isvisible = false;
+            spinnerShow = false;
+            return;
+        }
+
+        if (string.IsNullOrEmpty(lcref))
+        {
+            vCode = "0";
+            vMsg = "Please input Valid LC Or Account Number";
+            Isvisible = false;
+            spinnerShow = false;
+            return;
+        }
+
+        try
+        {
+            if (Module == "LCAMEND")
+            {
+                string[] LCAMEND = lcref.Split("$");
+                lcref = LCAMEND[0];
+                string AmendNo = LCAMEND[1];
+
+                DataTable dt_Amnd = new DataTable();
+
+                string sql = $@"SELECT slno FROM fe_lc_open_cash_amendment WHERE lc_no ='{lcref}' AND amendment_number_O26E ={AmendNo}";
+                dt_Amnd = dmcData.getDataTable_Ext(sql);
+                if (dt_Amnd.hasRow())
+                {
+                    bill_no = dt_Amnd.Rows[0]["slno"].toString();
+                }
+                lcref = bill_no;
+            }
+            DataTable dt = GetDetailsBylcrefNo(lcref.Trim(), Module);
+            if (dt.hasRow())
+            {
+                #region Module wise  BreakDownRemarks
+
+                decimal margin = 0;
+                string currCode = "";
+                decimal Amount_FC = 0;
+                decimal Rate = 0;
+                decimal Amount_TK = 0;
+                string customerCode = "";
+
+                if (Module == "LC")
+                {
+                    currCode = dt.Rows[0]["Curr_code"].toString();
+                    Amount_FC = Convert.ToDecimal(dt.Rows[0]["Amount_FC"]);
+                    margin = Convert.ToDecimal(dt.Rows[0]["Margin"]);
+                    Rate = Convert.ToDecimal(dt.Rows[0]["Rate"]);
+                    Amount_TK = Convert.ToDecimal(dt.Rows[0]["Amount_TK"]);
+                    lcBill_Type = dt.Rows[0]["lc_type"].toString();
+                    customerCode = dt.Rows[0]["customer"].toString();
+                    bill_no = "0";
+
+                    BreakDownRemarks = $@"We have debited your Account as under: Being the A/O, Margin {margin.ToString("#,##0.00")} Commission and Other charges realised against L/C: {lcref.Trim()} for {currCode} : {Amount_FC.ToString("#,##0.0000")} @ {Rate.ToString("#,##0.0000")}, BDT: {Amount_TK.ToString("#,##0.00")}";
+                }
+                else if (Module == "LCAMEND")
+                {
+                    decimal Increase_amount_O32B = 0;
+                    decimal decrease_amount_O33B = 0;
+
+                    LCNo = dt.Rows[0]["lc_no"].toString();
+                    currCode = dt.Rows[0]["Curr_code"].toString();
+                    Increase_amount_O32B = Convert.ToDecimal(dt.Rows[0]["Increase_amount_O32B"]);
+                    decrease_amount_O33B = Convert.ToDecimal(dt.Rows[0]["decrease_amount_O33B"]);
+                    margin = Convert.ToDecimal(dt.Rows[0]["Margin"]);
+                    Rate = Convert.ToDecimal(dt.Rows[0]["Rate"]);
+                    lcBill_Type = dt.Rows[0]["lc_type_code"].toString();
+                    customerCode = dt.Rows[0]["customer"].toString();
+                    OperationType = dt.Rows[0]["OperationType"].toString();
+                    //bill_no = lcref;
+
+                    if (OperationType == "I")
+                    {
+                        BreakDownRemarks = $@"We have debited your Account as under: Being the L/C Increase Amendment , Margin({margin.ToString("#,##0.00")}%) Commission and Other charges realised against L/C: {LCNo} for {currCode}  {Increase_amount_O32B.ToString("#,##0.0000")}@ {Rate.ToString("#,##0.0000")}";
+                    }
+                    else if (OperationType == "D")
+                    {
+                        BreakDownRemarks = $@"We have debited your Account as under: Being the L/C Decrease Amendment , Margin({margin.ToString("#,##0.00")}%) Commission and Other charges realised against L/C: {LCNo} for {currCode}  {decrease_amount_O33B.ToString("#,##0.0000")} @ {Rate.ToString("#,##0.0000")}";
+                    }
+                    else if (OperationType == "A")
+                    {
+                        BreakDownRemarks = $@"We have debited your Account as under: Commission and Other charges realised against L/C: {LCNo}";
+                    }
+
+
+                }
+                else if (Module == "ABP")
+                {
+
+                    LCNo = dt.Rows[0]["BTB_LC_No"].toString();
+                    currCode = dt.Rows[0]["curr_code"].toString();
+                    Amount_FC = Convert.ToDecimal(dt.Rows[0]["Amount_Fc"]);
+                    Rate = Convert.ToDecimal(dt.Rows[0]["BC_selling_Rate"]);
+                    customerCode = dt.Rows[0]["customer"].toString();
+                    bill_no = lcref;
+
+                    BreakDownRemarks = $@"We have debited your Account as under: Commission and Other charges realised against L/C: {LCNo} Acceptance: {lcref.Trim()} for {currCode}  : {Amount_FC.ToString("#,##0.0000")} @ {Rate.ToString("#,##0.0000")}";
+                }
+                else if (Module == "SG")
+                {
+                    LCNo = dt.Rows[0]["lc_no"].toString();
+                    currCode = dt.Rows[0]["curr_code"].toString();
+                    margin = Convert.ToDecimal(dt.Rows[0]["margin_percentage"]);
+                    Amount_FC = Convert.ToDecimal(dt.Rows[0]["Amount_fc"]);
+                    Rate = Convert.ToDecimal(dt.Rows[0]["BC_SELLING_Rate"]);
+                    lcBill_Type = dt.Rows[0]["lc_type_code"].toString();
+                    customerCode = dt.Rows[0]["customer"].toString();
+                    bill_no = lcref;
+
+                    BreakDownRemarks = $@"We have debited your Account as under: Being the A/O, Margin {margin.ToString("#,##0.00")} Commission and Other charges realised against L/C: {LCNo.Trim()} for {currCode} : {Amount_FC.ToString("#,##0.0000")} @ {Rate.ToString("#,##0.0000")}";
+                }
+                else if (Module == "PAD")
+                {
+                    LCNo = dt.Rows[0]["lc_no"].toString();
+                    currCode = dt.Rows[0]["curr_code_usd"].toString();
+                    Amount_FC = Convert.ToDecimal(dt.Rows[0]["Amount_fc"]);
+                    Rate = Convert.ToDecimal(dt.Rows[0]["BC_SELLING_Rate"]);
+                    Amount_TK = Convert.ToDecimal(dt.Rows[0]["Amount_tk"]);
+                    lcBill_Type = dt.Rows[0]["lc_type_code"].toString();
+                    customerCode = dt.Rows[0]["customer"].toString();
+                    bill_no = lcref;
+
+                    BreakDownRemarks = $@"We have debited your Account as under:  Commission and Other charges realised against L/C: {LCNo.Trim()} for {currCode} : {Amount_FC.ToString("#,##0.0000")} @ {Rate.ToString("#,##0.0000")} , BDT: {Amount_TK.ToString("#,##0.00")}";
+                }
+                else if (Module == "LocalPay")
+                {
+                    LCNo = dt.Rows[0]["LC_No"].toString();
+                    currCode = dt.Rows[0]["curr_code"].toString();
+                    Amount_FC = Convert.ToDecimal(dt.Rows[0]["Amount_Fc"]);
+                    Rate = Convert.ToDecimal(dt.Rows[0]["FC_Rate"]);
+                    lcBill_Type = dt.Rows[0]["lc_type_code"].toString();
+                    customerCode = dt.Rows[0]["customer"].toString();
+                    bill_no = lcref;
+
+                    BreakDownRemarks = $@"We have debited your Account as under: Commission and Other charges realised against L/C: {LCNo.Trim()} Local Payment: {bill_no} for {currCode} : {Amount_FC.ToString("#,##0.0000")} @ {Rate.ToString("#,##0.0000")}";
+                }
+                else if (Module == "ForeignPay")
+                {
+                    LCNo = dt.Rows[0]["LC_No"].toString();
+                    currCode = dt.Rows[0]["curr_code"].toString();
+                    Amount_FC = Convert.ToDecimal(dt.Rows[0]["amount_fc"]);
+                    Rate = Convert.ToDecimal(dt.Rows[0]["rate"]);
+                    Amount_TK = Convert.ToDecimal(dt.Rows[0]["amount_tk"]);
+                    margin = Convert.ToDecimal(dt.Rows[0]["margin_amount"]);
+                    lcBill_Type = dt.Rows[0]["LC_Type_Code"].toString();
+                    customerCode = dt.Rows[0]["customer"].toString();
+                    bill_no = lcref;
+
+                    BreakDownRemarks = $@"We have debited your Account as under: Being the A/O, Margin {margin.ToString("#,##0.00")} Commission and Other charges realised against L/C: {LCNo.Trim()} for {currCode} : {Amount_FC.ToString("#,##0.0000")} @ {Rate.ToString("#,##0.0000")}, BDT: {Amount_TK.ToString("#,##0.00")}";
+                }
+                else if (Module == "LTR")
+                {
+                    LCNo = dt.Rows[0]["lc_no"].toString();
+                    currCode = dt.Rows[0]["LC_CurrCode"].toString();
+                    Amount_FC = Convert.ToDecimal(dt.Rows[0]["Offset_amount_FC"]);
+                    Amount_TK = Convert.ToDecimal(dt.Rows[0]["Total_offset_amount"]);
+                    Rate = Convert.ToDecimal(dt.Rows[0]["Offset_loan_FcRate"]);
+                    lcBill_Type = dt.Rows[0]["lc_type_code"].toString();
+                    customerCode = dt.Rows[0]["customer"].toString();
+                    bill_no = lcref;
+
+                    BreakDownRemarks = $@"We have debited your Account as under:  Commission and Other charges realised against L/C: {lcBill_Type} No. {lcref.Trim()} (Master L/C: {LCNo} for {currCode}  {Amount_FC.ToString("#,##0.0000")}  @ {Rate.ToString("#,##0.0000")}, BDT: {Amount_TK.ToString("#,##0.00")}";
+                }
+                else if (Module == "ADVICE")
+                {  // need to search Advise Serial No
+                    string IssueingBankAdd = dt.Rows[0]["issuing_bank_name_addr"].toString();
+                    LCNo = dt.Rows[0]["master_lc_no"].toString();
+                    customerCode = dt.Rows[0]["benificiary_code"].toString();
+                    lcBill_Type = "98";
+                    bill_no = lcref;
+
+                    BreakDownRemarks = $@"Advising of Documentary Credit No.:  {LCNo.Trim()} dated {tDate} Issued by  {IssueingBankAdd}";
+                }
+                else if (Module == "MLCT")
+                {// need to search By transfer_no
+                    LCNo = dt.Rows[0]["master_lc_no"].toString();
+                    currCode = dt.Rows[0]["curr_code"].toString();
+                    Amount_FC = Convert.ToDecimal(dt.Rows[0]["transfer_val_fc"]);
+                    Rate = Convert.ToDecimal(dt.Rows[0]["Bc_selling_rate"]);
+                    customerCode = dt.Rows[0]["customer"].toString();
+                    bill_no = dt.Rows[0]["sl_no"].toString(); ;
+                    lcBill_Type = "98";
+
+                    BreakDownRemarks = $@"We have debited your Account as under: Commission and Other charges realised against L/C: {LCNo.Trim()} for {currCode}  {Amount_FC.ToString("#,##0.0000")} @ {Rate.ToString("#,##0.0000")}";
+                }
+                else if (Module == "PC")
+                {
+                    LCNo = dt.Rows[0]["master_lc_no"].toString();
+                    currCode = dt.Rows[0]["curr_code_fe"].toString();
+                    Rate = Convert.ToDecimal(dt.Rows[0]["fe_rate"]);
+                    customerCode = dt.Rows[0]["customer"].toString();
+                    lcBill_Type = dt.Rows[0]["lc_type_code"].toString();
+
+                    bill_no = lcref;
+
+                    plc_type = "BTB";
+
+                    BreakDownRemarks = $@"We have debited your Account as under: Commission and Other charges realised against {plc_type} No. {lcref.Trim()} Master L/C {LCNo} for {currCode} @ {Rate.ToString("#,##0.0000")}";
+                }
+                else if (Module == "FDBC" || Module == "LDBC" || Module == "FBS" || Module == "FBU")
+                {
+                    LCNo = dt.Rows[0]["Master_lc_no"].toString();
+                    currCode = dt.Rows[0]["curr_code"].toString();
+                    Rate = Convert.ToDecimal(dt.Rows[0]["fe_rate"]);
+                    Amount_FC = Convert.ToDecimal(dt.Rows[0]["amount_fc"]);
+                    Amount_TK = Convert.ToDecimal(dt.Rows[0]["amount_local"]);
+                    customerCode = dt.Rows[0]["customer"].toString();
+                    lcBill_Type = dt.Rows[0]["lc_type_code"].toString();
+
+                    if (lcBill_Type == "20")
+                    {
+                        plc_type = "FDBC";
+                    }
+                    else if (lcBill_Type == "70")
+                    {
+                        plc_type = "LDBC";
+                    }
+                    else if (lcBill_Type == "21")
+                    {
+                        plc_type = "FBS";
+                    }
+                    else if (lcBill_Type == "22")
+                    {
+                        plc_type = "FBU";
+                    }
+
+                    bill_no = lcref;
+
+                    BreakDownRemarks = $@"We have debited your Account as under: Commission and Other charges realised against L/C: {plc_type} No. {lcref.Trim()} (Master L/C: {LCNo} for {currCode}  {Amount_FC.ToString("#,##0.0000")} @ {Rate.ToString("#,##0.0000")}, BDT: {Amount_TK.ToString("#,##0.00")}";
+                }
+                else if (Module == "FDBP" || Module == "FBP" || Module == "LDBP")
+                {
+                    LCNo = dt.Rows[0]["Master_lc_no"].toString();
+                    currCode = dt.Rows[0]["curr_code_usd"].toString();
+                    Rate = Convert.ToDecimal(dt.Rows[0]["fe_rate"]);
+                    Amount_FC = Convert.ToDecimal(dt.Rows[0]["amount_fc"]);
+                    customerCode = dt.Rows[0]["customer"].toString();
+                    lcBill_Type = dt.Rows[0]["lc_type_code"].toString();
+
+                    if (lcBill_Type == "60")
+                    {
+                        plc_type = "FDBP";
+                    }
+                    else if (lcBill_Type == "62")
+                    {
+                        plc_type = "FBP";
+                    }
+                    else if (lcBill_Type == "80")
+                    {
+                        plc_type = "LDBP";
+                    }
+                    bill_no = lcref;
+
+                    BreakDownRemarks = $@"We have debited your Account as under: Commission and Other charges realised against : {plc_type} for {currCode}  {Amount_FC.ToString("#,##0.0000")} @ {Rate.ToString("#,##0.0000")}";
+                }
+                else if (Module == "IRM")
+                {
+                    string masterLc = "";
+
+                    LCNo = dt.Rows[0]["master_lc"].toString();
+                    currCode = dt.Rows[0]["curr_code"].toString();
+                    Rate = Convert.ToDecimal(dt.Rows[0]["rate"]);
+                    Amount_FC = Convert.ToDecimal(dt.Rows[0]["amount"]);
+                    customerCode = dt.Rows[0]["customer"].toString();
+
+                    control_No = dt.Rows[0]["control_No"].toString();
+                    payment_type = dt.Rows[0]["payment_type"].toString();
+
+                    lcBill_Type = "93";
+                    masterLc = LCNo;
+
+                    if (payment_type == "LC")
+                    {
+                        LCNo = control_No;
+                    }
+                    else
+                    {
+                        LCNo = lcref;
+                    }
+
+                    bill_no = lcref;
+
+
+                    BreakDownRemarks = $@"We have debited your Account as under: Commission and Other charges realised against Inward Remittance:  No. {lcref} (Master L/C: {masterLc} for {currCode}  {Amount_FC.ToString("#,##0.0000")} @ {Rate.ToString("#,##0.0000")}, BDT: {Amount_TK.ToString("#,##0.00")}";
+                }
+                else if (Module == "IRMO")
+                {
+                    currCode = dt.Rows[0]["Curr_Code"].toString();
+                    Rate = Convert.ToDecimal(dt.Rows[0]["FC_Rate"]);
+                    Amount_FC = Convert.ToDecimal(dt.Rows[0]["Amount_FC"]);
+                    customerCode = dt.Rows[0]["Customer"].toString();
+
+                    lcBill_Type = "91";
+                    bill_no = lcref;
+
+                    BreakDownRemarks = $@"We have debited your Account as under: Commission and Other charges realised against L/C: No.{lcref} for {currCode}  {Amount_FC.ToString("#,##0.0000")} @ {Rate.ToString("#,##0.0000")}, BDT: {Amount_TK.ToString("#,##0.00")}";
+                }
+                else if (Module == "ORM")
+                {
+                    LCNo = dt.Rows[0]["LC_No"].toString();
+                    currCode = dt.Rows[0]["curr_code"].toString();
+                    Rate = Convert.ToDecimal(dt.Rows[0]["rate"]);
+                    Amount_FC = Convert.ToDecimal(dt.Rows[0]["amount"]);
+                    customerCode = dt.Rows[0]["customer"].toString();
+                    remitance_type = dt.Rows[0]["remitance_type"].toString();
+
+                    if (remitance_type == "Import")
+                    {
+                        LCNo = LCNo;
+                    }
+                    else
+                    {
+                        LCNo = lcref;
+                    }
+
+                    lcBill_Type = "92";
+                    bill_no = lcref;
+
+                    BreakDownRemarks = $@"We have debited your Account as under: Being the A/O, Margin {Amount_FC.ToString("#,##0.00")} Commission and Other charges realised against L/C: {LCNo.Trim()} for {currCode} : {Amount_FC.ToString("#,##0.0000")} @ {Rate.ToString("#,##0.0000")}, BDT  {Amount_TK.ToString("#,##0.00")}";
+                }
+                else if (Module == "NLC")
+                {
+                    LCNo = dt.Rows[0]["nlc_no"].toString();
+                    lcBill_Type = dt.Rows[0]["nlc_type"].toString();
+                    Rate = Convert.ToDecimal(dt.Rows[0]["fc_rate"]);
+                    Amount_FC = Convert.ToDecimal(dt.Rows[0]["nlc_amount_fc"]);
+                    customerCode = dt.Rows[0]["customer"].toString();
+                    currCode = dt.Rows[0]["curr_code"].toString();
+
+                    bill_no = "0";
+
+
+                    BreakDownRemarks = $@"We have debited your Account as under: Being the A/O, Margin {Amount_FC} Commission and Other charges realised against L/C: {lcref} for {currCode} : {Amount_FC.ToString("#,##0.0000")} @ {Rate.ToString("#,##0.0000")} , BDT: {Amount_FC.ToString("#,##0.00")}";
+                }
+
+                #endregion
+
+                if (!string.IsNullOrEmpty(customerCode))
+                {
+                    DataTable CustDt = GetCustmerNameAddress(customerCode);
+                    if (CustDt.hasRow())
+                    {
+                        customer = CustDt.Rows[0]["acname"].toString();
+                    }
+                }
+
+                BatchNum = GetBatchNum(LCNo, lcref, lcBill_Type, bill_no, BranchCode, tDate, Module);
+
+                dt = GetTransection(BranchCode, BatchNum, tDate);
+
+                if (!dt.hasRow())
+                {
+                    vCode = "0";
+                    vMsg = "Today, There is no Charge Voucher for this account .";
+                    Isvisible = false;
+                    spinnerShow = false;
+                    return;
+                }
+
+                //if (dt.hasRow())
+                //{
+                //    //amnt = dt.Rows[0]["amount_tk"].toDecimal(2);
+                //}
+                //else
+                //{
+                //    vCode = "0";
+                //    vMsg = "No Data found";
+                //    Isvisible = false;
+                //    return;
+                //}
+
+                list = dt.ToConvetList<ChargeVoucherDetailsReport_LC_Entity>();
+
+                foreach (var i in list.Where(x => x.dr_cr == "DR"))
+                {
+                    if (drAccount.isNullOrEmpty())
+                    {
+                        drAccount = i.accountno;
+                    }
+                    else
+                    {
+                        drAccount = $@"{drAccount},{i.accountno}";
+                    }
+                }
+
+                amnt = list.Where(x => x.dr_cr == "DR").Sum(x => x.amount_tk).ToString();
+                amntWord = GetInword(amnt);
+
+                vMsg = "";
+                Isvisible = true;
+                spinnerShow = false;
+            }
+            else
+            {
+                vCode = "0";
+                vMsg = "No Data found";
+                Isvisible = false;
+                spinnerShow = false;
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            vCode = "-1";
+            vMsg = ex.Message;
+            NavManager.NavigateTo("/", true);
+        }
+        spinnerShow = false;
+        logoPath = "ReportLogoPath".getSettingsValue();
+        StateHasChanged();
+    }
+
+    protected DataTable GetDetailsBylcrefNo(string lcNo, string module)
+    {
+        DataTable dt = new DataTable();
+        try
+        {
+            string sql = "";
+            sql = $@"EXEC dwsp_getInfoByAccNoForVoucher '{lcNo.Trim()}','{module}'";
+            dt = dmcData.getDataTable_Ext(sql);
+        }
+        catch (Exception)
+        {
+            dt = new DataTable();
+        }
+        return dt;
+    }
+
+    protected DataTable GetCustmerNameAddress(string customer)
+    {
+        DataTable dt = new DataTable();
+        try
+        {
+            string sql = "";
+            sql = $@"select top 1 acname,pre_add from cus_ac_1 where customer= '{customer}'";
+            dt = dmcData.getDataTable_Ext(sql);
+
+        }
+        catch (Exception)
+        {
+            dt = new DataTable();
+        }
+        return dt;
+
+    }
+
+    protected string GetBatchNum(string lcNo, string lcref, string lcBill_Type, string bill_no, string BranchCode, string tDate, string module)
+    {
+        string result = "";
+        DataTable dt = new DataTable();
+
+        try
+        {
+            string sql = "";
+            if (module == "LC")
+            {
+                sql = $@"SELECT batchno from Fe_lc_batchno_tracking where TmpAppYN ='Y' and Lc_No='{lcref.Trim()}' and Sub_Module_Code='{lcBill_Type}' and Operation_Type in('O','CH','CHOBR') and bill_no='{bill_no}' and Branch_code='{BranchCode}' and tdate='{tDate}' order by batchno desc";
+
+            }
+            else if (module == "LCAMEND")
+            {
+                sql = $@"SELECT batchno from Fe_lc_batchno_tracking where TmpAppYN ='Y' and Lc_No='{LCNo}' and Sub_Module_Code='{lcBill_Type}' and Operation_Type in('O','CH','IM','DM','I','A','D','OOBR','AOBR','IOBR','DOBR','CHOBR')  and bill_no='{bill_no}' and Branch_code='{BranchCode}' order by batchno desc";
+            }
+            else if (module == "ABP")
+            {
+                sql = $@"SELECT batchno from Fe_lc_batchno_tracking where TmpAppYN = 'Y' and Lc_No = '{lcNo}' and Operation_Type in('CH') and bill_no = '{bill_no.Trim()}' and Branch_code = '{BranchCode}' order by batchno desc";
+            }
+            else if (module == "SG")
+            {
+                sql = $@"SELECT batchno  from Fe_lc_batchno_tracking where TmpAppYN ='Y' and Lc_No='{lcNo.Trim()}' and Sub_Module_Code='{lcBill_Type}' and Operation_Type in('O','CH')  and bill_no='{bill_no}' and Branch_code='{BranchCode}' and tdate='{tDate}' order by batchno desc";
+            }
+            else if (module == "PAD")
+            {
+                sql = $@"SELECT batchno from Fe_lc_batchno_tracking where TmpAppYN = 'Y' and Lc_No = '{lcNo.Trim()}' and Sub_Module_Code = '{lcBill_Type}' and Operation_Type in('CH', 'CHOBR', 'RT', 'RTPB') and bill_no = '{bill_no}' and Branch_code = '{BranchCode}' and tdate = '{tDate}' order by batchno desc";
+            }
+            else if (module == "LocalPay")
+            {
+                sql = $@"SELECT batchno from Fe_lc_batchno_tracking where TmpAppYN ='Y' and Lc_No='{lcNo.Trim()}'  and Sub_Module_Code='{lcBill_Type}' and Operation_Type in('CH','CHOBR','RT','RTPB') and bill_no='{bill_no}' and Branch_code='{BranchCode}' and tdate='{tDate}' order by batchno desc";
+            }
+            else if (module == "ForeignPay")
+            {
+                sql = $@"SELECT batchno from Fe_lc_batchno_tracking where TmpAppYN ='Y' and Lc_No='{lcNo.Trim()}'  and Sub_Module_Code='{lcBill_Type}' and Operation_Type in('O','CH','CHOBR')  and bill_no='{bill_no}' and Branch_code='{BranchCode}' and tdate='{tDate}' order by batchno desc";
+            }
+            else if (module == "LTR")
+            {
+                sql = $@"SELECT batchno from Fe_lc_batchno_tracking where TmpAppYN ='Y' and Lc_No='{lcNo.Trim()}'  and Sub_Module_Code='{lcBill_Type}' and Operation_Type in('CH','CHOBR','RT','RTPB')  and bill_no='{bill_no}' and Branch_code='{BranchCode}' and tdate='{tDate}' order by batchno desc";
+            }
+            else if (module == "ADVICE")
+            {
+                sql = $@"SELECT batchno from Fe_lc_batchno_tracking where TmpAppYN ='Y' and Lc_No='{lcNo.Trim()}'  and Sub_Module_Code='{lcBill_Type}' and Operation_Type in('ACH','CHOBR') and bill_no='{bill_no}' and Branch_code='{BranchCode}' order by batchno desc";
+            }
+            else if (module == "MLCT")
+            {
+                sql = $@"SELECT batchno from Fe_lc_batchno_tracking where TmpAppYN ='Y' and Lc_No='{lcNo.Trim()}'  and Sub_Module_Code='{lcBill_Type}' and Operation_Type in('CH','CHOBR') and bill_no='{bill_no}' and Branch_code='{BranchCode}' and tdate='{tDate}' order by batchno desc";
+            }
+            else if (module == "PC")
+            {
+                sql = $@"SELECT batchno from Fe_lc_batchno_tracking where  TmpAppYN ='Y' and Lc_No='{lcNo.Trim()}'  and Sub_Module_Code='{lcBill_Type}' and Operation_Type in('CH') and  bill_no='{bill_no}' and Branch_code='{BranchCode}' order by batchno desc";
+            }
+            else if (Module == "FDBC" || Module == "LDBC" || Module == "FBS" || Module == "FBU")
+            {
+                sql = $@"SELECT  batchno from Fe_lc_batchno_tracking where TmpAppYN ='Y' and Lc_No='{lcNo.Trim()}' and Sub_Module_Code='{lcBill_Type}' and Operation_Type in('CH','PMF','PML') and bill_no='{bill_no}' and Branch_code='{BranchCode}' and tdate='{tDate}' order by batchno desc";
+            }
+            else if (Module == "FDBP" || Module == "FBP" || Module == "LDBP")
+            {
+                sql = $@"SELECT batchno from Fe_lc_batchno_tracking where TmpAppYN ='Y' and Lc_No='{lcNo.Trim()}'  and Sub_Module_Code='{lcBill_Type}' and Operation_Type in('CH','CHOBR','RT','RTPB')  and bill_no='{bill_no}' and Branch_code='{BranchCode}' and tdate='{tDate}' order by batchno desc";
+            }
+            else if (Module == "IRM")
+            {
+                sql = $@"SELECT batchno from Fe_lc_batchno_tracking where TmpAppYN ='Y' and Lc_No='{lcNo.Trim()}' and Sub_Module_Code='{lcBill_Type}' and Operation_Type in('CH') and bill_no='{bill_no}' and Branch_code='{BranchCode}' and tdate='{tDate}' order by batchno desc";
+            }
+            else if (module == "IRMO")
+            {
+                sql = $@"SELECT batchno  from Fe_lc_batchno_tracking where TmpAppYN ='Y' and Lc_No='{lcref.Trim()}' and Sub_Module_Code='{lcBill_Type}' and Operation_Type in('CH') and bill_no='{bill_no}' and Branch_code='{BranchCode}' and tdate='{tDate}' order by batchno desc";
+            }
+            else if (module == "ORM")
+            {
+                sql = $@"SELECT batchno from Fe_lc_batchno_tracking where TmpAppYN ='Y' and Lc_No='{lcNo}' and Sub_Module_Code='{lcBill_Type}' and Operation_Type in('PMF','PML','CH','CHOBR') and bill_no='{bill_no}' and Branch_code='{BranchCode}' and tdate='{tDate}' order by batchno desc";
+            }
+            else if (module == "NLC")
+            {
+                sql = $@"SELECT batchno from Fe_lc_batchno_tracking where TmpAppYN ='Y' and Lc_No='{lcNo}' and Sub_Module_Code='{lcBill_Type}' and Operation_Type in('CH') and bill_no='{bill_no}' and Branch_code='{BranchCode}' and tdate='{tDate}'  order by batchno desc";
+            }
+            dt = dmcData.getDataTable_Ext(sql);
+
+        }
+        catch (Exception)
+        {
+            dt = new DataTable();
+        }
+
+        result = dt.toCOALESCE("batchno");
+        return result;
+    }
+
+    protected DataTable GetTransection(string BranchCode, string BatchNo, string tDate)
+    {
+        DataTable dt = new DataTable();
+
+        try
+        {
+            string sql = "";
+            sql = $@"EXEC sp_fe_transection_break_down '{BranchCode}','{BatchNo.Replace(",", "^")}','{tDate}'";
+            dt = dmcData.getDataTable_Ext(sql);
+
+        }
+        catch (Exception)
+        {
+            dt = new DataTable();
+        }
+        return dt;
+    }
+
+    protected string GetInword(string amount)
+    {
+        string res = "";
+        string sql = "";
+
+        sql = $@"EXEC wsp_in_word_new '{amount}',''";
+        DataTable dt = dmcData.getDataTable_Ext(sql);
+        if (dt != null && dt.Rows.Count > 0)
+        {
+            res = dt.Rows[0]["word"].toString();
+        }
+
+        return res;
+    }
+
+    protected string GetModule(string lcRefNo) // Not Use This Method
+    {
+        string res = "";
+        string sql = $@"SELECT module FROM dwv_All_FX_Accounts WHERE accountno = '{lcRefNo}'";
+        DataTable dt = dmcData.getDataTable_Ext(sql);
+        if (dt != null && dt.Rows.Count > 0)
+        {
+            res = dt.Rows[0]["module"].toString();
+        }
+        return res;
+    }
+
+    protected DataTable LoadModule()
+    {
+        DataTable dt = new DataTable();
+        dt = dmcData.getDataTable_Ext("EXEC dwsp_getModule_For_Voucher");
+        return dt;
+    }
+
+    protected void SelectModule(ChangeEventArgs e)
+    {
+        Module = e.Value.toString();
+    }
+}

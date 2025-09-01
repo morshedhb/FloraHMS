@@ -1,0 +1,676 @@
+﻿@using TFEntity
+@using TFEntity.DMC
+@using System.Data
+@using FBUtility
+@using FB_DB_Query
+
+
+@inject FormSettings formSettings
+
+
+<div class="autoCompleteContainerDiv">
+	<Field Horizontal="true">
+		<FieldBody ColumnSize="ColumnSize.Is3">
+			<div class="row overflow-auto dmc_gl_compo_secondGrid_Div">
+				@if (spinnerShow)
+				{
+					<div class="spinnerReportParameter" style="margin:0 auto;"></div>
+				}
+				else
+				{
+					if (First_DT.hasRow())
+					{
+						<table class="table table-sm table-bordered table-striped">
+							<thead>
+								<tr>
+
+									@foreach (DataColumn dc in First_DT.Columns)
+									{
+										if (dc.ColumnName.toUpper() == "DATAVALUEFIELD")
+										{
+											continue;
+										}
+										else
+										{
+											<th style="text-align:center;">@(dc.ColumnName.toTitleCase().Replace("_", " "))</th>
+										}
+									}
+
+								</tr>
+							</thead>
+							<tbody>
+								@if (First_DT.hasRow())
+								{
+									foreach (DataRow dr in First_DT.Rows)
+									{
+										DataColumnCollection dtCols = First_DT.Columns;
+										string valueField = "";
+										if (dtCols.Contains("DataValueField"))
+										{
+											valueField = dr["DataValueField"].toString();
+										}
+										else if (dtCols.Contains("RID"))
+										{
+											valueField = dr["RID"].toString();
+										}
+										else
+										{
+											valueField = dr[0].toString();
+										}
+										<tr class="@(valueField == FirstDt_selectedValue ? "dmc_gl_compo_firstDT_selectedRow" : "")">
+											@if (FindModalField.AutoCompleteMultiSelectYN == "Y")
+											{
+												if (multiSelectList != null && multiSelectList.Count > 0)
+												{
+													AutoComplete_MultiSelect m = multiSelectList.Where(r => r.DataValueField == valueField).FirstOrDefault();
+													<td><input type="checkbox" @bind="@m.isSelected" /></td>
+												}
+											}
+
+											@foreach (DataColumn dc in First_DT.Columns)
+											{
+												<td style="cursor: pointer;" @onclick="@(args => First_DT_RowClick(valueField, FindModalField.FieldIndex, FindModalField))">@(dr[dc.ColumnName].toString())</td>
+											}
+										</tr>
+									}
+								}
+
+							</tbody>
+						</table>
+
+					}
+					else
+					{
+						<h4>No Data Found</h4>
+					}
+				}
+			</div>
+		</FieldBody>
+		<FieldBody ColumnSize="ColumnSize.Is4">
+			<div class="row overflow-auto dmc_gl_compo_secondGrid_Div">
+				@if (SecondDt_SpinnerShow)
+				{
+					<div class="spinnerReportParameter" style="margin:0 auto;"></div>
+				}
+				else
+				{
+					if (Second_DT.hasRow())
+					{
+						<table class="table table-sm table-bordered table-striped">
+							<thead>
+								<tr>
+
+									@foreach (DataColumn dc in Second_DT.Columns)
+									{
+										if (dc.ColumnName.toUpper() == "DATAVALUEFIELD")
+										{
+											continue;
+										}
+										else
+										{
+											<th style="text-align:center;">@(dc.ColumnName.toTitleCase().Replace("_", " "))</th>
+										}
+									}
+
+								</tr>
+							</thead>
+							<tbody>
+								@if (Second_DT.hasRow())
+								{
+									foreach (DataRow dr in Second_DT.Rows)
+									{
+										DataColumnCollection dtCols = Second_DT.Columns;
+										string valueField = "";
+										if (dtCols.Contains("DataValueField"))
+										{
+											valueField = dr["DataValueField"].toString();
+										}
+										else if (dtCols.Contains("RID"))
+										{
+											valueField = dr["RID"].toString();
+										}
+										else
+										{
+											valueField = dr[0].toString();
+										}
+										<tr class="@(valueField == SecondDt_selectedValue ? "dmc_gl_compo_secondDT_selectedRow" : "")">
+											@if (FindModalField.AutoCompleteMultiSelectYN == "Y")
+											{
+												if (multiSelectList != null && multiSelectList.Count > 0)
+												{
+													AutoComplete_MultiSelect m = multiSelectList.Where(r => r.DataValueField == valueField).FirstOrDefault();
+													<td><input type="checkbox" @bind="@m.isSelected" /></td>
+												}
+											}
+
+											@foreach (DataColumn dc in Second_DT.Columns)
+											{
+												<td style="cursor: pointer;" @onclick="@(args => Second_DT_RowClick(valueField, FindModalField.FieldIndex, FindModalField))">@(dr[dc.ColumnName].toString())</td>
+											}
+										</tr>
+									}
+								}
+
+							</tbody>
+						</table>
+
+					}
+					@* else
+				{
+				<h4>No Data Found</h4>
+				} *@
+				}
+			</div>
+		</FieldBody>
+		<FieldBody ColumnSize="ColumnSize.Is5">
+			@if (ThirdDt_SpinnerShow)
+			{
+				<div class="spinnerReportParameter" style="margin:0 auto;"></div>
+			}
+			else
+			{
+				<div class="row">
+					@popUpMsg
+				</div>
+				<div class="row overflow-auto dmc_gl_compo_thirdGrid_Div">
+
+					@* <div style="max-width: 500px;">
+				@if (FindGridDt.hasRow())
+				{
+				if (FindGridDt.Rows.Count > pageSize)
+				{
+				if (showPreviousButton)
+				{
+				<button class="btn btn-sm btn-primary" style="margin-right:10px;" @onclick="@(args => doPrevious())">Previous</button>
+				}
+				if (showNextButton)
+				{
+				<button class="btn btn-sm btn-primary" style="margin-right:10px;" @onclick="@(args => doNext())">Next</button>
+				}
+
+				<span>Showing Page <span style="color:red;">@pageNum</span> out of <span style="color:red;">@(Math.Ceiling((FindGridDt.Rows.Count.toDecimal(2) / pageSize.toDecimal(2))))</span> </span>
+
+				}
+				}
+				</div> *@
+
+
+
+					<table class="table table-sm table-bordered table-striped">
+						<thead>
+							<tr>
+								@* @if (FindGridDt_WithPage.hasRow()) *@
+								@if (FindGridDt.hasRow())
+								{
+									@if (FindModalField.AutoCompleteMultiSelectYN == "Y")
+									{
+										if (multiSelectList != null && multiSelectList.Count > 0)
+										{
+											<th style="text-align:center;">
+												<input type="checkbox" @onchange="@(eventArgs => { SelectAll(eventArgs.Value); })" />
+											</th>
+										}
+									}
+
+									@* foreach (DataColumn dc in FindGridDt_WithPage.Columns) *@
+									foreach (DataColumn dc in FindGridDt.Columns)
+									{
+										if (dc.ColumnName.toUpper() == "DATAVALUEFIELD")
+										{
+											continue;
+										}
+										else
+										{
+											<th style="text-align:center;">@(dc.ColumnName.toTitleCase().Replace("_", " "))</th>
+										}
+									}
+
+								}
+							</tr>
+						</thead>
+						<tbody>
+							@* @if (FindGridDt_WithPage.hasRow()) *@
+							@if (FindGridDt.hasRow())
+							{
+								@* foreach (DataRow dr in FindGridDt_WithPage.Rows) *@
+								foreach (DataRow dr in FindGridDt.Rows)
+								{
+									string Rid = "";
+									try
+									{
+										Rid = dr["RID"].toString();
+									}
+									catch (Exception ex)
+									{
+										Rid = "";
+									}
+									<tr>
+										@if (FindModalField.AutoCompleteMultiSelectYN == "Y")
+										{
+											@*<td><input type="checkbox" @onchange="eventArgs => { CheckboxClicked(club, eventArgs.Value); }" /></td>*@
+
+											@*<td><input type="checkbox" @bind="@multiSelectList.Where(r => r.DataValueField == dr["DataValueField"].toString()).FirstOrDefault().isSelected" /></td>*@
+											if (multiSelectList != null && multiSelectList.Count > 0)
+											{
+												AutoComplete_MultiSelect m = multiSelectList.Where(r => r.DataValueField == dr["DataValueField"].toString()).FirstOrDefault();
+												<td><input type="checkbox" @bind="@m.isSelected" /></td>
+											}
+										}
+
+										@{
+											// DataColumnCollection dtCols = FindGridDt_WithPage.Columns;
+											DataColumnCollection dtCols = FindGridDt.Columns;
+										}
+										@if (dtCols.Contains("DataValueField"))
+										{
+											foreach (DataColumn dc in FindGridDt.Columns)
+											{
+												if (dc.ColumnName.toUpper() == "DATAVALUEFIELD")
+												{
+													continue;
+												}
+												@*<td style="cursor:pointer;" @ondblclick="@(args => FindGridDoubleClick(args, string.Format(@"{0}", dr["RID"].toString()),p.FieldIndex))">@(dr[dc.ColumnName].toString())</td>*@
+												<td style="cursor: pointer;" @ondblclick="@(args => FindGridDoubleClick(dr["DataValueField"].toString(), FindModalField.FieldIndex, FindModalField))">@(dr[dc.ColumnName].toString())</td>
+											}
+										}
+										else
+										{
+											@* foreach (DataColumn dc in FindGridDt_WithPage.Columns) *@
+											foreach (DataColumn dc in FindGridDt.Columns)
+											{
+												<td style="cursor: pointer;">@(dr[dc.ColumnName].toString())</td>
+											}
+										}
+									</tr>
+								}
+							}
+
+						</tbody>
+					</table>
+
+				</div>
+
+				<div style="margin-top: 10px;">
+					@if (FindModalField.AutoCompleteMultiSelectYN == "Y")
+					{
+						@*<td><button @onclick="doSelect">Select</button></td>*@
+						<button class="btn btn-primary" @onclick="@(args => doSelect("", FindModalField.FieldIndex, FindModalField))">Select</button>
+
+					}
+				</div>
+			}
+
+
+		</FieldBody>
+	</Field>
+</div>
+
+@code {
+
+	public bool spinnerShow = false;
+	public bool SecondDt_SpinnerShow = false;
+	public bool ThirdDt_SpinnerShow = false;
+	string FirstDt_selectedValue = "";
+	string SecondDt_selectedValue = "";
+
+
+	[Parameter] public string popupHeaderText { get; set; } = "General Ledger Group";
+	[Parameter] public DataTable First_DT { get; set; } = new DataTable();
+	[Parameter] public DataTable Second_DT { get; set; } = new DataTable();
+	// [Parameter] public DataTable Third_DT { get; set; } = new DataTable();
+
+	[Parameter]
+	public string FindText { get; set; } = "";
+	[Parameter]
+	public FormFields FindModalField { get; set; } = new FormFields();
+	[Parameter]
+	public EventCallback<FormFields> ChangeTextBoxValueEvent { get; set; }
+	[Parameter]
+	public string popUpMsg { get; set; } = "";
+
+	public DataTable FindGridDt_WithPage { get; set; } = new DataTable();
+
+	private DataTable _FindGridDt = new DataTable();
+	[Parameter]
+	public DataTable FindGridDt
+	{
+		get
+		{
+			return _FindGridDt;
+		}
+		set
+		{
+			_FindGridDt = value;
+			pageNum = 1;
+			pageSize = 30;
+			FindGridDt_WithPage = new DataTable();
+			//FindGridDt_WithPage = value;
+
+			if (value != null && value.Rows.Count > 0)
+			{
+				if (value.Rows.Count > pageSize)
+				{
+					showNextButton = true;
+				}
+				else
+				{
+					showNextButton = false;
+				}
+
+				if (pageNum > 1)
+				{
+					showPreviousButton = true;
+				}
+				else
+				{
+					showPreviousButton = false;
+				}
+
+				FindGridDt_WithPage = value.Rows.Cast<System.Data.DataRow>().Skip((pageNum - 1) * pageSize).Take(pageSize).CopyToDataTable();
+			}
+			else
+			{
+				FindGridDt_WithPage = new DataTable();
+			}
+
+		}
+	}
+
+
+	[Parameter]
+	public EventCallback<Tuple<string, int, FormFields>> GridDbClick { get; set; }
+	[Parameter]
+	public List<AutoComplete_MultiSelect> multiSelectList { get; set; } = new List<AutoComplete_MultiSelect>();
+
+	[Parameter]
+	public List<AutoCompleteFilter> AutoCompleteFilterList { get; set; } = new List<AutoCompleteFilter>();
+
+
+	int pageNum = 1;
+	int pageSize = 30;
+
+
+	string MultiSelectYN = "";
+
+	public bool ShowSmallSpinner = false;
+	private bool showNextButton = false;
+	private bool showPreviousButton = false;
+
+	protected override async Task OnInitializedAsync()
+	{
+		try
+		{
+			MultiSelectYN = FindModalField.AutoCompleteMultiSelectYN;
+			await Load_First_DT();
+		}
+		catch (Exception ex)
+		{
+
+		}
+	}
+
+	async Task Load_First_DT()
+	{
+		try
+		{
+			popUpMsg = "";
+			FirstDt_selectedValue = "";
+			SecondDt_selectedValue = "";
+
+			spinnerShow = true;
+			await Task.Delay(1);
+
+			string sql = "";
+			string islamicYN = "IslamicYN".getSettingsValue();
+			if (islamicYN == "N")
+			{
+				sql = $@"SELECT distinct SearchGroup G_L_Group from DataGeneralLedger where islamicYNC = 'N' or islamicYNC = 'C' order by SearchGroup";
+			}
+			else
+			{
+				sql = $@"SELECT distinct SearchGroup G_L_Group from DataGeneralLedger where islamicYNC = 'Y' order by SearchGroup";
+			}
+
+			First_DT = sql.getDataTable();
+
+			spinnerShow = false;
+			await Task.Delay(1);
+
+		}
+		catch (Exception ex)
+		{
+			popUpMsg = ex.Message;
+			spinnerShow = false;
+			await Task.Delay(1);
+		}
+
+		StateHasChanged();
+	}
+
+	private async Task First_DT_RowClick(string value, int ParameterIndex, FormFields p)
+	{
+		await Load_Second_DT(value, p);
+	}
+
+	async Task Load_Second_DT(string SelectedValue, FormFields p)
+	{
+		try
+		{
+			FirstDt_selectedValue = SelectedValue;
+			SecondDt_selectedValue = "";
+			Second_DT = new DataTable();
+			FindGridDt = new DataTable();
+			popUpMsg = "";
+			SecondDt_SpinnerShow = true;
+			await Task.Delay(1);
+
+			string ss = SelectedValue.Replace("'", "''");
+
+			string sql = $@"SELECT distinct SearchSubGroup G_L_Sub_Group, GLCode G_L_Code from DataGeneralLedgerSubGroup where SearchGroup = '{ss}' order by SearchSubGroup";
+
+			Second_DT = sql.getDataTable();
+
+			SecondDt_SpinnerShow = false;
+			await Task.Delay(1);
+
+		}
+		catch (Exception ex)
+		{
+			popUpMsg = ex.Message;
+			SecondDt_SpinnerShow = false;
+			await Task.Delay(1);
+		}
+
+		StateHasChanged();
+	}
+
+	private async Task Second_DT_RowClick(string value, int ParameterIndex, FormFields p)
+	{
+		await Load_FindGridDt(value, p);
+	}
+
+	async Task Load_FindGridDt(string SelectedValue, FormFields p)
+	{
+		try
+		{
+			popUpMsg = "";
+			SecondDt_selectedValue = SelectedValue;
+			ThirdDt_SpinnerShow = true;
+			await Task.Delay(1);
+
+			string ss = SelectedValue.Replace("'", "''");
+
+			string sql = $@"SELECT distinct SearchCode DATAVALUEFIELD, dbo.alltrim(SearchCode) G_L_Account, GLCode G_L_Code, SearchName Account_Name from DataALGeneralLedger where SearchSubGroup = '{ss}'";
+
+			FindGridDt = sql.getDataTable();
+
+			ThirdDt_SpinnerShow = false;
+			await Task.Delay(1);
+
+		}
+		catch (Exception ex)
+		{
+			popUpMsg = ex.Message;
+			ThirdDt_SpinnerShow = false;
+			await Task.Delay(1);
+		}
+
+		StateHasChanged();
+	}
+
+
+
+	private async Task ChangeFindSearchTextBox(string value, string colName, int ParameterIndex, FormFields p)
+	{
+		ShowSmallSpinner = true;
+		await Task.Delay(1);
+		popUpMsg = "";
+
+		RaiseFindEvent(p);
+
+		ShowSmallSpinner = false;
+		await Task.Delay(1);
+		StateHasChanged();
+	}
+
+
+	void RaiseFindEvent(FormFields p)
+	{
+		ChangeTextBoxValueEvent.InvokeAsync(p);
+		StateHasChanged();
+	}
+
+	private async Task FindGridDoubleClick(string value, int ParameterIndex, FormFields p)
+	{
+		ShowSmallSpinner = true;
+		await Task.Delay(1);
+
+		Tuple<string, int, FormFields> bdlClickValue = new Tuple<string, int, FormFields>(value, ParameterIndex, p);
+
+		RaiseFindDbClickEvent(bdlClickValue);
+
+		ShowSmallSpinner = false;
+		await Task.Delay(1);
+
+	}
+
+	void RaiseFindDbClickEvent(Tuple<string, int, FormFields> bdlClickValue)
+	{
+		GridDbClick.InvokeAsync(bdlClickValue);
+	}
+
+	private void doSelect(string value, int ParameterIndex, FormFields p)
+	{
+		//Tuple<string, int, FormFields> bdlClickValue = new Tuple<string, int, FormFields>(value, ParameterIndex, p);
+		string SelectedValues = "";
+
+		foreach (AutoComplete_MultiSelect a in multiSelectList)
+		{
+			if (a.isSelected)
+			{
+				if (SelectedValues.isNullOrEmpty())
+				{
+					SelectedValues = $"{a.DataValueField}";
+				}
+				else
+				{
+					SelectedValues = $"{SelectedValues}~{a.DataValueField}";
+
+				}
+			}
+		}
+		Tuple<string, int, FormFields> bdlClickValue = new Tuple<string, int, FormFields>(SelectedValues, ParameterIndex, p);
+		RaiseFindDbClickEvent(bdlClickValue);
+
+	}
+
+	void SelectAll(object checkedValue)
+	{
+		try
+		{
+			foreach (AutoComplete_MultiSelect a in multiSelectList)
+			{
+				a.isSelected = (bool)checkedValue;
+			}
+
+		}
+		catch (Exception ex)
+		{
+
+		}
+	}
+
+	private void doPrevious()
+	{
+		popUpMsg = "";
+		try
+		{
+			if (pageNum > 1)
+			{
+				pageNum = pageNum - 1;
+			}
+			else
+			{
+				pageNum = 1;
+			}
+
+			FindGridDt_WithPage = FindGridDt.Rows.Cast<System.Data.DataRow>().Skip((pageNum - 1) * pageSize).Take(pageSize).CopyToDataTable();
+
+			showHideNextPreviousButton();
+		}
+		catch (Exception ex)
+		{
+			popUpMsg = ex.Message;
+		}
+
+
+		StateHasChanged();
+	}
+	private void doNext()
+	{
+		popUpMsg = "";
+		try
+		{
+			if (FindGridDt.Rows.Count > pageSize)
+			{
+				pageNum = pageNum + 1;
+				showHideNextPreviousButton();
+			}
+
+			FindGridDt_WithPage = FindGridDt.Rows.Cast<System.Data.DataRow>().Skip((pageNum - 1) * pageSize).Take(pageSize).CopyToDataTable();
+		}
+		catch (Exception ex)
+		{
+			popUpMsg = ex.Message;
+		}
+
+		StateHasChanged();
+	}
+
+
+
+	private void showHideNextPreviousButton()
+	{
+		if (pageNum > 1)
+		{
+			showPreviousButton = true;
+		}
+		else
+		{
+			showPreviousButton = false;
+		}
+
+		if ((pageNum * pageSize) >= FindGridDt.Rows.Count)
+		{
+			showNextButton = false;
+		}
+		else
+		{
+			showNextButton = true;
+		}
+	}
+
+
+
+
+}

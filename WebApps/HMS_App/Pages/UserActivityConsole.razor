@@ -1,0 +1,726 @@
+﻿@* @page "/AdminConsole" *@
+
+@using FB_DB_Query
+@using Login_App.Data
+@using System.Data
+@using TFEntity
+@using TFEntity.DMC
+@using TFEntity.DMC.Hub
+@using FBUtility
+@using DB_Objects
+
+
+@inject ConnectedUser _ConnectedUser
+@inject ConnectedUserList _ConnectedUserList
+@inject FormSettings fSettings
+
+
+@inject NavigationManager navigationManager
+@inject fxSessionService SessionService
+@inject IJSRuntime jsRuntime
+@* <button @onclick="doXML">TestXML</button> *@
+<h3>User Activity Console</h3>
+<span style="@(vCode == "1" ? "color:green;" : vCode == "2" ? "color:#ff8f00;" : "color:red;") font-size:14px; display:block; min-height:20px;">@vMsg</span>
+<div class="row" style="margin-left:10px;">
+    <div class="col-2" style="max-height:80vh; overflow-y:auto; ">
+
+        <div class="row">
+            <div class="col-12">
+                <p style="font-size:16px; color:blue">Active User List</p>
+            </div>
+            <div class="col-12">
+                @foreach (ConnectedUser u in _ConnectedUserList.Users)
+                {
+                    if (mSession.CurrentUser.user_level == 9 || _ConnectedUser.ConsoleUsers_YN == "Y")
+                    {
+                        if (u.user_code == selectedUser.user_code)
+                        {
+                            <p style="background-color:aqua" @onclick="@(()=> SelectedUserChanged(u))">@($@"{u.user_name}({u.user_code})")</p>
+                        }
+                        else
+                        {
+                            <p @onclick="@(()=> SelectedUserChanged(u))">@($@"{u.user_name}({u.user_code})")</p>
+                        }
+                    }
+                    else
+                    {
+                        if (mSession.CurrentUser.user_code == u.user_code)
+                        {
+                            <p @onclick="@(()=> SelectedUserChanged(u))">@($@"{u.user_name}({u.user_code})")</p>
+                        }
+                    }
+                }
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-12">
+                <p style="font-size:16px; color:blue">Today's Active Users</p>
+            </div>
+            <div class="col-12" style="margin-bottom:10px;">
+                <div class="row">
+                    <div class="col-8">
+                        <input @bind="@filterText" type="text" class="form-control" />
+                    </div>
+                    <div class="col-4">
+                        <button class="btn btn-danger" @onclick="@doClearFilter">Clear</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12">
+                @* @foreach (ConnectedUser u in todayActiveUserList) *@
+                @foreach (ConnectedUser u in todayActiveUserList_WithFilter)
+                {
+                    if (mSession.CurrentUser.user_level == 9 || _ConnectedUser.ConsoleUsers_YN == "Y")
+                    {
+                        if (u.user_code == selectedUser.user_code)
+                        {
+                            <p style="background-color:aqua" @onclick="@(()=> SelectedUserChanged(u))">@($@"{u.user_name}({u.user_code})")</p>
+                        }
+                        else
+                        {
+                            <p @onclick="@(()=> SelectedUserChanged(u))">@($@"{u.user_name}({u.user_code})")</p>
+                        }
+                    }
+                    else
+                    {
+                        if (mSession.CurrentUser.user_code == u.user_code)
+                        {
+                            <p @onclick="@(()=> SelectedUserChanged(u))">@($@"{u.user_name}({u.user_code})")</p>
+                        }
+                    }
+                }
+            </div>
+        </div>
+
+    </div>
+    <div class="col-4">
+
+
+        <div class="col-12" style="min-height:10vh; max-height:30vh; overflow-y:auto; font-size:12px; ">
+            @if (selectedUser != null && selectedUser.user_code > 0 && (mSession.CurrentUser.user_level == 9 || _ConnectedUser.ConsoleUsers_YN == "Y"))
+            {
+                <div>
+                    <table class="table table-sm table-responsive table-bordered table-striped">
+                        <thead>
+                            <tr>
+                                <th>Property</th>
+                                <th>Value</th>
+                                <th>Command</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>currentScreen</td>
+                                <td>@selectedUser.currentScreen</td>
+                                <td></td>
+                            </tr>
+                            <tr>
+                                <td>Assign Server</td>
+                                <td>@selectedUser.Assign_Server</td>
+                                <td></td>
+                            </tr>
+                            <tr>
+                                <td>Show Audit Log Tab YN</td>
+                                <td><input type="text" class="form-control form-control-sm" @bind="@selectedUser.ShowAuditLogTab_YN" /></td>
+                                <td></td>
+                            </tr>
+                            <tr>
+                                <td>Active DB Profiler YN</td>
+                                <td><input type="text" class="form-control form-control-sm" @bind="@ActiveProfilerYN" /></td>
+                                <td></td>
+                            </tr>
+                            <tr>
+                                <td>Primary API Node</td>
+                                <td><input type="text" class="form-control form-control-sm" @bind="@PrimaryApiServerYN" /></td>
+                                <td></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+
+
+
+
+        <div class="col-12" style="min-height:30vh; max-height:80vh; overflow-y:auto; ">
+            @if (selectedUser != null && selectedUser.user_code > 0)
+            {
+                <div>
+                    <p style="font-size:16px; color:blueviolet">Showing Current Session Activity Only. <a style="color:red; cursor:pointer;" @onclick="@getTodayAllActivity">Click Here</a> for today's Details Activity</p>
+                </div>
+                <div>
+                    @foreach (string s in selectedUser.ActivityList)
+                    {
+                        <p>@s</p>
+                    }
+                </div>
+            }
+        </div>
+
+
+    </div>
+    <div class="col-6">
+        <div class="col-12">
+            <div>
+                @* @if (_ConnectedUserList != null && _ConnectedUserList.msg_List != null)
+                    {
+                    @foreach (UserMessageEntity m in _ConnectedUserList.msg_List.Where(r => r.to_user_code == _ConnectedUser.user_code || r.from_user_code == _ConnectedUser.user_code).ToList())
+                    {
+                    if (m.from_user_code == _ConnectedUser.user_code)
+                    {
+                    <p style="font-size:1rem; color:darkblue">@m.from_user_name (<span style="font-size:8px;">@m.msg_DateTime.ToString("dd-MMM-yyyy HH:mm:ss")</span>): @m.msg_text</p>
+                    }
+                    else
+                    {
+                    <p style="font-size:1rem; color:red">@m.to_user_name (<span style="font-size:8px;">@m.msg_DateTime.ToString("dd-MMM-yyyy HH:mm:ss")</span>): @m.msg_text</p>
+                    }
+                    }
+                    }
+                    <input class="form-control" @bind="@msgText" />
+                    <button class="btn-primary" @onclick="@AddMsg">SEND</button> *@
+
+
+
+
+                @if (selectedUser != null && selectedUser.user_code > 0)
+                {
+                    <div class="row">
+                        <div class="col-4">
+                            <label style="text-align:right">Form Date</label>
+                        </div>
+                        <div class="col-8">
+                            <MatDatePicker class="form-control-sm" Format="dd-MMM-yyyy" Style="height: 30px;" Locale="bn"
+                                           @bind-Value="@FromDate">
+                            </MatDatePicker>
+                        </div>
+                        <div class="col-4">
+                            <label style="text-align:right">To Date</label>
+                        </div>
+                        <div class="col-8">
+                            <MatDatePicker class="form-control-sm" Format="dd-MMM-yyyy" Style="height: 30px;" Locale="bn"
+                                           @bind-Value="@ToDate">
+                            </MatDatePicker>
+                        </div>
+
+                        <button class="btn btn-primary" @onclick="@doRefresh">Refresh</button>
+
+                        <button class="btn btn-danger" style="margin-left:10px;" @onclick="@ExportExcel_Click">Export</button>
+                    </div>
+                }
+                @if (todayActivityList != null && todayActivityList.Count > 0)
+                {
+                    <p style="font-size:16px; color:blue">Today's Details Activity of @($@"{selectedUser.user_name}({selectedUser.user_code})")</p>
+                    <p style="font-size:14px; color:red">Total @($@"({todayActivityList.Count})") Activity Found</p>
+
+                    <div style="min-height:30vh; max-height:50vh; overflow-y:auto; ">
+                        @foreach (UserActivityLog s in todayActivityList)
+                        {
+                            <p>@($@"{s.tsys_date} >> {s.form_name} >> {s.user_activity_detail}")</p>
+                        }
+                    </div>
+                }
+
+
+
+            </div>
+        </div>
+    </div>
+</div>
+
+
+@code {
+
+    System.Timers.Timer timer1 = new System.Timers.Timer();
+
+    public ConnectedUser selectedUser { get; set; } = new();
+
+    public List<ConnectedUser> todayActiveUserList { get; set; } = new List<ConnectedUser>();
+
+    public List<UserActivityLog> todayActivityList { get; set; } = new List<UserActivityLog>();
+
+    public List<UserMessageEntity> msg_List = new List<UserMessageEntity>();
+
+    public MySession mSession { get; set; } = new MySession();
+
+
+
+    string msgText = "";
+
+    string vCode = "";
+    string vMsg = "";
+
+    DateTime FromDate = DateTime.Now;
+    DateTime ToDate = DateTime.Now;
+
+    public string filterText { get; set; } = "";
+
+    public List<ConnectedUser> todayActiveUserList_WithFilter
+    {
+        get
+        {
+            if (filterText.isNullOrEmpty())
+            {
+                return todayActiveUserList;
+            }
+            else
+            {
+                return todayActiveUserList.Where(r => r.user_name.toUpper().Contains(filterText.toUpper())).ToList();
+            }
+        }
+    }
+
+
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            string DatabaseType = "DatabaseType".getSettingsValue();
+            string APPID = "APPID".getSettingsValue();
+
+            mSession = await SessionService.GetSessionValueAsync();
+            if (mSession == null || mSession.CurrentUser.user_code <= 0)
+            {
+                navigationManager.NavigateTo("/UNAUTH");
+            }
+
+            int interval = "AutoStatePostBackTime".getSettingsValue().toInt32();
+            if (interval < 1000)
+            {
+                interval = 1000;
+            }
+
+            timer1.Interval = interval;
+            timer1.Elapsed += async (object? sender, System.Timers.ElapsedEventArgs e) =>
+            {
+                await InvokeAsync(StateHasChanged);
+            };
+
+            timer1.Enabled = true;
+            // timer1.Start();
+            getTodayActiveUserList();
+
+            #region ConsoleUsers_YN
+
+            string sql = "";
+            if (APPID == "GB")
+            {
+                sql = $@"SELECT * FROM gb_console_users WHERE user_code = {mSession.CurrentUser.user_code}";
+            }
+            else
+            {
+                sql = $@"SELECT * FROM fx_console_users WHERE user_code = {mSession.CurrentUser.user_code}";
+            }
+
+            DataTable dt = sql.getDataTable();
+            if (dt.hasRow())
+            {
+                _ConnectedUser.ConsoleUsers_YN = "Y";
+            }
+            else
+            {
+                _ConnectedUser.ConsoleUsers_YN = "N";
+            }
+
+            #endregion
+        }
+        catch (Exception ex)
+        {
+
+        }
+
+    }
+
+    async Task getTodayActiveUserList()
+    {
+        vCode = "";
+        vMsg = "";
+
+        try
+        {
+            todayActiveUserList = new List<ConnectedUser>();
+            string sql = $@"exec dwsp_getTodayActiveUsers '{DateTime.Now.ToString("dd-MMM-yyyy")}'";
+            DataTable dt = sql.getDataTable();
+            if (dt.hasRow())
+            {
+                todayActiveUserList = dt.ToConvetList<ConnectedUser>();
+            }
+        }
+        catch (Exception ex)
+        {
+            vCode = "-1";
+            vMsg = ex.Message;
+
+        }
+        StateHasChanged();
+    }
+
+    async Task SelectedUserChanged(ConnectedUser user)
+    {
+        vCode = "";
+        vMsg = "";
+
+        try
+        {
+            todayActivityList = new List<UserActivityLog>();
+            selectedUser = user;
+            getTodayAllActivity();
+        }
+        catch (Exception ex)
+        {
+            vCode = "-1";
+            vMsg = ex.Message;
+        }
+
+        StateHasChanged();
+    }
+
+
+    async Task getTodayAllActivity()
+    {
+        vCode = "";
+        vMsg = "";
+
+        try
+        {
+            todayActivityList = new List<UserActivityLog>();
+
+            string sql = $@"exec dwsp_getUserActivity {selectedUser.user_code},'{DateTime.Now.ToString("dd-MMM-yyyy")}','{DateTime.Now.ToString("dd-MMM-yyyy")}'";
+            DataTable dt = sql.getDataTable();
+            if (dt.hasRow())
+            {
+                todayActivityList = dt.ToConvetList<UserActivityLog>();
+            }
+        }
+        catch (Exception ex)
+        {
+            vCode = "-1";
+            vMsg = ex.Message;
+        }
+
+        StateHasChanged();
+    }
+
+
+
+
+    async Task AddMsg()
+    {
+        try
+        {
+            if (!msgText.isNullOrEmpty())
+            {
+                UserMessageEntity m = new UserMessageEntity();
+                m.from_user_code = _ConnectedUser.user_code;
+                m.to_user_code = selectedUser.user_code;
+                m.from_user_name = _ConnectedUserList.Users.FirstOrDefault(r => r.user_code == _ConnectedUser.user_code).user_name;
+                m.to_user_name = _ConnectedUserList.Users.FirstOrDefault(r => r.user_code == selectedUser.user_code).user_name;
+                m.msg_text = msgText;
+                m.msg_DateTime = DateTime.Now;
+
+                _ConnectedUserList.msg_List.Add(m);
+                msgText = "";
+            }
+        }
+        catch (Exception ex)
+        {
+
+        }
+
+        StateHasChanged();
+    }
+
+
+
+    async Task doRefresh()
+    {
+        vCode = "";
+        vMsg = "";
+
+        try
+        {
+            string sql = $@"exec dwsp_getUserActivity {selectedUser.user_code},'{FromDate.ToLocalTime().ToString("dd-MMM-yyyy")}','{ToDate.ToLocalTime().ToString("dd-MMM-yyyy")}'";
+            DataTable dt = sql.getDataTable();
+            if (dt.hasRow())
+            {
+                todayActivityList = dt.ToConvetList<UserActivityLog>();
+            }
+        }
+        catch (Exception ex)
+        {
+            vCode = "-1";
+            vMsg = ex.Message;
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task ExportExcel_Click()
+    {
+        try
+        {
+            DataTable ExportDt = todayActivityList.ToDataTable();
+            if (ExportDt.Columns.Contains("COMMAND"))
+            {
+                ExportDt.Columns.Remove("Command");
+            }
+
+
+            if (ExportDt.hasRow())
+            {
+                var excelBytes = ExportDt.getExcelWorkbook();
+                jsRuntime.InvokeVoidAsync("saveAsFile", $"FB_Exort_Excel_{DateTime.Now.ToString("yyyyMMdd_HHmmss")}.xlsx", Convert.ToBase64String(excelBytes));
+
+            }
+
+        }
+        catch (Exception ex)
+        {
+
+        }
+
+        StateHasChanged();
+    }
+
+
+    async Task doClearFilter()
+    {
+        vCode = "";
+        vMsg = "";
+
+        try
+        {
+            filterText = "";
+        }
+        catch (Exception ex)
+        {
+            vCode = "-1";
+            vMsg = ex.Message;
+        }
+
+        StateHasChanged();
+    }
+
+
+    // async Task doXML()
+    // {
+    // 	string sql = $@"SELECT * FROM Form_Meta_Info";
+
+    // 	bool rv = "Form_Meta_Info".reGenerateXML(sql);
+    // }
+
+
+    #region Commented at 15-02-2025
+    //public string ActiveProfilerYN
+    //{
+    //    get
+    //    {
+    //        return fSettings.ActiveProfilerYN;
+    //    }
+    //    set
+    //    {
+    //        if (value == "Y")
+    //        {
+    //            doActiveProfiler();
+    //        }
+    //        else
+    //        {
+    //            fSettings.RemoveFormInProcSession("ActiveProfilerYN");
+    //            fSettings.RemoveFormInProcSession("profile_user_code");
+
+    //            //commented by zaman at 14-02-2025
+    //            //FormSettings NullFormSettings = new FormSettings();
+    //            //NullFormSettings.setFormSettings();
+
+    //            fSettings.setFormSettings();
+    //        }
+    //    }
+    //}
+
+    //async Task doActiveProfiler()
+    //{
+    //    fSettings.AddToInProcSession("ActiveProfilerYN", "Y");
+    //    //fSettings.AddToInProcSession("profile_user_code", fSettings.user_code);// commented at 15-05-2025
+    //    fSettings.AddToInProcSession("profile_user_code", selectedUser.user_code);
+
+    //    fSettings.setFormSettings();
+    //}
+
+    #endregion
+
+    public string ActiveProfilerYN
+    {
+        get
+        {
+            string rv = "";
+            string activeProfilerYN = "";
+            if (selectedUser != null)
+            {
+                if (selectedUser.user_code == _ConnectedUserList.Profiler_UserCode)
+                {
+                    activeProfilerYN = _ConnectedUserList.ActiveProfilerYN;
+                }
+                else
+                {
+                    activeProfilerYN = "N";
+                }
+            }
+            else
+            {
+                activeProfilerYN = "N";
+            }
+
+            if (activeProfilerYN.isNullOrEmpty())
+            {
+                rv = "N";
+            }
+            else
+            {
+                rv = activeProfilerYN;
+            }
+            return rv;
+        }
+        set
+        {
+            if (selectedUser != null)
+            {
+                foreach (var u in _ConnectedUserList.Users)
+                {
+                    u.formSettings.ActiveProfilerYN = "N";
+                    u.formSettings.RemoveFormInProcSession("ActiveProfilerYN");
+                    u.formSettings.RemoveFormInProcSession("profile_user_code");
+                }
+
+
+                _ConnectedUserList.ActiveProfilerYN = value;
+                _ConnectedUserList.Profiler_UserCode = selectedUser.user_code;
+
+                if (value == "Y")
+                {
+                    _ConnectedUserList.Users.FirstOrDefault(r => r.user_code == selectedUser.user_code).formSettings.ActiveProfilerYN = "Y";
+                    _ConnectedUserList.Users.FirstOrDefault(r => r.user_code == selectedUser.user_code).formSettings.AddToInProcSession("ActiveProfilerYN", "Y");
+                    _ConnectedUserList.Users.FirstOrDefault(r => r.user_code == selectedUser.user_code).formSettings.AddToInProcSession("profile_user_code", selectedUser.user_code);
+
+                    string log = "DB Profiler activated by admin" + mSession.CurrentUser.user_code.toString() + " for user " + _ConnectedUserList.Profiler_UserCode.toString();
+                    log.toWriteLog();
+                }
+                else
+                {
+                    _ConnectedUserList.Users.FirstOrDefault(r => r.user_code == selectedUser.user_code).formSettings.ActiveProfilerYN = "N";
+                    _ConnectedUserList.Users.FirstOrDefault(r => r.user_code == selectedUser.user_code).formSettings.RemoveFormInProcSession("ActiveProfilerYN");
+                    _ConnectedUserList.Users.FirstOrDefault(r => r.user_code == selectedUser.user_code).formSettings.RemoveFormInProcSession("profile_user_code");
+
+
+                    string log = "DB Profiler stopped by admin" + mSession.CurrentUser.user_code.toString() + " for user " + _ConnectedUserList.Profiler_UserCode.toString();
+                    log.toWriteLog();
+                }
+            }
+            else
+            {
+                _ConnectedUserList.ActiveProfilerYN = "N";
+                _ConnectedUserList.Profiler_UserCode = 0;
+
+                foreach (var u in _ConnectedUserList.Users)
+                {
+                    u.formSettings.ActiveProfilerYN = "N";
+                    u.formSettings.RemoveFormInProcSession("ActiveProfilerYN");
+                    u.formSettings.RemoveFormInProcSession("profile_user_code");
+                }
+
+            }
+
+            _ConnectedUserList.setConnectedUserList();
+        }
+    }
+
+
+
+    public string PrimaryApiServerYN
+    {
+        get
+        {
+            return _ConnectedUserList.PrimaryApiServerYN;
+        }
+        set
+        {
+            try
+            {
+                string TF_CommonApiUrl = "";
+                string dmcApiUrl = "";
+                string DbAgentApiUrl = "";
+                string TF_2ndConApiUrl = "";
+                string FloraCommon = "";
+                string FloraBankPublic = "";
+                string FBLogApiUrl = "";
+
+                if (value == "Y")
+                {
+
+                    _ConnectedUserList.PrimaryApiServerYN = "Y";
+                    _ConnectedUserList.ApiServerStatusMsg = $@"Primary API server activated at {DateTime.Now.toString()} by Admin({mSession.CurrentUser.username} > {mSession.CurrentUser.user_code}).";
+
+
+                    TF_CommonApiUrl = "TF_CommonApiUrl".getSettingsValue_Raw();
+                    dmcApiUrl = "dmcApiUrl".getSettingsValue_Raw();
+                    DbAgentApiUrl = "DbAgentApiUrl".getSettingsValue_Raw();
+                    TF_2ndConApiUrl = "TF_2ndConApiUrl".getSettingsValue_Raw();
+                    FloraCommon = "FloraCommon".getSettingsValue_Raw();
+                    FloraBankPublic = "FloraBankPublic".getSettingsValue_Raw();
+                    FBLogApiUrl = "FBLogApiUrl".getSettingsValue_Raw();
+
+                    if (_ConnectedUserList.FBLogApiUrl.isNullOrEmpty())
+                    {
+                        _ConnectedUserList.FBLogApiUrl = "TF_CommonApiUrl".getSettingsValue_Raw();
+                    }
+                    if (_ConnectedUserList.DbAgentApiUrl.isNullOrEmpty())
+                    {
+                        _ConnectedUserList.DbAgentApiUrl = "TF_CommonApiUrl".getSettingsValue_Raw();
+                    }
+
+                }
+                else
+                {
+                    _ConnectedUserList.PrimaryApiServerYN = "N";
+                    _ConnectedUserList.ApiServerStatusMsg = $@"Secondary API server activated at {DateTime.Now.toString()} by Admin({mSession.CurrentUser.username} > {mSession.CurrentUser.user_code}).";
+
+                    TF_CommonApiUrl = "TF_CommonApiUrl_2".getSettingsValue();
+                    dmcApiUrl = "dmcApiUrl_2".getSettingsValue();
+                    DbAgentApiUrl = "DbAgentApiUrl_2".getSettingsValue();
+                    TF_2ndConApiUrl = "TF_2ndConApiUrl_2".getSettingsValue_Raw();
+                    FloraCommon = "FloraCommon_2".getSettingsValue_Raw();
+                    FloraBankPublic = "FloraBankPublic_2".getSettingsValue_Raw();
+                    FBLogApiUrl = "FBLogApiUrl_2".getSettingsValue_Raw();
+
+                }
+
+
+                _ConnectedUserList.TF_CommonApiUrl = TF_CommonApiUrl;
+                _ConnectedUserList.dmcApiUrl = dmcApiUrl;
+                _ConnectedUserList.DbAgentApiUrl = DbAgentApiUrl;
+                _ConnectedUserList.DbAgentApiUrl = TF_2ndConApiUrl;
+                _ConnectedUserList.FloraCommon = FloraCommon;
+                _ConnectedUserList.FloraBankPublic = FloraBankPublic;
+                _ConnectedUserList.FBLogApiUrl = FBLogApiUrl;
+
+                //fSettings.setFormSettings();//no more needed. Managed by application variable
+                _ConnectedUserList.setConnectedUserList();
+
+                string log = _ConnectedUserList.ApiServerStatusMsg;
+                log.toWriteLog();
+
+            }
+            catch (Exception ex)
+            {
+                string log = $@" Error occurred while changing the API server by Admin. Error As >>>  {ex.Message}";
+                log.toWriteLog();
+            }
+        }
+    }
+
+
+
+}

@@ -1,0 +1,545 @@
+﻿@page "/Login/"
+@page "/Login/{userCode}"
+@using Blazored.SessionStorage
+@using FBUtility
+@using Login_App.Data
+@using TFEntity
+@using TFEntity.DataService
+@using TFEntity.General
+@using System.Data
+@using Microsoft.AspNetCore.Http
+
+@inject IHttpContextAccessor httpContextAccessor
+
+@inject NavigationManager NavManager
+
+@inject LoginService service
+
+
+@inject fxSessionService SessionService
+@inject ISessionStorageService sessionStorage
+
+
+@if (mSession != null && mSession.CurrentUser.user_code != null && mSession.CurrentUser.user_code > 0)
+{
+    <div style="margin-top: 50px; padding-left: 20px;">
+        <h3>Welcome Mr. @mSession.CurrentUser.username</h3>
+        <p>Branch  @mSession.generalInfo.Pub_bank_name (@mSession.generalInfo.Pub_bank_id)</p>
+        <p>AD Code  @mSession.generalInfo.ad_code (@mSession.generalInfo.centre_name)</p>
+        <p>Transaction Date : @mSession.ServerDate.ToString("dd-MMM-yyyy")</p>
+        <p>Server Date : @DateTime.Now.ToString("dd-MMM-yyyy")</p>
+    </div>
+}
+else
+{
+@*<div class="row">
+    <div class="col-md-3" style="display: block;"> </div>
+    <div class="col-md-6">
+        <div class="col-md-12">
+            <h4 style="margin-bottom:30px;">FLORABANK TRADE FINANCE LOGIN</h4>
+        </div>
+    </div>
+    <div class="col-md-3"> </div>
+
+</div>*@
+    <div class="row">
+        <div class="col-md-3" style="display: block;"> </div>
+
+        <div class="col-md-6">
+
+
+            <div class="col-md-12 form-group">
+                @*<div class="col-md-6 input-group">
+                        <span class="input-group-addon"><i class="glyphicon glyphicon-user"></i></span>
+                        <input type="text" @bind="userCode" class="form-control" id="username"
+                               placeholder="Enter UserName" title="Enter UserName" />
+                    </div>*@
+
+                <input type="text" @bind="userCode" class="form-control" id="username"
+                       placeholder="Enter UserName" title="Enter UserName" />
+
+            </div>
+            <div class="col-md-12 form-group">
+                @*<div class="col-md-6 input-group">
+                        <span class="input-group-addon"><i class="glyphicon glyphicon-lock"></i></span>
+                        <input type="password" @bind="Password" class="form-control" id="password"
+                               placeholder="Enter Password" title="Enter Password" />
+
+                    </div>*@
+                <input type="password" @bind="Password" class="form-control" id="password"
+                       placeholder="Enter Password" title="Enter Password" />
+            </div>
+
+            @if (showSignInButtonYN == "Y")
+            {
+                <div style="padding-left: 30px;">
+                    <button @onclick="SignIn">Login</button>
+                </div>
+            }
+
+            <div class="col-md-12">
+
+                @if (vCode == "1")
+                {
+                    <p style="color: green">@vMsg</p>
+                }
+                else
+                {
+                    <p style="color: red">@vMsg</p>
+                }
+
+            </div>
+        </div>
+
+        <div class="col-md-3"> </div>
+
+    </div>
+
+}
+
+@code {
+
+    [Parameter] public string userCode { get; set; }
+    [Parameter] public string Password { get; set; }
+    [Parameter] public string showSignInButtonYN { get; set; } = "Y";
+    MySession mSession = new MySession();
+
+    string vCode = "";
+    string vMsg = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+
+    }
+
+    private async Task TestAPITask()
+    {
+
+    }
+
+
+
+    private async Task SignIn()
+    {
+        string rv = doSignIn();
+    }
+
+
+    private string doSignIn()
+    {
+        string rv = "";
+        try
+        {
+
+            string databaseType = "";
+
+            string sql = "";
+
+            Users loginUser = DoLogIn_GetUser();
+            bool isCenter = false;
+
+            GeneralInfo generalInfo = new GeneralInfo();
+            bool isDirect = false;
+            bool isValidAdCode = true;
+            DataTable dt = new DataTable();
+
+
+            if (loginUser.vCode == "1" && loginUser.user_code > 0)//password yes
+            {
+                databaseType = "DatabaseType".getSettingsValue();
+                string AllowPartialSaving = "AllowPartialSaving".getSettingsValue();
+                string ApplicationType = "APPID".getSettingsValue();
+
+                mSession.appSettings.DatabaseType = databaseType;
+                mSession.appSettings.AllowPartialSaving = AllowPartialSaving;
+                mSession.appSettings.ApplicationType = ApplicationType;
+
+                if (loginUser.isAdBranch == "Y") //AD branch yes
+                {
+                    if (loginUser.IsCenter.ToUpper() == "Y")// center yes
+                    {
+                        sql = $@"SELECT * FROM parameter_user_wise_br WHERE User_Code = {userCode}";
+
+                        dt = service.getDataTable(sql);
+
+                        if (dt != null && dt.Rows.Count > 1)
+                        {
+                            // Select branch
+                            generalInfo = BranchSelect(loginUser.branch_code);
+                            isDirect = false;
+                        }
+                        else
+                        {
+                            // go direct
+                            generalInfo = DoProceedDirect_NotAssignedBranch(loginUser.branch_code);
+                            if (string.IsNullOrEmpty(generalInfo.ad_code))
+                            {
+                                isValidAdCode = false;
+                                generalInfo.ad_code = "0000";
+                            }
+                            isDirect = true;
+                        }
+                    }
+                    else
+                    {
+                        // go direct
+                        generalInfo = DoProceedDirect_NotCenter(loginUser.branch_code);
+                        if (generalInfo.ad_code == "0000" || string.IsNullOrEmpty(generalInfo.ad_code.toString().Trim()))
+                        {
+                            isValidAdCode = false;
+                        }
+
+                        isDirect = true;
+                    }
+                }
+                else
+                {
+                    // go direct
+                    generalInfo = DoProceedDirect_NonAd(loginUser.branch_code);
+                    if (string.IsNullOrEmpty(generalInfo.ad_code.Trim()))
+                    {
+                        isValidAdCode = false;
+                    }
+
+                    isDirect = true;
+                }
+
+
+                if (!isValidAdCode)
+                {
+                    rv = "Invalid AD Code !! please contact with admin";
+                    return rv;
+                }
+
+
+
+                //menuData = coreService.getUserMenuByUserId(loginUser.user_code.toString());
+                string serverDate = getServerDate(loginUser.branch_code);
+
+
+                mSession.CurrentUser = loginUser;
+                mSession.generalInfo = generalInfo;
+                mSession.ServerDate = serverDate.toDateTime();
+
+
+                string Swift = "isSwift".getSettingsValue();
+
+                if (Swift == "1")
+                {
+                    mSession.isSwiftCompliance = true;
+                }
+                else
+                {
+                    mSession.isSwiftCompliance = false;
+                }
+
+
+                if (isDirect)
+                {
+                    //Response.Redirect("~/Home.aspx", false); HttpContext.Current.ApplicationInstance.CompleteRequest();
+                    rv = "OK";
+                }
+                else
+                {
+                    //Response.Redirect("~/SelectBranch.aspx", false); HttpContext.Current.ApplicationInstance.CompleteRequest();
+                    rv = "SELECT_BR";
+                }
+
+
+                mSession.CurrentUserIP = httpContextAccessor.HttpContext.Connection?.RemoteIpAddress.ToString();
+                mSession.CurrentUserBrowserData = httpContextAccessor.HttpContext.Request.Headers["User-Agent"];
+
+                //await sessionStorage.SetItemAsync("SesUserId", mSession.CurrentUser.user_code.toString());
+                sessionStorage.SetItemAsync("SesUserId", mSession.CurrentUser.user_code.toString());
+
+
+                if (databaseType == "SQL")
+                {
+                    SessionService.SetDistributedSession(mSession.CurrentUser.user_code.toString(), mSession);
+                }
+                else
+                {
+                    sessionStorage.SetItemAsync("FullSession", mSession);
+                }
+
+
+
+            }
+            else
+            {
+
+                if (loginUser.vCode == "-1")
+                {
+                    rv = loginUser.vMsg;
+                    return rv;
+                }
+                else
+                {
+                    rv = "Invalid User ID or Password !!!";
+                    return rv;
+                }
+            }
+
+
+
+        }
+        catch (Exception ex)
+        {
+            //IsLoggedInOK = false;
+        }
+
+        return rv;
+    }
+
+    private Users DoLogIn_GetUser()
+    {
+        Users rvUsers = new Users();
+        try
+        {
+            string userID = userCode;
+            string pass = Password;
+
+
+            DataTable dt = new DataTable();
+
+            dt = getUserByUserIdAndPass(userID, pass);
+
+            if (dt != null && dt.Rows.Count > 0)
+            {
+                rvUsers = FLUtil.ConvertTo<Users>(dt).FirstOrDefault();
+            }
+            else
+            {
+
+            }
+
+
+        }
+        catch (Exception ex)
+        {
+            vCode = "-1";
+            vMsg = "Oops! Error Login Details!!";
+        }
+
+        return rvUsers;
+    }
+
+    public DataTable getUserByUserIdAndPass(string userID, string pass)
+    {
+
+        DataTable dt = new DataTable();
+
+        string password = "";
+        string branchCode = "";
+
+        string sql = $@"exec dwsp_getBranchByUser {userID}";
+
+        dt = service.getDataTable(sql);
+        if (dt.hasRow())
+        {
+            branchCode = dt.Rows[0][0].toString().Trim();
+        }
+
+
+
+        if (!string.IsNullOrEmpty(branchCode.Trim()))
+        {
+            password = (userID + pass + branchCode).ToEncrypt();
+            password = password.Replace(",", "^");
+
+            sql = $@"exec dwsp_login {userID},'{password}'";
+            dt = service.getDataTable(sql);
+        }
+
+
+        return dt;
+    }
+
+    private GeneralInfo BranchSelect(string branchCode)
+    {
+        GeneralInfo generalInfo = new GeneralInfo();
+        string sql = $@"exec dwsp_getGeneralInfo '{branchCode}'";
+
+        generalInfo = service.getDataTable(sql).ToConvetList<GeneralInfo>().FirstOrDefault();
+
+        sql = $@"exec dwsp_getCenterInfo '{branchCode}'";
+        DataTable dt = new DataTable();
+        dt = service.getDataTable(sql);
+
+        if (dt != null && dt.Rows.Count > 0)
+        {
+            generalInfo.centre_name = dt.Rows[0]["centre_name"].toString();
+            generalInfo.centre_code = dt.Rows[0]["centre_code"].toString();
+        }
+        else
+        {
+            generalInfo.centre_code = "0000";
+        }
+
+        return generalInfo;
+    }
+
+    private GeneralInfo DoProceedDirect_NotAssignedBranch(string branchCode)//ad=Yes; center = yes
+    {
+        GeneralInfo generalInfo = new GeneralInfo();
+        DataTable dt = new DataTable();
+        string sql = $@"exec dwsp_getGeneralInfo '{branchCode}'";
+
+        generalInfo = service.getDataTable(sql).ToConvetList<GeneralInfo>().FirstOrDefault();
+
+
+
+        sql = $@"exec dwsp_getSysParameterInfo '{branchCode}'";
+        dt = service.getDataTable(sql);
+
+        if (dt != null && dt.Rows.Count > 0)
+        {
+            generalInfo.ad_code = dt.Rows[0]["ad_code"].toString();
+            generalInfo.branch_code = dt.Rows[0]["branch_code"].toString();
+            generalInfo.centre_YN = dt.Rows[0]["centre_YN"].toString();
+            generalInfo.centre_ad_codeYN = dt.Rows[0]["centre_ad_codeYN"].toString();
+        }
+
+        sql = $@"exec dwsp_getCenterNotAssignBr '{branchCode}'";
+        dt = new DataTable();
+        dt = service.getDataTable(sql);
+
+        if (dt != null && dt.Rows.Count > 0)
+        {
+            generalInfo.centre_name = dt.Rows[0]["centre_name"].toString();
+            generalInfo.branch_assign = dt.Rows[0]["branch_assign"].toString();
+            generalInfo.address = dt.Rows[0]["address"].toString();
+            generalInfo.swift_no = dt.Rows[0]["swift_no"].toString();
+            generalInfo.centre_code = dt.Rows[0]["centre_code"].toString();
+        }
+        else
+        {
+            generalInfo.centre_code = "0000";
+        }
+
+
+        generalInfo.branch_Name = generalInfo.pub_bank_branch;
+
+
+        return generalInfo;
+
+    }
+
+    private GeneralInfo DoProceedDirect_NotCenter(string branchCode) // ad = Yes; Center = NO
+    {
+        GeneralInfo generalInfo = new GeneralInfo();
+        DataTable dt = new DataTable();
+        string sql = $@"exec dwsp_getGeneralInfo '{branchCode}'";
+
+        generalInfo = service.getDataTable(sql).ToConvetList<GeneralInfo>().FirstOrDefault();
+        generalInfo.centre_code = "0000"; // in future need to use    branchCode;
+                                          //generalInfo.ad_code = "0000";
+
+        string centerYN = do_CenterYN(branchCode);
+        if (centerYN == "Y")
+        {
+            sql = $@"exec dwsp_getAD_Info '{branchCode}','Y'";
+        }
+        else
+        {
+            sql = $@"exec dwsp_getAD_Info '{branchCode}','N'";
+        }
+
+        dt = service.getDataTable(sql);
+
+        if (dt.hasRow())
+        {
+            generalInfo.ad_code = dt.Rows[0]["ad_code"].toString();
+            generalInfo.branch_code = dt.Rows[0]["branch_code"].toString();
+            generalInfo.centre_YN = dt.Rows[0]["centre_YN"].toString();
+            generalInfo.centre_ad_codeYN = dt.Rows[0]["centre_ad_codeYN"].toString();
+        }
+
+        generalInfo.branch_Name = generalInfo.pub_bank_branch;
+
+        generalInfo.branch_Name = generalInfo.pub_bank_branch;
+
+        return generalInfo;
+
+    }
+
+    public string do_CenterYN(string branch_code)
+    {
+        string centre_YN = "";
+        string sql = $@"exec dwsp_isCenterYN '{branch_code}'";
+
+        DataTable dt = service.getDataTable(sql);
+
+        if (dt != null && dt.Rows.Count > 0)
+        {
+            centre_YN = dt.Rows[0]["centre_YN"].toString();
+        }
+
+        return centre_YN;
+    }
+
+    private GeneralInfo DoProceedDirect_NonAd(string branchCode)// ad = No; Center = No
+    {
+        GeneralInfo generalInfo = new GeneralInfo();
+        string sql = $@"exec dwsp_getGeneralInfo '{branchCode}'";
+
+        generalInfo = service.getDataTable(sql).ToConvetList<GeneralInfo>().FirstOrDefault();
+        generalInfo.centre_code = "0000"; // in future need to use    branchCode;
+        generalInfo.ad_code = "0000";
+
+        generalInfo.branch_Name = generalInfo.pub_bank_branch;
+
+        return generalInfo;
+
+    }
+
+    public string getServerDate(string branchCode)
+    {
+        string rv = "";
+
+
+        string sql = $@"exec dwsp_getTdate '{branchCode}'";
+
+        rv = service.getDataTable(sql).Rows[0]["tDate"].toString();
+
+        return rv;
+    }
+
+
+
+
+    public string doLoginFromOutside()
+    {
+        string rv = "";
+        try
+        {
+            rv = doSignIn();
+        }
+        catch (Exception ex)
+        {
+            rv = ex.Message;
+        }
+
+        return rv;
+    }
+
+    public string doLoginFromOutsideComponent(string usr_code, string pas)
+    {
+        string rv = "";
+        try
+        {
+            userCode = usr_code;
+            Password = pas;
+
+            rv = doSignIn();
+        }
+        catch (Exception ex)
+        {
+            rv = ex.Message;
+        }
+
+        return rv;
+    }
+
+
+}

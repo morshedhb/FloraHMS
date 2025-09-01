@@ -1,0 +1,202 @@
+﻿@using TFEntity
+@using TFEntity.DMC
+@using TFEntity.DMC.Voucher
+@*@using DMC.Data*@
+@using FBUtility
+@using System.Data
+@using System.ComponentModel
+@*@using CustomInputComponent.Pages*@
+@using Blazorise.Components
+@using Microsoft.JSInterop
+@using TF_Common_Logics
+
+
+@inject DMC_Service dmcData
+
+<div class="row">
+    <div class="col-sm-12">
+        @if (liability.vCode == "1")
+        {
+            <p style="color: green;">@liability.vMsg</p>
+        }
+        else
+        {
+            <p style="color: red">@liability.vMsg</p>
+        }
+        @if (!lc_no.isNullOrEmpty())
+        {
+            if (liability.BatchNo.isNullOrEmpty())
+            {
+                <Field Horizontal="true">
+                    <FieldLabel ColumnSize="ColumnSize.Is6">Reference Date : @liability.refdate.ToString("dd-MMM-yyyy")</FieldLabel>
+                    <FieldLabel ColumnSize="ColumnSize.Is6">Batch No : @liability.BatchNo</FieldLabel>
+
+                    <FieldLabel ColumnSize="ColumnSize.Is12">Operation Type : @liability.Operation_Name</FieldLabel>
+                    <FieldLabel ColumnSize="ColumnSize.Is12">Reference No : @liability.Lc_No</FieldLabel>
+                    <FieldLabel ColumnSize="ColumnSize.Is12">Name : @liability.CustomerName</FieldLabel>
+                    <FieldLabel ColumnSize="ColumnSize.Is12">Address : @liability.CustomerAddress</FieldLabel>
+                    <FieldLabel ColumnSize="ColumnSize.Is12">Debited Account : @liability.gl_dr_accountno (@liability.gl_dr_accountno_Name)</FieldLabel>
+                    <FieldLabel ColumnSize="ColumnSize.Is12">Credited Account : @liability.gl_cr_accountno (@liability.gl_cr_accountno_Name)</FieldLabel>
+
+
+                    <FieldLabel ColumnSize="ColumnSize.Is3">Currency: @liability.curr_code</FieldLabel>
+                    <FieldLabel ColumnSize="ColumnSize.Is3">Rate: @liability.fcrate.toDecimal(4)</FieldLabel>
+                    <FieldLabel ColumnSize="ColumnSize.Is3">Amount(FC): @liability.Amount_fc.toDecimal(4)</FieldLabel>
+                    <FieldLabel ColumnSize="ColumnSize.Is3">Amount(LCY): @liability.amount_tk.toDecimal(2)</FieldLabel>
+
+
+                    <FieldLabel ColumnSize="ColumnSize.Is2">Remarks</FieldLabel>
+                    <FieldBody ColumnSize="ColumnSize.Is10">
+                        <TextEdit Size="Size.Small" @bind-Text="@liability.textremarks"></TextEdit>
+                    </FieldBody>
+
+                    @if (liability.BatchNo.isNullOrEmpty())
+                    {
+                        <Button class="btn btn-primary" Clicked="@(() => doUpdate())" style="margin-top: 10px; margin-right: 15px;">Update</Button>
+                    }
+                    @if (!liability.BatchNo.isNullOrEmpty())
+                    {
+                        @*<Button class="btn btn-primary" Clicked="@(() => doPreview())" style="margin-top: 10px; margin-right: 15px;">Preview</Button>*@
+                        @*<Button class="btn btn-primary" Clicked="@(() => doList())" style="margin-top: 10px; margin-right: 15px;">List</Button>*@
+                    }
+                    @*<Button class="btn btn-primary" Clicked="@(() => doClose())" style="margin-top: 10px; margin-right: 15px;">Close</Button>*@
+
+                </Field>
+            }
+            else
+            {
+                <h3>Voucher Already Genereated. Batch Number is @liability.BatchNo</h3>
+            }
+        }
+        else
+        {
+            <h3>Invalid Reference Number</h3>
+        }
+    </div>
+</div>
+
+@code {
+
+
+    // Session will be inside fMaster object.
+
+
+    [Parameter] public Liability_Voucher_Entity liability { get; set; } = new Liability_Voucher_Entity();
+    [Parameter] public FormMaster fMaster { get; set; } = new FormMaster();
+    [Parameter] public List<FormFields> fParameters { get; set; } = new List<FormFields>();
+    [Parameter] public List<FieldValues> ParamValuesList { get; set; } = new List<FieldValues>();
+    [Parameter] public string IslamicYN { get; set; } = "N";
+
+    [Parameter] public string lc_no { get; set; } = "";
+
+    //string msg = "";
+    //string vCode = "";
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            if (!liability.BatchNo.isNullOrEmpty())
+            {
+                liability.vCode = "0";
+                liability.vMsg = "Voucher already generated.";
+            }
+
+        }
+        catch (Exception ex)
+        {
+            liability.vCode = "-1";
+            liability.vMsg = ex.Message;
+        }
+        StateHasChanged();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            if(firstRender)
+            {
+                // do the rest of the task.
+            }
+        }
+        catch (Exception ex)
+        {
+            
+        }
+    }
+
+
+    public void Refresh()
+    {
+        StateHasChanged();
+    }
+
+
+    private async Task doUpdate()
+    {
+        try
+        {
+            liability.vMsg = "";
+            if (!liability.BatchNo.isNullOrEmpty())
+            {
+                liability.vMsg = $@"Voucher already generated. Batch No ({liability.BatchNo})";
+            }
+            else
+            {
+                DataTable dt = await dmcData.DoLiabilityVoucher(liability, fMaster, fParameters, ParamValuesList,IslamicYN);
+
+                if (dt.hasRow())
+                {
+                    string batchNo = dt.Rows[0]["batchno"].toString();
+                    string msg_code = dt.Rows[0]["msg_code"].toString();
+                    string msg_des = dt.Rows[0]["msg_des"].toString();
+                    string msg_help = dt.Rows[0]["msg_help"].toString();
+                    string msType = dt.Rows[0]["msType"].toString();
+
+                    if (!batchNo.isNullOrEmpty())
+                    {
+                        liability.vCode = "1";
+                        liability.BatchNo = batchNo;
+                        liability.vMsg = $@"Operation successfull. Batch No ({batchNo})";
+                    }
+                    else
+                    {
+                        liability.vCode = "0";
+                        liability.vMsg = $@"{msg_code}-{msType} {msg_des}.{msg_help}.";
+                    }
+                }
+                else
+                {
+                    liability.vCode = "0";
+                    liability.vMsg = $@"Operation Failed.";
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            liability.vCode = "-1";
+            liability.vMsg = ex.Message;
+
+        }
+        StateHasChanged();
+    }
+
+    void doPreview()
+    {
+
+    }
+
+    void doList()
+    {
+
+    }
+
+    void doClose()
+    {
+
+    }
+
+
+}

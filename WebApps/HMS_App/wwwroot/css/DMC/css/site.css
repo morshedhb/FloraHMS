@@ -1,0 +1,171 @@
+
+
+
+.label-min-width-70 {
+    min-height: 25px;
+    min-width: 70px;
+    background-color: #f7f7f7;
+    margin-bottom: 0rem;
+}
+
+.label-min-width-100 {
+    min-height: 25px;
+    min-width: 100px;
+    background-color: #f7f7f7;
+    margin-bottom: 0rem;
+}
+
+.label-min-width-150 {
+    min-height: 25px;
+    min-width: 150px;
+    background-color: #f7f7f7;
+    margin-bottom: 0rem;
+}
+
+
+.Adv-find-res-tbl-tr {
+    max-height: 50px;
+    overflow: hidden;
+    white-space: nowrap;
+}
+.Adv-find-res-tbl-td {
+    cursor: pointer;
+    font-size: 12px;
+    text-align: center;
+    max-width:500px;
+    overflow:hidden;
+}
+.Adv-find-res-tbl-th {
+    text-align: center;
+    font-size: 12px;
+    max-width: 100px;
+    overflow: hidden;
+    white-space: nowrap;
+}
+.helpIconStyle {
+    cursor: pointer;
+    font-size: 22px;
+}
+
+.LocalLanguageIconStyle {
+    cursor: pointer;
+    font-size: 22px;
+}
+
+.AuthIconStype {
+    font-size: 22px;
+    margin-right: 10px;
+    cursor: pointer;
+    color: blue;
+}
+
+.unAuthIconStype {
+    font-size: 22px;
+    margin-right: 10px;
+    cursor: pointer;
+    color: red;
+}
+
+.doSaveIconStype {
+    font-size: 22px;
+    margin-right: 10px;
+    cursor: pointer;
+}
+
+.doUpdateIconStype {
+    font-size: 22px;
+    margin-right: 10px;
+    cursor: pointer;
+    color: blue;
+}
+
+.doModifyIconStype {
+    font-size: 22px;
+    margin-right: 10px;
+    cursor: pointer;
+}
+
+.doModifyApplyIconStype {
+    font-size: 22px;
+    margin-right: 10px;
+    cursor: pointer;
+    color: red;
+}
+
+.doDeleteIconStype {
+    font-size: 22px;
+    margin-right: 10px;
+    cursor: pointer;
+}
+
+.doCopyIconStyle {
+    font-size: 22px;
+    margin-right: 10px;
+    cursor: pointer;
+}
+
+.doHoldIconStyle {
+    font-size: 22px;
+    margin-right: 10px;
+    cursor: pointer;
+}
+
+.doClearIconStyle {
+    font-size: 22px;
+    margin-right: 10px;
+    cursor: pointer;
+}
+
+.doFindIconStyle {
+    font-size: 22px;
+    cursor: pointer;
+}
+
+.doAdvanceSearchIconStyle {
+    font-size: 22px;
+    margin-right: 10px;
+    cursor: pointer;
+}
+
+.doOtherOperationIconStyle {
+    font-size: 22px;
+    margin-right: 5px;
+    cursor: pointer;
+    padding-top: 5px;
+}
+
+.commandIconStyle {
+    font-size: 22px;
+    cursor: pointer;
+}
+
+.AdvSearchResultDiv {
+    max-height: 200px;
+    display: block;
+    padding-left: 15px;
+    background-color: lightyellow;
+    text-align: left;
+    margin-top: 5px;
+}
+
+.validateIconStyle {
+    cursor: pointer;
+    font-size: 22px;
+    margin-right: 10px;
+    color: purple;
+}
+.tempSaveIconStyle {
+    cursor: pointer;
+    font-size: 22px;
+    margin-right: 10px;
+    color: #2aa896;
+}
+
+.localCustomizeFieldCaption {
+    color: #14584f;
+    font-weight: bold;
+}
+
+.authScreenTabGridHeader {
+    font-size: 24px;
+}

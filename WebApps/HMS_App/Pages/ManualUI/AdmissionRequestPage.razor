@@ -1,0 +1,869 @@
+﻿@page "/AdmissionRequestPage"
+@page "/AdmissionRequestPage/{somevaue}"
+
+@using FBUtility
+@using FB_DB_Query
+@using Login_App.Data
+@using System.Data
+@using TFEntity
+@using TFEntity.DMC
+@using HMS_App.Pages.DTO
+
+@inject NavigationManager navigationManager
+@inject FormSettings formSettings
+@inject fxSessionService sessionService
+
+<PageTitle>Admission Request</PageTitle>
+
+<style>
+    body {
+        font-family: 'Segoe UI', sans-serif;
+        background-color: #fdfdf7;
+        margin: 0;
+        padding: 0;
+    }
+
+    .header {
+        font-size: 18px;
+        font-weight: bold;
+        margin: 5px;
+    }
+
+    .top-bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background-color: #f5f5dc;
+        padding: 8px;
+        border-bottom: 1px solid #ddd;
+    }
+
+        .top-bar a {
+            color: #1a73e8;
+            font-weight: bold;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+    .btn {
+        padding: 6px 12px;
+        border-radius: 4px;
+        cursor: pointer;
+        border: 1px solid #ccc;
+        font-size: 14px;
+    }
+
+    .btn-primary {
+        background: #007bff;
+        color: white;
+        border: 1px solid #007bff;
+    }
+
+    .btn-success {
+        background: #28a745;
+        color: white;
+        border: 1px solid #28a745;
+    }
+
+    .btn-secondary {
+        background: #6c757d;
+        color: white;
+        border: 1px solid #6c757d;
+    }
+
+    .button-group {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-left: auto;
+    }
+
+    .form-container {
+        margin: 15px;
+        padding: 15px;
+        background: white;
+        border-radius: 5px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .form-row {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 12px;
+    }
+
+        .form-row label {
+            width: 150px;
+            font-weight: 500;
+            text-align: right;
+        }
+
+        .form-row input, .form-row select, .form-row textarea {
+            flex: 1;
+            padding: 6px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .form-row.wide textarea {
+            width: 100%;
+            height: 60px;
+        }
+
+    .required {
+        color: red;
+    }
+
+    .link {
+        cursor: pointer;
+        color: blue;
+        text-decoration: underline;
+        margin-right: 10px;
+        white-space: nowrap;
+    }
+
+    /* Patient Search Modal Styles */
+    .modal-backdrop {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+        overflow: hidden;
+    }
+
+    .modal-dialog-patient {
+        background: white;
+        border-radius: 8px;
+        width: 95%;
+        max-width: 1400px;
+        max-height: 90vh;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+
+    .modal-header-patient {
+        background: #f8f9fa;
+        padding: 15px 20px;
+        border-bottom: 2px solid #dee2e6;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-weight: bold;
+        font-size: 18px;
+    }
+
+    .modal-body-patient {
+        padding: 20px;
+        overflow-y: auto;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .modal-footer-patient {
+        background: #f8f9fa;
+        padding: 15px 20px;
+        border-top: 2px solid #dee2e6;
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+    }
+
+    .close-btn {
+        background: none;
+        border: none;
+        font-size: 24px;
+        cursor: pointer;
+        color: #6c757d;
+        padding: 0;
+        width: 30px;
+        height: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+        .close-btn:hover {
+            color: #000;
+        }
+
+    /* Search Criteria Section */
+    .search-section {
+        background: #e9ecef;
+        padding: 15px;
+        border-radius: 5px;
+        border: 1px solid #ced4da;
+    }
+
+    .search-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 10px;
+        flex-wrap: wrap;
+    }
+
+        .search-row label {
+            width: 120px;
+            font-weight: 500;
+            text-align: right;
+        }
+
+        .search-row select, .search-row input {
+            flex: 1;
+            min-width: 200px;
+            padding: 6px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+        }
+
+    /* Registration Form Section */
+    .registration-section {
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 5px;
+        border: 1px solid #dee2e6;
+    }
+
+    .registration-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 15px;
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+        .form-group label {
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .form-group input, .form-group select {
+            padding: 6px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+        }
+
+    /* Patients Table */
+    .patients-table-container {
+        max-height: 400px;
+        overflow-y: auto;
+        border: 1px solid #dee2e6;
+        border-radius: 5px;
+        background: white;
+    }
+
+    .patients-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+    }
+
+        .patients-table th {
+            background: #f8f9fa;
+            padding: 10px 8px;
+            text-align: left;
+            font-weight: bold;
+            border-bottom: 2px solid #dee2e6;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .patients-table td {
+            padding: 8px;
+            border-bottom: 1px solid #dee2e6;
+            vertical-align: top;
+        }
+
+        .patients-table tr:hover {
+            background-color: #f8f9fa;
+        }
+
+        .patients-table input[type="radio"] {
+            margin: 0;
+            cursor: pointer;
+        }
+
+    /* Scrollbar styling */
+    .modal-body-patient::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    .modal-body-patient::-webkit-scrollbar-track {
+        background: #f1f1f1;
+    }
+
+    .modal-body-patient::-webkit-scrollbar-thumb {
+        background: #c1c1c1;
+        border-radius: 4px;
+    }
+
+        .modal-body-patient::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+
+    .patients-table-container::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .patients-table-container::-webkit-scrollbar-track {
+        background: #f1f1f1;
+    }
+
+    .patients-table-container::-webkit-scrollbar-thumb {
+        background: #c1c1c1;
+        border-radius: 3px;
+    }
+
+        .patients-table-container::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+</style>
+
+<div class="top-bar">
+    <div class="pb-title"><strong>Patient Booking</strong></div>
+
+    <span class="link" @onclick="OnUhidClick">UHID</span>
+    <input type="text" @bind="booking.UHID" readonly style="width: 120px;" />
+
+    <span class="link" @onclick="OnAdmissionClick">Admission Request No.</span>
+    <input type="text" @bind="booking.AdmissionRequestNo" style="width: 120px;" />
+
+    <span class="link" @onclick="OnDialysisClick">Dialysis Booking</span>
+    <input type="text" @bind="booking.DialysisBooking" style="width: 120px;" />
+
+    <div class="button-group">
+        <button class="btn btn-primary" @onclick="NewBooking">New</button>
+        <button class="btn btn-success" @onclick="SaveBooking">Save</button>
+    </div>
+</div>
+
+<div class="form-container">
+    <!-- Your existing form rows here -->
+    <div class="form-row">
+        <label>Booking Date</label>
+        <input type="date" @bind="booking.BookingDate" />
+        <label>Exp. Admit Date</label>
+        <input type="date" @bind="booking.ExpectedAdmitDate" />
+        <label>Probable Stay (Days)</label>
+        <input type="number" @bind="booking.ProbableStayDays" />
+    </div>
+
+    <div class="form-row">
+        <label>Booking Type <span class="required">*</span></label>
+        <select @bind="booking.BookingType">
+            <option value="">Select</option>
+            <option value="Surgical">Surgical Case</option>
+            <option value="Non Surgical Case">Non Surgical Case</option>
+            <option value="Dialysis">Dialysis</option>
+        </select>
+        <label>Booking Source</label>
+        <select @bind="booking.BookingSource">
+            <option value="OPD">OPD</option>
+            <option value="Emergency">Emergency</option>
+        </select>
+        <label>Booking Status</label>
+        <select @bind="booking.BookingStatus">
+            <option value="WaitListed">WaitListed</option>
+            <option value="Confirmed">Confirmed</option>
+        </select>
+    </div>
+
+    <div class="form-row">
+        <label>Ward</label>
+        <select @bind="booking.Ward">
+            <option value="">Select</option>
+            @foreach (var ward in wardList)
+            {
+                <option value="@ward">@ward</option>
+            }
+        </select>
+        <label>First Bed Cat</label>
+        <select @bind="booking.FirstBedCategory">
+            <option value="">Select</option>
+            @foreach (var bedCat in bedCategories)
+            {
+                <option value="@bedCat.BedCategoryId">@bedCat.BedCategoryName</option>
+            }
+        </select>
+        <label>Second Bed Cat</label>
+        <select @bind="booking.SecondBedCategory">
+            <option value="">Select</option>
+            @foreach (var bedCat in bedCategories)
+            {
+                <option value="@bedCat.BedCategoryId">@bedCat.BedCategoryName</option>
+            }
+        </select>
+    </div>
+
+    <div class="form-row">
+        <label>Booking Doctor <span class="required">*</span></label>
+        <select @bind="booking.BookingDoctor">
+            <option value="">Select</option>
+            @foreach (var doctor in doctorList)
+            {
+                <option value="@doctor.Id">@doctor.Name</option>
+            }
+        </select>
+        <label>Booking Amt</label>
+        <input type="text" @bind="booking.BookingAmount" />
+    </div>
+
+    <div class="form-row wide">
+        <label>Reason For Admission</label>
+        <textarea @bind="booking.ReasonForAdmission"></textarea>
+    </div>
+
+    <div class="form-row wide">
+        <label>Remarks</label>
+        <textarea @bind="booking.Remarks"></textarea>
+    </div>
+
+    <div class="form-row wide">
+        <label>Internal Remarks</label>
+        <textarea @bind="booking.InternalRemarks"></textarea>
+    </div>
+</div>
+
+<!-- Patient Search Modal -->
+@if (IsPatientSearchVisible)
+{
+    <div class="modal-backdrop" @onclick="ClosePatientSearch">
+        <div class="modal-dialog-patient" @onclick:stopPropagation>
+            <div class="modal-header-patient">
+                <h5 style="margin: 0;">Patient Details</h5>
+                <button class="close-btn" @onclick="ClosePatientSearch" @onclick:stopPropagation aria-label="Close">
+                    ×
+                </button>
+            </div>
+
+            <div class="modal-body-patient">
+                <!-- Search Criteria Section -->
+                <div class="search-section">
+                    <div class="search-row">
+                        <label>Facility</label>
+                        <select @bind="SelectedFacility">
+                            <option value="ALL">ABC HOSPITAL Ltd</option>
+                        </select>
+
+                        <label style="margin-left: 15px;">Entry Site</label>
+                        <select @bind="SelectedEntrySite">
+                            <option value="">-- ALL --</option>
+                            <option value="Site1">ABC HOSPITAL Ltd</option>
+                        </select>
+                    </div>
+
+                    <div class="search-row">
+                        <label>Search Criteria:</label>
+                        <select @bind="SearchCriteria">
+                            <option value="UHID">UHID</option>
+                            <option value="IPNo">IP No.</option>
+                            <option value="Email">E-Mail Id</option>
+                            <option value="FatherName">Father Name</option>
+                            <option value="All">Search All (Date Range)</option>
+                        </select>
+                        <input type="text" @bind="SearchValue" placeholder="Enter search value"
+                               style="flex: 2; min-width: 250px;" />
+
+                        @if (SearchCriteria == "All")
+                        {
+                            <input type="date" @bind="StartDate" style="flex: 1;" />
+                            <span>to</span>
+                            <input type="date" @bind="EndDate" style="flex: 1;" />
+                        }
+
+                        <button class="btn btn-primary" @onclick="SearchPatients"
+                                style="margin-left: auto;">
+                            Search
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Registration Section -->
+                <div class="registration-section">
+                    <h6 style="margin: 0 0 15px 0; color: #495057;">Registration</h6>
+                    <div class="registration-grid">
+                        <div class="form-group">
+                            <label>Patient Name</label>
+                            <input type="text" @bind="PatientName" />
+                        </div>
+                        <div class="form-group">
+                            <label>Company</label>
+                            <input type="text" @bind="Company" />
+                        </div>
+                        <div class="form-group">
+                            <label>Privilege Card</label>
+                            <input type="text" @bind="PrivilegeCard" />
+                        </div>
+                        <div class="form-group">
+                            <label>Date of Birth</label>
+                            <input type="date" @bind="DateOfBirth" />
+                        </div>
+                        <div class="form-group">
+                            <label>Passport No</label>
+                            <input type="text" @bind="PassportNo" />
+                        </div>
+                        <div class="form-group">
+                            <label>Address</label>
+                            <input type="text" @bind="Address" />
+                        </div>
+                        <div class="form-group">
+                            <label>Phone</label>
+                            <input type="text" @bind="Phone" />
+                        </div>
+                        <div class="form-group">
+                            <label>Identity No</label>
+                            <input type="text" @bind="IdentityNo" />
+                        </div>
+                        <div class="form-group">
+                            <label>Emp #</label>
+                            <input type="text" @bind="EmpNo" />
+                        </div>
+                        <div class="form-group">
+                            <label>Mobile #</label>
+                            <input type="text" @bind="MobileNo" />
+                        </div>
+                        <div class="form-group">
+                            <label>Old Reg No</label>
+                            <input type="text" @bind="OldRegNo" />
+                        </div>
+@*                         <div class="form-group">
+                            <label>Execunter</label>
+                            <select @bind="Execunter">
+                                <option value="">Select Execunter</option>
+                                <option value="CASH">CASH PATIENT</option>
+                                <option value="CREDIT">CREDIT PATIENT</option>
+                            </select>
+                        </div> *@
+                    </div>
+                </div>
+
+                <!-- Patients Table -->
+                <div class="patients-table-container">
+                    <table class="patients-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 50px;">Select</th>
+                                <th style="width: 100px;">UHID</th>
+                                <th style="width: 150px;">Patient Name</th>
+                                <th style="width: 100px;">Gender/Age</th>
+                                <th style="width: 80px;">Bed No</th>
+                                <th style="width: 120px;">Execunter Status</th>
+                                <th style="width: 120px;">Company</th>
+                                <th style="width: 100px;">MobileNo</th>
+                                <th style="width: 100px;">DOB</th>
+                                <th style="width: 150px;">Address</th>
+                                <th style="width: 100px;">Old Reg No</th>
+                                <th style="width: 120px;">Father Name</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Patients.Any())
+                            {
+                                @foreach (var patient in Patients)
+                                {
+                                    <tr @onclick="@(() => SelectPatient(patient))"
+                                        style="cursor: pointer;"
+                                        class="@(SelectedPatient?.UHID == patient.UHID ? "selected-row" : "")">
+                                        <td>
+                                            <input type="radio" name="selectedPatient"
+                                                   checked="@(SelectedPatient?.UHID == patient.UHID)"
+                                                   @onchange="@((e) => SelectPatient(patient))" />
+                                        </td>
+                                        <td>@patient.UHID</td>
+                                        <td>@patient.PatientName</td>
+                                        <td>@patient.Gender/@patient.Age</td>
+                                        <td>@patient.BedNo</td>
+                                        <td>@patient.ExecunterStatus</td>
+                                        <td>@patient.Company</td>
+                                        <td>@patient.MobileNo</td>
+                                        <td>@patient.DOB?.ToString("dd/MM/yyyy")</td>
+                                        <td>@patient.Address</td>
+                                        <td>@patient.OldRegNo</td>
+                                        <td>@patient.FatherName</td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="12" style="text-align: center; padding: 20px; color: #6c757d;">
+                                        No patients found. Click Search to load patients.
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="modal-footer-patient">
+                <button class="btn btn-secondary" @onclick="ClosePatientSearch">Cancel</button>
+                <button class="btn btn-primary" @onclick="ConfirmSelection"
+                        disabled="@(SelectedPatient == null)">
+                    Select Patient
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+
+    private bool IsPopupVisible = false;
+    private string PopupTitle = "";
+
+    private void ShowPopup(string title)
+    {
+        PopupTitle = title;
+        IsPopupVisible = true;
+    }
+
+    private void ClosePopup()
+    {
+        IsPopupVisible = false;
+        InvokeAsync(StateHasChanged);
+    }
+
+    // Wrapper handlers (match what @onclick expects)
+    private void OnUhidClick(MouseEventArgs _)
+    {
+        OpenPatientSearch();
+    }
+    private void OnAdmissionClick(MouseEventArgs _) => ShowPopup("Admission Request No.");
+    private void OnDialysisClick(MouseEventArgs _) => ShowPopup("Dialysis Booking");
+
+    // Add this property
+    private string SelectedEntrySite = "MAIN"; // Default value
+
+
+
+    // Model class for booking
+    public class BookingModel
+    {
+        public string UHID { get; set; } = "";
+        public string AdmissionRequestNo { get; set; } = "";
+        public string DialysisBooking { get; set; } = "";
+
+        // Form fields
+        public DateTime? BookingDate { get; set; }
+        public DateTime? ExpectedAdmitDate { get; set; }
+        public int? ProbableStayDays { get; set; }
+        public string BookingType { get; set; } = "";
+        public string BookingSource { get; set; } = "OPD";
+        public string BookingStatus { get; set; } = "WaitListed";
+        public string Ward { get; set; } = "";
+        public string FirstBedCategory { get; set; } = "";
+        public string SecondBedCategory { get; set; } = "";
+        public string BookingDoctor { get; set; } = "";
+        public string BookingAmount { get; set; } = "";
+        public string ReasonForAdmission { get; set; } = "";
+        public string Remarks { get; set; } = "";
+        public string InternalRemarks { get; set; } = "";
+    }
+
+    // Instance of booking
+    private BookingModel booking = new();
+
+    // Sample lists (you can later load from DB)
+    private List<string> wardList = new() { "[Select]", "CHEMO THARAPY-DAY CARE", "DELUXE", "EMERGENCY", "GENERAL WARD", "HDU", "ICU" };
+    private List<Doctor> doctorList = new()
+    {
+        new Doctor { Id = "1", Name = "Dr Tariq Akhtar Khan" },
+        new Doctor { Id = "2", Name = "Dr Taslima Hossain" },
+        new Doctor { Id = "3", Name = "Dr. A K M Abdun Noor" },
+        new Doctor { Id = "4", Name = "Dr. Ashok Kumar Sarker" },
+        new Doctor { Id = "5", Name = "Dr. Abdullah Alamgir" },
+        new Doctor { Id = "6", Name = "Dr. Ahmed Al Hasan Mahmud" }
+    };
+    private List<BedCategory> bedCategories = new()
+    {
+        new BedCategory { BedCategoryId = "1", BedCategoryName = "General" },
+        new BedCategory { BedCategoryId = "2", BedCategoryName = "Private" }
+    };
+
+    // Helper classes
+    public class Doctor
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+    }
+    public class BedCategory
+    {
+        public string BedCategoryId { get; set; }
+        public string BedCategoryName { get; set; }
+    }
+
+    void dbCall()
+    {
+        // Existing code for departmentTypes...
+        string sql = string.Empty;
+        DataTable dt = new DataTable();
+        // Fetch Bed Categories
+        sql = @"exec SP_SG_SelectBedCategory_DY '2'";
+        dt = sql.getDataTable();
+        // This method can be used to call the database and fetch data if needed
+        // For example, you can load the wardList, doctorList, and bedCategories from the database here
+    }
+
+    // Event methods
+    private void SaveBooking()
+    {
+        // Save logic here
+    }
+
+    private void NewBooking()
+    {
+        booking = new BookingModel();
+    }
+
+    // Patient Search Modal Properties
+    private bool IsPatientSearchVisible = false;
+    private List<Patient> Patients = new List<Patient>();
+    private Patient SelectedPatient = null;
+    
+    // Search Criteria
+    private string SelectedFacility = "ALL";
+    private string SearchCriteria = "IPNo";
+    private string SearchValue = "";
+    private DateTime? StartDate = DateTime.Today.AddDays(-30);
+    private DateTime? EndDate = DateTime.Today;
+    
+    // Registration Fields
+    private string PatientName = "";
+    private string Company = "";
+    private string PrivilegeCard = "";
+    private DateTime? DateOfBirth = null;
+    private string PassportNo = "";
+    private string Address = "";
+    private string Phone = "";
+    private string IdentityNo = "";
+    private string EmpNo = "";
+    private string MobileNo = "";
+    private string OldRegNo = "";
+    private string Execunter = "";
+
+    // Patient Model Class
+    public class Patient
+    {
+        public string UHID { get; set; }
+        public string PatientName { get; set; }
+        public string Gender { get; set; }
+        public string Age { get; set; }
+        public string BedNo { get; set; }
+        public string ExecunterStatus { get; set; }
+        public string Company { get; set; }
+        public string MobileNo { get; set; }
+        public DateTime? DOB { get; set; }
+        public string Address { get; set; }
+        public string OldRegNo { get; set; }
+        public string FatherName { get; set; }
+    }
+
+    // Methods for Patient Search
+    private void OpenPatientSearch()
+    {
+        IsPatientSearchVisible = true;
+        // LoadSamplePatients(); // Replace with actual data loading
+    }
+
+    private void ClosePatientSearch()
+    {
+        IsPatientSearchVisible = false;
+        SelectedPatient = null;
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void SearchPatients()
+    {
+        // Implement your search logic here
+        // This is sample data - replace with actual database call
+        // LoadSamplePatients();
+    }
+
+    // private void LoadSamplePatients()
+    // {
+    //     Sample data - replace with actual database call
+    //     Patients = new List<Patient>
+    //     {
+    //         new Patient { UHID = "10043398", PatientName = "Mr. ARTIENTRALWE", Gender = "Female", Age = "25 Days", ExecunterStatus = "CASH PATIENT", MobileNo = "01740350224", DOB = new DateTime(2025, 1, 8), Address = "4/SHA MAGHODAI ARE SECTOR-11 UTTARA" },
+    //         new Patient { UHID = "10043597", PatientName = "Dr. GAUTAN CHANDRO", Gender = "Female", Age = "31 Y 3 M 22 D", ExecunterStatus = "CASH PATIENT", MobileNo = "01740350224", DOB = new DateTime(1994, 5, 4), Address = "4/SHA MAGHODAI ARE SECTOR-11 UTTARA" },
+    //         new Patient { UHID = "10043396", PatientName = "Mr. AKUPONIT KUMAR HALDER", Gender = "Male", Age = "30 Y 3 M 7 D", ExecunterStatus = "CASH PATIENT", MobileNo = "01911795479", DOB = new DateTime(1995, 5, 18), Address = "526 AND FLOOR WEST SHERVAJARAA" },
+    //         Add more sample data as needed
+    //     };
+    // }
+
+    private void SelectPatient(Patient patient)
+    {
+        SelectedPatient = patient;
+    }
+
+    private void ConfirmSelection()
+    {
+        if (SelectedPatient != null)
+        {
+            // Set the selected UHID in your main form
+            booking.UHID = SelectedPatient.UHID;
+            ClosePatientSearch();
+        }
+    }
+
+    // ... rest of your existing code ...
+    private async Task LoadPatientsFromDatabase()
+    {
+        try
+        {
+            string sql = @"SELECT UHID, PatientName, Gender, Age, BedNo,
+                              ExecunterStatus, Company, MobileNo, DOB,
+                              Address, OldRegNo, FatherName
+                       FROM Patients
+                       WHERE (@SearchValue = '' OR
+                             (UHID LIKE '%' + @SearchValue + '%') OR
+                             (PatientName LIKE '%' + @SearchValue + '%') OR
+                             (FatherName LIKE '%' + @SearchValue + '%'))";
+
+            // Use your database utility to execute the query
+            DataTable dt = new DataTable();
+            dt = sql.getDataTable(); //
+            sql = @"exec uspGetOPIPRegEncDetails '2'";
+            dt = sql.getDataTable();
+
+            Patients = dt.AsEnumerable().Select(row => new Patient
+            {
+                UHID = row["UHID"].ToString(),
+                PatientName = row["PatientName"].ToString(),
+                Gender = row["Gender"].ToString(),
+                Age = row["Age"].ToString(),
+                BedNo = row["BedNo"].ToString(),
+                ExecunterStatus = row["ExecunterStatus"].ToString(),
+                Company = row["Company"].ToString(),
+                MobileNo = row["MobileNo"].ToString(),
+                DOB = row["DOB"] as DateTime?,
+                Address = row["Address"].ToString(),
+                OldRegNo = row["OldRegNo"].ToString(),
+                FatherName = row["FatherName"].ToString()
+            }).ToList();
+        }
+        catch (Exception ex)
+        {
+            // Handle error
+            Console.WriteLine($"Error loading patients: {ex.Message}");
+            // Show empty list on error
+            Patients = new List<Patient>();
+        }
+    }
+}

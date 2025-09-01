@@ -1,0 +1,219 @@
+﻿@*@page "/SgNotification"*@
+
+@*@using DMC.Data*@
+@using Login_App.Data
+@using System.Data
+@using FBUtility
+@using TFEntity
+@using TFEntity.ReportEntity
+@using TF_Common_Logics
+
+
+
+@*@inject DMC_DataService dmcData*@
+@inject DMC_Service dmcData
+@inject NavigationManager NavManager
+@inject fxSessionService SessionService
+@inject IJSRuntime Js
+
+<div style="padding-top: 10px; padding-left: 10px; background-color: #f7f7f7; text-align: center; height:50px;">
+    <h4>Shipping Guarantee Notification</h4>
+</div>
+<div class="col" style="margin: 1%; max-width: 38%;">
+    <table class="table table-sm border">
+        <tr>
+            <td>Shipping Guarantee No:</td>
+            <td><input type="text" @bind="Sg_No" class="form-control form-control-sm" /></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td><button @onclick="GetReport" class="btn btn-primary btn-sm">Get Report</button></td>
+        </tr>
+    </table>
+</div>
+@if (!string.IsNullOrEmpty(vMsg))
+{
+    <span style="@(vCode == " 1" ? "color:green;" : "color:red;" ); margin-left: 28px;">@vMsg</span>
+}
+else
+{
+    if (IsVisable)
+    {
+        <button class="btn btn-primary m-1" @onclick="Print" id="btnprint">Print</button>
+        <div id="PrintDiv" style="margin: 2%; width: 80%;">
+            <div style="height: 22cm;">
+                <span>@BankName</span><br />
+                <span>@tDate</span><br /><br />
+
+                <span style="font-weight:bold;">The Commissioner of Customs</span><br />
+                <p>Customs House</p>
+                <p>Benapole,Jessore</p><br /><br />
+
+                Sub: <span>@subject</span><br /><br />
+                Dear sir, <br />
+                <span>@mDataInfo</span>
+                <br />
+                <br />
+                <br />
+                <span>We certify that original documents not yet received by us.</span>
+                <br />
+                <br />
+                <span>Thanking you.</span><br />
+                <span>Yours Faithfully</span> <br /><br /><br /><br />
+            </div>
+            <span>Authorized Signature</span>
+        </div>
+    }
+}
+
+@code {
+
+    #region Initialize
+
+    string vCode = "";
+    string vMsg = "";
+    string branchCode = "";
+    string tDate = "";
+    string BankName = "";
+    string BranchName = "";
+    int year = 0;
+    string Bank_Name = "";
+    string Sg_No = "";
+    string LCNO = "";
+    string issueDate = "";
+    decimal Amount = 0;
+    string Applicant_Info = "";
+    string invoice_date = "";
+    string invoice_no = "";
+    string lca_no = "";
+    string subject = "";
+    string mDataInfo = "";
+
+    bool IsVisable = false;
+
+    MySession mSession = new MySession();
+    #endregion
+
+
+    protected override async void OnInitialized()
+    {
+        try
+        {
+            mSession = await SessionService.GetSessionValueAsync();
+            if (mSession.CurrentUser.user_code > 0)
+            {
+                year = mSession.ServerDate.Year;
+                BankName = Bank_Name = mSession.generalInfo.Pub_bank_name.Trim() + " /TSC/HO/" + year + "/";
+                BranchName = mSession.generalInfo.pub_bank_branch;
+                tDate = mSession.ServerDate.ToString("dd-MMM-yyyy");
+                branchCode = mSession.generalInfo.branch_code;
+            }
+        }
+        catch (Exception ex)
+        {
+            vCode = "-1";
+            vMsg = ex.Message;
+            NavManager.NavigateTo("/", true);
+        }
+    }
+
+    #region Event Click
+
+    protected void GetReport()
+    {
+        try
+        {
+            string sql = "";
+            DataTable dt = new DataTable();
+            if (!string.IsNullOrEmpty(Sg_No))
+            {
+                string customer = "";
+                string Account_Name = "";
+                string Address = "";
+                string Applicant_Info = "";
+
+                sql = $@"SELECT a.lc_no,a.SG_no,a.Date_Issued,a.Amount_fc,a.Amount,b.LCA_NO,c.Invoice_No,c.Invoice_Date , a.customer
+FROM Fe_lc_Open_Shipping_Guarantee a ,fe_lc_open_cash b ,fe_lc_open_Cash_detail c
+WHERE a.lc_no=b.lc_no AND a.lc_no=c.lc_no and a.SG_no='{Sg_No}' AND a.Branch_code='{branchCode}'";
+
+                dt = getDataTable(sql);
+                if (dt.hasRow())
+                {
+                    issueDate = dt.Rows[0]["Date_Issued"].toDateTime().ToString("dd-MMM-yyyy");
+                    Amount = dt.Rows[0]["Amount"].toString().toDecimal(4);
+                    lca_no = dt.Rows[0]["LCA_NO"].toString();
+                    invoice_no = dt.Rows[0]["Invoice_No"].toString();
+                    invoice_date = dt.Rows[0]["Invoice_Date"].toDateTime().ToString("dd-MMM-yyyy");
+                    LCNO = dt.Rows[0]["lc_no"].toString();
+                    customer = dt.Rows[0]["customer"].toString();
+
+
+
+                    sql = $@" select sub_head_name acname,sub_head_addr pre_add from gl_sub_head_mstr where customer='{customer}'";
+                    dt = getDataTable(sql);
+                    if (dt.hasRow())
+                    {
+                        Account_Name = dt.Rows[0]["acname"].toString().Trim();
+                        Address = dt.Rows[0]["pre_add"].toString().Trim();
+                    }
+
+                    Applicant_Info = Account_Name + " " + Address;
+
+                    subject = $@"Delivery of the consignment against our L/C No. " + LCNO + " dated " + issueDate + " for USD " + Amount +" "+ Applicant_Info;
+
+                    mDataInfo = $@"We authorize you to please deliver the subject consignment to the order of our customer against our endorsement of copy documents for USD " + Amount + " Consignment Note No-12074 dated 20-Sep-2020 Commercial Invoice No. " + invoice_no + " dated " + invoice_date + " , and covering by LC " + LCNO + " dated " + issueDate + " and LCA No." + lca_no + Applicant_Info;
+
+                    IsVisable = true;
+                    vCode = "1";
+                    vMsg = "";
+
+                }
+                else
+                {
+                    IsVisable = false;
+                    vCode = "0";
+                    vMsg = $@"Data Not Found";
+                }
+
+
+
+            }
+            else
+            {
+                IsVisable = false;
+                vCode = "0";
+                vMsg = $@"Shipping Guarantee No";
+            }
+        }
+        catch (Exception ex)
+        {
+            IsVisable = false;
+            vCode = "0";
+            vMsg = ex.Message;
+        }
+    }
+
+    private async Task Print()
+    {
+        await Js.InvokeVoidAsync("printDiv");
+    }
+
+    #endregion
+
+    protected DataTable getDataTable(string sql)
+    {
+        DataTable dt = new DataTable();
+
+        try
+        {
+            dt = dmcData.getDataTable_Ext(sql);
+        }
+        catch (Exception ex)
+        {
+            dt = new DataTable();
+            vCode = "-1";
+            vMsg = ex.Message;
+        }
+        return dt;
+    }
+}

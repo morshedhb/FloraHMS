@@ -1,0 +1,142 @@
+﻿
+@using Login_App.Data
+@using System.Data
+@using FBUtility
+@using TFEntity
+@using TFEntity.ReportEntity
+
+<div>
+    <img width="100%" height="50px;" src="@logoPath" /><br />
+
+    Date : @mSession.ServerDate.ToString("dd-MMM-yyyy") <br />
+    <span style="font-weight:bold;">@list.Select(x => x.bill_no_acno).FirstOrDefault()</span><br /><br />
+    To, <br /><br />
+    <span style="font-weight:bold;"> @list.Select(x => x.bank_name).FirstOrDefault() </span><br />
+    <span> @list.Select(x => x.bank_address).FirstOrDefault() </span> <br /><br />
+
+    <span>WE ENCLOSE THE FOLLOWING DOCUMENTS FOR ACCEPTANCE / PAYMENT :</span> <br /><br />
+
+    <table cellpadding="0" cellspacing="0" width="100%">
+        <tbody>
+            <tr>
+                <td width="60%">
+                    <span style="font-weight:bold;">Bill Ref. : @list.Select(x => x.bill_no_acno).FirstOrDefault()</span><br />
+                    <span style="font-weight:bold;">L/C No.  : @list.Select(x => x.Master_lc_no).FirstOrDefault()</span><br />
+                    <span style="font-weight:bold;">Beneficiary.  : @list.Select(x => x.beneficiary_name).FirstOrDefault()</span><br />
+                    <span style="font-weight:bold;">Applicant.  : @list.Select(x => x.applicant_name).FirstOrDefault()</span><br />
+                    <span style="font-weight:bold;">Bill Amount.  : @list.Select(x => x.amount_fc).FirstOrDefault()</span><br />
+                    <span style="font-weight:bold;">@BranchName</span><br /> <br />
+                </td>
+                <td width="40%">
+                    @{
+                        DateTime date = @list.Select(x => x.lc_issueDT).FirstOrDefault();
+                    }
+                    <span style="font-weight:bold">Issue Date : @date.ToString("dd-MMM-yyyy")</span> <br />
+                    <span style="font-weight:bold;">Tenor : @list.Select(x => x.tenor).FirstOrDefault()</span>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+
+
+
+    <span style="font-weight:bold;">Document :</span><br />
+
+    <table cellpadding="0" cellspacing="0" width="100%" border="1">
+        <tbody style="text-align:center;">
+            <tr>
+                <td>Draft</td>
+                <td>Invoice</td>
+                <td>Packing List</td>
+                <td>Delivery Challan </td>
+                <td>COO</td>
+            </tr>
+            <tr>
+                <td>@list.Select(x => x.DrfOri).FirstOrDefault()</td>
+                <td>@list.Select(x => x.InvOri).FirstOrDefault()</td>
+                <td>@list.Select(x => x.OtherOri1).FirstOrDefault()</td>
+                <td>@list.Select(x => x.OtherOri3).FirstOrDefault()</td>
+                <td>@list.Select(x => x.CooOri).FirstOrDefault()</td>
+            </tr>
+            <tr>
+                <td>Beneficiary's Cert.</td>
+                <td>Inspection Cert</td>
+                <td>Applicant Cert</td>
+                <td>Musok-11/BTM</td>
+                <td>Others</td>
+            </tr>
+            <tr>
+                <td>@list.Select(x => x.BeneOri).FirstOrDefault()</td>
+                <td>@list.Select(x => x.InsOri).FirstOrDefault()</td>
+                <td>0</td>
+                <td>0</td>
+                <td>@list.Select(x => x.OtherOri6).FirstOrDefault()</td>
+            </tr>
+        </tbody>
+    </table>
+    <br />
+    <span style="font-weight:bold;">Instructions :</span><br />
+    <p>
+        1. Advice us date of acceptance and maturity on our SWIFT : SBACBDDHXX <br />
+        2. @((MarkupString)mInstructions)  <br />
+        3.<span style="font-weight:bold;">This presention is subject to UCPDC-600 (ICC Publication in 2007)</span> <br />
+        4. We do not assume any responsibility neither for the correctness, validity or genuineness of the documents
+        received under this creadit nor for description, quality or delivery of good purporting to be represented ther <br />
+        5. Docoment have been presented for Acceotance/Payment and the amount of drawing has been endorsed on the
+        reverse side of the Credit <br />
+        6. We certify that all the tearm and conditions of the credit has been fully complied with <br />
+        7. Please do not return the documents without informing us <br />
+        8. Please provide breakdown of your charges, if any <br />
+    </p>
+
+    <br />
+    <br />
+    <table cellpadding="0" cellspacing="0" width="100%">
+        <tr>
+            <td width="50%">
+                <table>
+                    <tr>
+                        <td><hr style="width: 222px; float: left; border-top: 2px solid black;" /></td>
+                    </tr>
+                    <tr>
+                        <td><span style="font-weight: bold; margin-left: 12%;">Authorized Signature</span></td>
+                    </tr>
+                </table>
+            </td>
+            <td width="50%" style="float:right;">
+                <table>
+                    <tr>
+                        <td><hr style="width: 222px; float: left; border-top: 2px solid black;" /></td>
+                    </tr>
+                    <tr>
+                        <td><span style="font-weight: bold; margin-left: 12%;">Authorized Signature</span></td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+    <br />
+    <br />
+    <br />
+    <br />
+    <br />
+    <p style="text-align:center;">
+        <span style="font-weight:bold;">TRADE PROCESSING UNIT :</span>
+        Bangladesh Shipping Corporation (BSC Tower) International Division (Level -12),
+        Dainak Bangla Mor, 2 & 3, Rajuk Avenue, Motijheel C/A, Dhaka-100
+    </p>
+
+</div>
+
+@code {
+
+    [Parameter] public MySession mSession { get; set; } = new MySession();
+    [Parameter] public List<fe_bill_forwarding_mtbl_mdbl_Entity> list { get; set; } = new List<fe_bill_forwarding_mtbl_mdbl_Entity>();
+
+    [Parameter] public string logoPath { get; set; } = "";
+    [Parameter] public string BranchName { get; set; } = "";
+    [Parameter] public string ref_No { get; set; } = "";
+    [Parameter] public string mInstructions { get; set; } = "";
+
+}

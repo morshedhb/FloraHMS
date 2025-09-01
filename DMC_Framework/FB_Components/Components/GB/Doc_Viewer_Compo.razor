@@ -1,0 +1,60 @@
+﻿@using TFEntity.DMC
+
+<div role="document" style="max-width: 100%; margin: 0 auto; padding: 10px;">
+	@if (!string.IsNullOrEmpty(doc_Type))
+	{
+		if (!string.IsNullOrEmpty(base64String))
+		{
+			if (doc_Type.ToLower() == ".jpg")
+			{
+				<div style="border: 2px solid #000; box-shadow: 3px 3px 10px rgba(0, 0, 0, 0.5); margin: 0 auto; width: 100%; padding: 10px;">
+					<img src="data:image/jpeg;base64, @base64String" style="width: 100%; height: auto;" />
+				</div>
+			}
+			else if (doc_Type.ToLower() == ".pdf")
+			{
+				<div>
+					<embed src="data:application/pdf;base64, @base64String" style="width: 8.5in; height: 7in; margin-left: 5%; margin-bottom: 20px;" />
+				</div>
+			}
+			else
+			{
+				<span class="font-weight-bold">Invalid File Extension</span>
+			}
+		}
+	}
+</div>
+
+
+
+@code {
+
+	[Parameter] public FormMaster fMaster { get; set; } = new FormMaster();
+	[Parameter] public List<FormFields> fParameters { get; set; } = new List<FormFields>();
+	[Parameter] public List<FieldValues> ParamValuesList { get; set; } = new List<FieldValues>();
+	[Parameter] public string IslamicYN { get; set; } = "N";
+	[Parameter] public string vCode { get; set; } = "0";
+	[Parameter] public string vMsg { get; set; } = "";
+
+	[Parameter] public string base64String { get; set; } = "0";
+	[Parameter] public string doc_Type { get; set; } = "";
+	[Parameter] public string refNo { get; set; } = "";
+
+
+	protected override void OnInitialized()
+	{
+		try
+		{
+
+		}
+		catch (Exception ex)
+		{
+			vCode = "0";
+			vMsg = ex.Message;
+		}
+	}
+
+
+
+
+}

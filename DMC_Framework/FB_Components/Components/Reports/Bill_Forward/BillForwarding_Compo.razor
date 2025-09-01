@@ -1,0 +1,649 @@
+﻿@*@page "/BillForwarding"*@
+
+@*@using DMC.Data*@
+@using Login_App.Data
+@using System.Data
+@using FBUtility
+@using TFEntity
+@using TFEntity.ReportEntity
+@using TF_Common_Logics
+
+
+
+@*@inject DMC_DataService dmcData*@
+@inject DMC_Service dmcData
+@inject NavigationManager NavManager
+@inject fxSessionService SessionService
+@inject IJSRuntime Js
+
+<div style="padding-top: 10px; padding-left: 10px; background-color: #f7f7f7; text-align: center; height:50px;">
+    <h3>Bill Forwarding</h3>
+</div>
+
+<div class="col" style="margin: 1%; max-width: 38%;">
+    <table class="table table-sm border">
+        @*<tr>
+        <td style="min-width: 34%;">Report Type:</td>
+        <td>
+        <select name="reportType" @onchange="@ReportChanged" class="form-control">
+        <option value="FDBC">FDBC</option>
+        <option value="LDBC">LDBC</option>
+        </select>
+        </td>
+        </tr>*@
+        <tr>
+            <td>FDBC / LDBC No:</td>
+            <td><input type="text" @bind="ref_No" class="form-control form-control-sm" /></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td><button @onclick="GetReport" class="btn btn-primary btn-sm">Get Report</button></td>
+        </tr>
+    </table>
+</div>
+
+@if (!string.IsNullOrEmpty(vMsg))
+{
+    <span style="@(vCode == " 1" ? "color:green;" : "color:red;" ); margin-left: 28px;">@vMsg</span>
+}
+else
+{
+    if (IsVisable)
+    {
+        <button class="btn btn-primary m-1" @onclick="Print" id="btnprint">Print</button>
+
+        <div id="PrintDiv" style="margin: 2%; width: 80%;" @ref="divContents" class="divContents">
+            @if (floraId == 2)
+            {
+                <LDBC_Forwarding_MDBL mSession="@mSession" list="@list"
+                          BankName="@BankName" ref_No="@ref_No" mInstructions="@mInstructions" mNote="@mNote" mSwiftCode="@mSwiftCode"></LDBC_Forwarding_MDBL>
+            }
+            else if (floraId == 7)
+            {
+                <LDBC_Forwarding_TBL mSession="@mSession" list="@list" to_bank_name="@to_bank_name" to_bank_Add="@to_bank_Add" ref_No="@ref_No" mInstructions="@mInstructions" mNote="@mNote" mSwiftCode="@mSwiftCode" mDocument="@mDocument"></LDBC_Forwarding_TBL>
+            }
+            else if (floraId == 6)
+            {
+                <LDBC_Forwarding_SBAC mSession="@mSession" list="@list" logoPath="@logoPath" BranchName="@BranchName" ref_No="@ref_No" mInstructions="@mInstructions"></LDBC_Forwarding_SBAC>
+            }
+            else if (floraId == 4)
+            {
+                <LDBC_Forwarding_BKB mSession="@mSession" list="@list" ref_No="@ref_No" mInstructions="@mInstructions" mNote="@mNote" mSwiftCode="@mSwiftCode" mDocument="@mDocument"></LDBC_Forwarding_BKB>
+            }
+        </div>
+    }
+}
+
+
+
+
+
+@code {
+
+    #region Initialize
+
+    string vCode = "";
+    string vMsg = "";
+    string branchCode = "";
+    string tDate = "";
+    string BankName = "";
+    string BranchName = "";
+    string logoPath = "";
+    int userCode = 0;
+    int floraId = 0;
+    string reportType = "";
+    string reportTypeName = "FDBC";
+    string ref_No = "";
+    string mNoatroAcc = "";
+    string mNoatroAccNo = "";
+    string centre_Code = "";
+    string mSwiftCode = "";
+    string mInstructions = "";
+    string mNote = "";
+    #region TBL
+    string to_bank_name = "";
+    string to_bank_Add = "";
+    string mDocument = "";
+    #endregion
+
+    #region SBAC
+
+    #endregion
+
+    bool IsVisable = false;
+    private ElementReference divContents;
+
+    MySession mSession = new MySession();
+    List<fe_bill_forwarding_mtbl_mdbl_Entity> list = new List<fe_bill_forwarding_mtbl_mdbl_Entity>();
+
+    #endregion
+
+    protected override async void OnInitialized()
+    {
+        try
+        {
+            mSession = await SessionService.GetSessionValueAsync();
+            if (mSession.CurrentUser.user_code > 0)
+            {
+                BankName = mSession.generalInfo.Pub_bank_name;
+                BranchName = mSession.generalInfo.pub_bank_branch;
+                tDate = mSession.ServerDate.ToString("dd-MMM-yyyy");
+                branchCode = mSession.generalInfo.branch_code;
+                userCode = mSession.CurrentUser.user_code;
+                floraId = mSession.generalInfo.florabank_ID;
+                centre_Code = mSession.generalInfo.centre_code;
+            }
+            logoPath = "ReportLogoPath".getSettingsValue();
+        }
+        catch (Exception ex)
+        {
+            vCode = "-1";
+            vMsg = ex.Message;
+            NavManager.NavigateTo("/", true);
+        }
+    }
+
+    #region Click Event
+
+    protected void GetReport()
+    {
+        try
+        {
+            //floraId = 4;
+            string sql = "";
+            DataTable dt_forward = new DataTable();
+            if (!string.IsNullOrEmpty(ref_No))
+            {
+                sql = $@"EXEC dwsp_get_forward_info '{ref_No.Trim()}','{branchCode}'";
+                //sql = $@"EXEC dwsp_get_forward_info_BKB '{ref_No.Trim()}','{branchCode}'";
+                dt_forward = getDataTable(sql);
+
+                if (dt_forward.hasRow())
+                {
+                    if (floraId == 2)
+                    {
+                        for_MidLand(dt_forward);
+                    }
+                    else if (floraId == 7)
+                    {
+                        For_TBL(dt_forward);
+                    }
+                    else if (floraId == 6)
+                    {
+                        For_Sbac(dt_forward);
+                    }
+                    else if (floraId == 4)
+                    {
+                        For_BKB(dt_forward);
+                    }
+
+                    IsVisable = true;
+                    vCode = "1";
+                    vMsg = "";
+                }
+                else
+                {
+                    IsVisable = false;
+                    vCode = "0";
+                    vMsg = "Data Not Found";
+                }
+            }
+            else
+            {
+                IsVisable = false;
+                vCode = "0";
+                vMsg = $@"Please Input FDBC/LDBC No";
+            }
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            IsVisable = false;
+            vCode = "0";
+            vMsg = ex.Message;
+        }
+
+    }
+
+    private async Task Print()
+    {
+        //await Js.InvokeVoidAsync("printDiv");
+        await Js.InvokeVoidAsync("printVoucherDiv", divContents);
+    }
+
+    #endregion
+
+    #region Report For MDBL
+    protected void for_MidLand(DataTable dt_forward)
+    {
+        try
+        {
+
+
+            string sql = "";
+
+            string bankCode = dt_forward.Rows[0]["bank_code"].toString();
+            string mPlc_type_code = dt_forward.Rows[0]["lc_type_code"].toString();
+            sql = $@"select * from view_Nostro_GL where bank_code='{bankCode}'";
+            DataTable gldt = getDataTable(sql);
+            if (gldt.hasRow())
+            {
+                if (mPlc_type_code == "20")
+                {
+                    mNoatroAcc = gldt.Rows[0]["bank_name"].toString() + ", " + gldt.Rows[0]["BANK_Address"].toString();
+                }
+                else
+                {
+                    mNoatroAcc = gldt.Rows[0]["BANK_Address"].toString();
+                }
+                mNoatroAccNo = gldt.Rows[0]["Nostr_AC_no"].toString();
+            }
+
+            sql = $@"select swift_no from parameter_centre_info where centre_code='{centre_Code}'";
+            DataTable sft = getDataTable(sql);
+            if (sft.hasRow())
+            {
+                mSwiftCode = sft.Rows[0]["swift_no"].toString().Trim();
+            }
+
+            sql = $@"select distinct bill_no_acno,a.master_lc_no,tracking_advice_no,instrument_type,a.tenor,Extra_Clause FROM fe_lc_advise a, fe_lc_open_bill_common b WHERE a.master_lc_no=b.master_lc_no and bill_no_acno='{ref_No}' and a.branch_code='{branchCode}'";
+
+            DataTable dt = getDataTable(sql);
+            if (dt.hasRow())
+            {
+                string[] note = MakeNoteAndInstructionsForMDBL(dt, floraId);
+                mInstructions = note[0];
+                mNote = note[1];
+            }
+
+            list = dt_forward.ToConvetList<fe_bill_forwarding_mtbl_mdbl_Entity>();
+        }
+        catch (Exception ex)
+        {
+            IsVisable = false;
+            vCode = "0";
+            vMsg = ex.Message;
+        }
+    }
+
+    #endregion
+
+    #region Report For TBL
+    protected void For_TBL(DataTable dt_forward)
+    {
+        try
+        {
+            string sql = "";
+            DataTable dt = new DataTable();
+            string bankCode = dt_forward.Rows[0]["name_collecting_bank"].toString();
+            sql = $@"select bank_code,bank_name,bank_address,country from  advice_bank_list  where bank_code='{bankCode}'";
+            dt = getDataTable(sql);
+            if (dt.hasRow())
+            {
+                to_bank_name = dt.Rows[0]["bank_name"].toString().Trim();
+                to_bank_Add = dt.Rows[0]["bank_address"].toString().Trim();
+            }
+
+            sql = $@"select DBO.FBSTRNVL(swift,'') swift_no,bic_code from bank_list_mstr where bank_code='{branchCode}'";
+            dt = getDataTable(sql);
+            if (dt.hasRow())
+            {
+                mSwiftCode = dt.Rows[0]["bic_code"].toString().Trim();
+            }
+
+            string mLC_Num = dt_forward.Rows[0]["Master_lc_no"].toString();
+            DateTime Date_of_Entry = dt_forward.Rows[0]["opend_dt"].toDateTime();
+
+            mDocument = "We enclose the under-mentioned documents against your L/C NO: " + mLC_Num.Trim() +
+                        " dated " + Date_of_Entry.ToString("dd-MMM-yyyy") + " subject to UCPDC [2007 revision] ICC Publication No. 600 for Payment";
+
+            mInstructions = "Please credit our Head Office USD A/C no. 3582-021038001 with Standard Chartered Bank, New" + "</br>" +
+                    "York, under advice to us.";
+
+            mNote = "Please inform us the detail break-up of your deductions from the export proceed via SWIFT message." + "</br>" +
+                    "(This is a mandatory requirement for our central bank's regulation compliance)";
+
+            list = dt_forward.ToConvetList<fe_bill_forwarding_mtbl_mdbl_Entity>();
+
+        }
+        catch (Exception ex)
+        {
+            IsVisable = false;
+            vCode = "0";
+            vMsg = ex.Message;
+        }
+    }
+
+    #endregion
+
+    #region Report For SBAC
+
+    protected void For_Sbac(DataTable dt_forward)
+    {
+        try
+        {
+            string sql = "";
+            DataTable dt = new DataTable();
+
+            string bankCode = dt_forward.Rows[0]["bank_code"].toString();
+            sql = $@"SELECT * FROM view_Nostro_GL WHERE bank_code ={bankCode}";
+            dt = getDataTable(sql);
+            if (dt.hasRow())
+            {
+                mSwiftCode = dt.Rows[0]["swift"].toString().Trim();
+                string bankName = dt.Rows[0]["bank_name"].toString().Trim();
+                string bankNameAddress = dt.Rows[0]["BANK_Address"].toString().Trim();
+                string Nostr_AC_no = dt.Rows[0]["Nostr_AC_no"].toString().Trim();
+
+                mInstructions = $@"Remit the proceeds by <b> {bankCode} </b> to <b> {bankName} {bankNameAddress} </b> Account No. <b> {Nostr_AC_no} </b>, Swift <b> {mSwiftCode} </b> , by quoting our reference No <b> {ref_No} </b>";
+
+            }
+
+            if (centre_Code == branchCode)
+            {
+                BranchName = BranchName;
+            }
+            else
+            {
+                sql = $@"SELECT (dbo.ALLTRIM(Pub_bank_addr))Pub_bank_addr FROM parameter_online WHERE  Pub_bank_id='{branchCode}'";
+                dt = getDataTable(sql);
+                if (dt.hasRow())
+                {
+                    BranchName = dt.Rows[0]["Pub_bank_addr"].toString().Trim();
+                }
+            }
+
+            list = dt_forward.ToConvetList<fe_bill_forwarding_mtbl_mdbl_Entity>();
+        }
+        catch (Exception ex)
+        {
+            IsVisable = false;
+            vCode = "0";
+            vMsg = ex.Message; ;
+        }
+    }
+
+    #endregion
+
+    #region Report For BKB
+    protected void For_BKB(DataTable dt_forward)
+    {
+        try
+        {
+            string sql = "";
+            DataTable dt = new DataTable();
+
+            sql = $@"select DBO.FBSTRNVL(swift,'') swift_no,bic_code from bank_list_mstr where bank_code='{branchCode}'";
+            dt = getDataTable(sql);
+            if (dt.hasRow())
+            {
+                mSwiftCode = dt.Rows[0]["bic_code"].toString().Trim();
+            }
+
+            mDocument = "We enclose under noted documents negotiated bu us for payment. Please credit the proceeds to our Head office account No.70002574 with MASHREQ BANK PSC NEWYORK.USA  BIC: MSHQU533.Under advise to us by quoting our ref:";
+
+            mInstructions = "Deliver the documents againest Payment." + "<br/>" +
+                        "(X) Advise us by airmails when acceptance sta SWIFT. " + "<br/>" +
+                        "(X) Your Charges to be collected from the drawe" + "<br/>" +
+                        "(X) Advise us as non-acceptance/non=payment giving reasons." + "<br/>" +
+                        "(X) Collect our charges from the drawee" + "<br/>" +
+                        "(X) Advise payment to us mail/TLX/E-mail/Swift." + "<br/>" +
+                        "(X) We csertified that the invoice valu/draft amount has been endorsed on the reverse of the original credit.";
+
+            mNote = "The negotiation has been effected subject to UCP latest version. We  do not assume any responsibility for correctness, validity of genuineness of the documents received under this Credit, not for description, quantity or delivery of goods purporting to be represented thereby.";
+
+            list = dt_forward.ToConvetList<fe_bill_forwarding_mtbl_mdbl_Entity>();
+        }
+        catch (Exception ex)
+        {
+            IsVisable = false;
+            vCode = "0";
+            vMsg = ex.Message; ;
+        }
+    }
+    #endregion
+
+    protected void ReportChanged(ChangeEventArgs e)
+    {
+        string selected = e.Value.toString();
+        reportTypeName = selected;
+        StateHasChanged();
+    }
+
+    #region Instruction Note
+
+    protected string[] MakeNoteAndInstructionsForMDBL(DataTable dt, int floraId)
+    {
+        string[] returnVal = new string[2];
+        string Instructions = "";
+        string Note = "";
+
+        if (dt.Rows[0]["instrument_type"].toString().Trim() == "Foreign LC".toUpper() || dt.Rows[0]["instrument_type"].toString().Trim() == "Foreign SC".toUpper())
+        {
+            if (dt.Rows[0]["tenor"].toInt32() == 0)
+            {
+                if (floraId == 2)
+                {
+                    Instructions = "# Advice us date of acceptance and maturity by mail/on <br/> our SWIFT No. " + mSwiftCode.Trim() + "<br/>" +
+                                //"# Remit the proceeds by MT202 to " + Environment.NewLine +
+                                // "# Remit proceeds favoring " + BankName + "<br/>" + "o Pay Order" + "<br/>" +
+                                "#Please Remit the Proceeds through FC-RTGS/Pay Order Quoting our bill Reference number, our Routing number 285270363" + "<br/>" +
+                                "#We do hereby Certify that the amount of each Draft has been Endonsed on the Reverse side of the Letter of Credit." ;
+                    //"o FDD drawn on Bangladesh Bank, Dhaka" + "<br/>" +
+                    //"# Payment through Swift MT - 2O2";
+                }
+                else
+                {
+
+                    Instructions = "# Remit the proceeds by MT202 to " + (string.IsNullOrEmpty(mNoatroAcc.Trim()) ? "---" : mNoatroAcc.Trim()) +
+                                "  Account No." + (string.IsNullOrEmpty(mNoatroAccNo.Trim())
+                                    ? "---" : mNoatroAccNo.Trim()) +
+                                " by quoting our Reference No.";
+                }
+            }
+            else
+            {
+                if (floraId == 2)
+                {
+                    Instructions = "# Advice us date of acceptance and maturity by mail/on" + "<br/>" + " our SWIFT No. " + mSwiftCode.Trim() + "<br/>" +
+                                //"# Remit the proceeds by MT202 to " + Environment.NewLine +
+                                // "# Remit proceeds favoring " + BankName.Trim() + "<br/>" + "o Pay Order" + "<br/>" +
+                                "#Please Remit the Proceeds through FC-RTGS/Pay Order Quoting our bill Reference number, our Routing number 285270363" + "<br/>" +
+                                "#We do hereby Certify that the amount of each Draft has been Endonsed on the Reverse side of the Letter of Credit.";
+                    // "o FDD drawn on Bangladesh Bank, Dhaka" + "<br/>" +
+                    //"# Payment through Swift MT - 2O2";
+                }
+                else
+                {
+                    Instructions = "# Advise us date of acceptance and maturity on our SWIFT No. " +
+                                mSwiftCode.Trim() + "# Remit the proceeds by MT202 to " +
+                                (string.IsNullOrEmpty(mNoatroAcc.Trim()) ? "---" : mNoatroAcc.Trim()) +
+                                "  Account No." +
+                                (string.IsNullOrEmpty(mNoatroAccNo.Trim()) ? "---" : mNoatroAccNo.Trim()) +
+                                " by quoting our Reference No.";
+                }
+            }
+
+            if (floraId == 2)
+            {
+                Note = $@"# This presentation is subject to UCPDC 600." + "<br/> " + "<br/>" +
+
+                "# We do not assume any responsibility neither for the correctness, validity or genuineness of the documents received" + "<br/>" + "<br/>" +
+
+                    " under this credit nor for description, quality, quantity or delivery of goods purporting to be represented thereby." + "<br/>" + "<br/>" +
+
+                    "# Documents have been presented for Acceptance/payment and the amount of drawings has been endorsed" + "<br/>" + "<br/>" +
+
+                    " on the reverse side of the Credit." + "<br/>" + "<br/>" +
+
+                    "# We certify that all the terms and conditions of the credit has been fully compiled with." + " " + "<br/>" + "<br/>" +
+
+                    "# Please do not return the documents without informing us." + "<br/>" + "<br/>" +
+
+                    "# Please provide breakdown of your charges, if any." + "<br/>" + "<br/>" +
+
+                    "# Please pay overdue interest @ _ _ _ _ _  in case of delay payment." + "<br/>" + "<br/>" +
+                    "# " + dt.Rows[0]["Extra_Clause"];
+
+            }
+            else
+            {
+                Note = "# This presentation is subject to UCPDC 600." + "<br/>" + 
+
+                    "# We do not assume any responsibility neither for the correctness, validity or genuineness of the documents received" + "<br/>" +
+
+                    " under this credit nor for description, quality, quantity or delivery of goods purporting to be represented thereby." + "<br/>" +
+
+                    "# Documents have been presented for Acceptance/payment and the amount of drawings has been endorsed" + "<br/>" +
+
+                    " on the reverse side of the Credit." + "<br/>" +
+
+                    "# We certify that all the terms and conditions of the credit has been fully compiled with." + " " + "<br/>" +
+
+                    "# Please do not return the documents without informing us." + "<br/>" +
+
+                    "# Please provide breakdown of your charges, if any.";
+                //"# Please pay overdue interest @ _ _ _ _ _  in case of delay payment.";
+            }
+        }
+
+        else if (dt.Rows[0]["instrument_type"].toString().Trim() == "Local LC".toUpper() || dt.Rows[0]["instrument_type"].toString().Trim() == "Local SC".toUpper())
+        {
+            if (dt.Rows[0]["tenor"].toInt32() == 0)
+            {
+                if (floraId == 2)
+                {
+                    Instructions = "# Advice us date of acceptance and maturity by mail/on" + "<br/>" + " our SWIFT No. " + mSwiftCode.Trim() + "<br/>" +
+                                
+                                //"# Remit the proceeds by MT202 to " + Environment.NewLine +
+                                //"# Remit proceeds favoring " + BankName + "<br/>" + "o Pay Order" + "<br/>" +
+                                "#Please Remit the Proceeds through FC-RTGS/Pay Order Quoting our bill Reference number, our Routing number 285270363" + "<br/>" +
+                                
+                                "#We do hereby Certify that the amount of each Draft has been Endonsed on the Reverse side of the Letter of Credit.";
+                                //"o FDD drawn on Bangladesh Bank, Dhaka" + "<br/>" +
+                                //"# Payment through Swift MT - 2O2";
+                }
+                else
+                {
+
+                    Instructions = "# Remit proceeds favoring " + "<br/>" +
+                    (string.IsNullOrEmpty(BankName.Trim()) ? "---" : mNoatroAcc.Trim()) +
+                    "<br/>" + "o Pay Order" + "o FDD drawn on Bangladesh Bank, Dhaka";
+
+                }
+            }
+            else
+            {
+                if (floraId == 2)
+                {
+                    Instructions = "# Advice us date of acceptance and maturity by mail/on" + "<br/>" + " our SWIFT No. " + mSwiftCode.Trim() + "<br/>" +
+                                //"# Remit the proceeds by MT202 to " + Environment.NewLine +
+                               // "# Remit proceeds favoring " + BankName.Trim() + "<br/>" + "o Pay Order" + "<br/>" +
+                                "#Please Remit the Proceeds through FC-RTGS/Pay Order Quoting our bill Reference number, our Routing number 285270363" + "<br/>" +
+                                "#We do hereby Certify that the amount of each Draft has been Endonsed on the Reverse side of the Letter of Credit.";
+                                //"o FDD drawn on Bangladesh Bank, Dhaka" + "<br/>" +
+                                //"# Payment through Swift MT - 2O2";
+                }
+                else
+                {
+                    Instructions = "# Advice us date of acceptance and maturity by mail/on our SWIFT No. " + "<br/>" +
+                                mSwiftCode.Trim() + "# Remit the proceeds by MT202 to " + "<br/>" +
+                                "# Remit proceeds favoring " + "<br/>" +
+                                (string.IsNullOrEmpty(BankName.Trim()) ? "---" : mNoatroAcc.Trim()) + "<br/>" +
+                                "o Pay Order" + "o FDD drawn on Bangladesh Bank, Dhaka";
+                }
+
+            }
+
+            if (floraId == 2)
+            {
+                Note = "# This presentation is subject to UCPDC 600." + "<br/>" + "<br/>" +
+
+                    "# We do not assume any responsibility neither for the correctness, validity or genuineness of the documents received under this credit nor for description, quality, quantity or delivery of goods purporting to be represented thereby." + "<br/>" + "<br/>" +
+                    
+                    "# Documents have been presented for payment and the amount of drawings has been endorsed on the reverse side of the Credit." + "<br/>" + "<br/>" +
+                    
+                    "# We certify that all the terms and conditions of the credit has been fully compiled with." + "<br/>" + "<br/>" +
+                   
+                    "# Please do not return the documents without informing us." + "<br/>" + "<br/>" +
+                    
+                    "# Please provide breakdown of your charges, if any." + "<br/>" + "<br/>" +
+                   
+                    "# Please pay overdue interest @ _ _ _ _ _  in case of delay payment." + "<br/>" + "<br/>" +
+
+                    "# " + dt.Rows[0]["Extra_Clause"];
+            }
+            else
+            {
+                Note = "# This presentation is subject to UCPDC 600." + "<br/>" +
+                    "# We do not assume any responsibility neither for the correctness, validity or genuineness of the documents received under this credit nor for description, quality, quantity or delivery of goods purporting to be represented thereby." + "<br/>" +
+                    "# Documents have been presented for payment and the amount of drawings has been endorsed on the reverse side of the Credit." + "<br/>" +
+                    "# We certify that all the terms and conditions of the credit has been fully compiled with." + "<br/>" +
+                    "# Please do not return the documents without informing us." + "<br/>" +
+                    "# Please provide breakdown of your charges, if any." + "<br/>" +
+                    "# Please pay overdue interest @ _ _ _ _ _  in case of delay payment.";
+            }
+        }
+
+        else if (dt.Rows[0]["instrument_type"].toString().Trim() == "Foreign PO".toUpper())
+        {
+            Instructions = "# Deliver the document only against payment/acceptance" + "<br/>" +
+                          "# Advice us in case of non payment/acceptance" + "<br/>" +
+                          "# All your charges is on drawees account" + "<br/>" +
+                          "# Please dont waive charges" + "<br/>" +
+                          "# Remit the proceeds to " + (string.IsNullOrEmpty(mNoatroAcc.Trim()) ? "---" : mNoatroAcc.Trim()) + "<br/>" +
+                          ",Account No." + (string.IsNullOrEmpty(mNoatroAccNo.Trim()) ? "---" : mNoatroAccNo.Trim()) + "<br/>" +
+                          " by quoting our Reference No.";
+
+            Note = "# This presentation is subject to URC522." + "<br/>" +"<br/>"  +" " +
+                    "# We do not assume any responsibility neither for the correctness," + "<br/>" +
+                    " validity or genuineness of the documents received nor for description," + "<br/>" +
+                    " quality, quantity or delivery of goods purporting to be represented thereby." + "<br/>" +
+                    " " + "# Please do not return the documents without informing us." + "<br/>" + " " +
+                    "# Please provide breakdown of your charges, if any.";
+        }
+        else if (dt.Rows[0]["instrument_type"].toString().Trim() == "Local PO".toUpper())
+        {
+            Instructions = "# Deliver the document only against payment/acceptance" + "<br/>" +
+                          "# Advice us in case of non payment/acceptance" + "<br/>" +
+                          "# All your charges is on drawees account" + "<br/>" +
+                          "# Please dont waive charges" + "<br/>" +
+                          "# Remit the proceeds to " +
+                          (string.IsNullOrEmpty(mNoatroAcc.Trim()) ? "---" : mNoatroAcc.Trim()) +
+                         "," + "<br/>" + "Account No." + (string.IsNullOrEmpty(mNoatroAccNo.Trim()) ? "---" : mNoatroAccNo.Trim()) + "<br/>" +
+                         " by quoting our Reference No.";
+
+            Note = "# This presentation is subject to URC522." + "<br/>" +
+                    " " + "# We do not assume any responsibility neither " + "<br/>" +
+                    "for the correctness, validity or genuineness of the " + "<br/>" +
+                    "documents received nor for description, quality, quantity " + "<br/>" +
+                    "or delivery of goods purporting to be represented thereby." + "<br/>" +
+                    " " + "# Please do not return the documents without informing us." + "<br/>" +
+                    "# Please provide breakdown of your charges, if any.";
+        }
+
+
+        returnVal[0] = Instructions;
+        returnVal[1] = Note;
+        return returnVal;
+    }
+
+    #endregion
+
+    protected DataTable getDataTable(string sql)
+    {
+        DataTable dt = new DataTable();
+
+        try
+        {
+            dt = dmcData.getDataTable_Ext(sql);
+        }
+        catch (Exception ex)
+        {
+            dt = new DataTable();
+            vCode = "-1";
+            vMsg = ex.Message;
+        }
+        return dt;
+    }
+}

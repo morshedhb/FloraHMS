@@ -1,0 +1,130 @@
+﻿@page "/ItemGroupMPage"
+
+@using FBUtility
+@using FB_DB_Query
+@using Login_App.Data
+@using System.Data
+@using TFEntity
+@using TFEntity.DMC
+@using HMS_App.Pages.DTO
+
+@inject NavigationManager navigationManager
+@inject FormSettings formSettings
+@inject fxSessionService sessionService
+
+@code {
+    private string PageTitle = "Item Group";
+}
+
+<PageTitle>@PageTitle</PageTitle>
+
+<div class="container-xxl flex-grow-1 container-p-y py-5 pl-5">
+    <div class="row gy-6">
+        <div class="card shadow-sm p-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">@PageTitle - Manual Entry Form</h5>
+            </div>
+            <div class="card-body p-0">
+
+                <form id="itemGroupForm" action="~/Pages/ManualUI/ItemGroupM" method="POST">
+                    <div class="row g-3">
+                        @foreach (var dept in forms)
+                        {
+                            <div class="col-md-12">
+                                <div class="mb-3">
+                                    <label for="@dept.ColName" class="form-label">@dept.FieldCaption</label>
+
+                                    @switch (dept.FieldDataType?.ToLower())
+                                    {
+                                        case "int":
+                                        case "decimal":
+                                        case "float":
+                                        case "number":
+                                            <input type="number" class="form-control" id="@dept.ColName" name="@dept.ColName" />
+                                            break;
+
+                                        case "date":
+                                        case "datetime":
+                                            <input type="date" class="form-control" id="@dept.ColName" name="@dept.ColName" />
+                                            break;
+
+                                        case "bit":
+                                        case "bool":
+                                        case "boolean":
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" id="@dept.ColName" name="@dept.ColName" />
+                                                <label class="form-check-label" for="@dept.ColName">@dept.FieldCaption</label>
+                                            </div>
+                                            break;
+
+                                        default:
+                                            <input type="text" class="form-control" id="@dept.ColName" name="@dept.ColName" />
+                                            break;
+                                    }
+                                </div>
+                            </div>
+
+                        }
+
+                        <!-- Submit Button -->
+                        <div class="row g-3">
+                            <div class="col-auto mx-auto">
+                                <button type="submit" class="btn btn-primary">
+                                    <span>Submit</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+
+
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+
+
+    List<HMS_App.Pages.DTO.FormFieldsManualDTO> forms = new();
+
+    protected override void OnInitialized()
+    {
+        dBCalling();
+    }
+
+    void dBCalling()
+    {
+        string FormId = "Manual001";
+        string sql = $@"EXEC SP_SG_GET_FormFieldsManual_DY '{FormId}'";
+        DataTable dt = sql.getDataTable();
+
+        forms.Clear();
+
+        foreach (DataRow row in dt.Rows)
+        {
+            forms.Add(new FormFieldsManualDTO
+                {
+                    RID = row["rid"]?.ToString(),
+                    FormID = row["formID"]?.ToString(),
+                    FieldIndex = Convert.ToInt32(row["fieldIndex"]),
+                    FieldCaption = row["fieldCaption"]?.ToString(),
+                    FieldDataType = row["fieldDataType"]?.ToString(),
+                    EnableYN = row["enableYN"]?.ToString(),
+                    ColName = row["colName"]?.ToString(),
+                    VisibleYN = row["visibleYN"]?.ToString(),
+                    DefaultValues = row["defaultValues"]?.ToString(),
+                    NullYN = row["nullYN"]?.ToString(),
+                    SortOrder = Convert.ToDecimal(row["sortOrder"]),
+                    TabID = Convert.ToInt32(row["tabID"]),
+                    TBL_NAME = row["tbL_NAME"]?.ToString(),
+                    tSysDate = Convert.ToDateTime(row["tSysDate"]),
+                    Left_Right = row["left_Right"]?.ToString(),
+                    Tbl_Col_Name = row["tbl_Col_Name"]?.ToString()
+                });
+        }
+
+    }
+
+}
+

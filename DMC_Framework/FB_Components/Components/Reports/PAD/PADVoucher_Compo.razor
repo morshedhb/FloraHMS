@@ -1,0 +1,459 @@
+﻿@*@page "/padvoucher"*@
+@using TFEntity
+@*@using DMC.Data*@
+@using FBUtility
+@using Login_App.Data
+@using Microsoft.AspNetCore.Http
+@using System.Data
+@using TFEntity.ReportEntity
+@using TF_Common_Logics
+
+
+@*@inject DMC_DataService dmcData*@
+@inject DMC_Service dmcData
+@inject NavigationManager NavManager
+@inject fxSessionService SessionService
+@inject IJSRuntime Js
+
+
+
+<div class="col" style="margin: 1%;">
+    <label>PAD No:</label>
+    <input type="text" @bind="PadNo" /><br />
+    <label>Report Type: </label>
+    <select @bind="reportType">
+        <option value="Customer Copy">Customer Copy</option>
+        <option value="Office Copy">Office Copy</option>
+    </select>
+    <br />
+    <button @onclick="GetReport" class="btn btn-primary">Get Report</button>
+</div>
+
+
+@if (!string.IsNullOrEmpty(vMsg))
+{
+    <span style="@(vCode == "1" ? "color:green;" : "color:red;")">@vMsg</span>
+}
+else
+{
+    if (IsVisiable)
+    {
+        <button class="btn btn-primary m-1" @onclick="Print" id="btnprint" >Print</button>
+        <div id="PrintDiv" style="margin: 2%; width: 80%;" @ref="divContents" class="divContents">
+            <div style=" min-height: 820px;">
+                <div style="height: 90px;">
+                    <table cellpadding="0" cellspacing="0" width="100%" border="0">
+                        <tr>
+                            <td width="30%">
+                                <img src="@logoPath" alt="Logo" height="75" width="150" />
+                            </td>
+                            <td width="40%" style="text-align: center;">
+                                <label>@BankName</label><br>
+                                <label>@BranchName</label>
+                            </td>
+                            <td width="30%" style="padding-left: 5%;">
+                                <label>@reportType</label><br />
+                                <label>@mReport_Caption</label>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div style="height: 90px; margin-top: 2%;">
+                    <table cellpadding="0" cellspacing="0" width="100%" border="0">
+                        <tr>
+                            <td width="50%">
+                                Date:  @tDate <br />
+                                <label>@CustName</label><br />
+                                <label>@CustAddress</label>
+                            </td>
+                            <td width="50%" style="padding-left: 10%;">
+                                <label>DC / LC No: @lcNo</label><br>
+                                <label>PAD Creation Date : @tdate.ToString("dd-MMM-yyyy") </label>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div style="margin-top: 2%">
+                    Dear Sir, <br />
+                    <label>@mStep1</label><br />
+                    <label>@mStep2</label>
+                </div>
+
+                <div style="margin-top: 5%;">
+                    <table cellpadding="0" cellspacing="0" width="100%" border="1">
+                        <thead>
+                            <tr>
+                                <th style="min-width: 80%; text-align:center;"><span> Particulers</span></th>
+                                <th style="text-align: center;"><span>Amount in LCY <br /> (Local Currency)</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="2" style="padding:1%;">
+                                    <span>
+                                        @data1 <br />
+                                        @data2 <br />
+                                        @data3 <br />
+                                        @data4
+                                    </span>
+                                </td>
+                                <td></td>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            @foreach (var l in list)
+                            {
+                                <tr>
+                                    <td>
+                                        <span style="margin-left: 1%;">
+                                            @if (l.dr_cr == "DR")
+                                            {
+                                                <span>Debited</span>
+                                            }
+                                            else
+                                            {
+                                                <span>Credited</span>
+                                            }
+                                        </span>
+                                        <span style="float:right; margin-right:10%;">@l.caption_name</span>
+                                    </td>
+                                    <td>
+                                        <span style="float: right; margin-right: 5%;">  @l.amount_tk.ToString("#,##0.00") </span>
+                                    </td>
+                                </tr>
+                            }
+                        </tfoot>
+                    </table>
+                </div>
+                <span style="float: right; font-weight: bold; margin-right: 1%;"> Total: @list.Sum(x => x.amount_tk).ToString("#,##0.00") </span>
+                <div style="margin-top: 5%;">
+                    In Word : @amntWord  TK Only
+                </div>
+            </div>
+
+            <div class="footer" style="text-align: center">
+                <span>THIS IS COMPUTER GENERATED DOES NOT REQUIRE ANY SIGNATURE</span>
+            </div>
+        </div>
+
+    }
+}
+
+
+
+@code {
+
+    #region Initelize
+
+    string PadNo = ""; // Only For Test Purpose
+
+    string vCode = "";
+    string vMsg = "";
+    string BankName = "";
+    string BranchName = "";
+    string logoPath = "";
+    string reportType = "";
+    //string reportName = "Lodgement Voucher";
+    string tDate = "";
+    string mStep1 = "";
+    string mStep2 = "";
+    int florabank_ID = 0;
+    string fotter_dr_cr = "";
+    string captionName = "";
+    string amntWord = "";
+    int totalAmt = 0;
+    string branchCode = "";
+    string lcNo = "";
+    string mReport_Caption = "";
+    bool IsVisiable = false;
+    string CustName = "";
+    string CustAddress = "";
+
+    string data1 = "";
+    string data2 = "";
+    string data3 = "";
+    string data4 = "";
+
+    #region Pad Info
+    string curr_Code = "";
+    decimal Amount_FC = 0;
+    decimal BCSelling_Rate = 0;
+    DateTime tdate = new DateTime();
+    //DateTime mRef_Date = new DateTime();
+    #endregion
+
+    MySession mSession = new MySession();
+    List<Pad_Voucher_Entity> list = new List<Pad_Voucher_Entity>();
+    DataTable PadInfoDt = new DataTable();
+    private ElementReference divContents;
+    #endregion
+
+    protected override async void OnInitialized()
+    {
+        try
+        {
+            reportType = "Customer Copy";
+
+
+            mSession = await SessionService.GetSessionValueAsync();
+            if (mSession.CurrentUser.user_code > 0)
+            {
+                BankName = mSession.generalInfo.Pub_bank_name;
+                BranchName = mSession.generalInfo.pub_bank_branch;
+                tDate = mSession.ServerDate.ToString("dd-MMM-yyyy");
+                florabank_ID = mSession.generalInfo.florabank_ID;
+                branchCode = mSession.generalInfo.branch_code;
+            }
+
+
+
+            logoPath = "ReportLogoPath".getSettingsValue();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            vCode = "-1";
+            vMsg = ex.Message;
+            NavManager.NavigateTo("/", true);
+        }
+    }
+
+    #region Click Event
+
+    protected void GetReport()
+    {
+        DataTable dt = getDataSourceForPadVoucher();
+        if (dt.hasRow())
+        {
+            string openYN = "N";
+            string retireYN = "N";
+
+            list = dt.ToConvetList<Pad_Voucher_Entity>();
+            string tAmount = list.Sum(x => x.amount_tk).toString();
+
+            amntWord = GetInword(tAmount);
+
+            DataTable dtOperationType = GetOperationType();
+            if (dtOperationType.hasRow())
+            {
+                foreach (DataRow dr in dtOperationType.Rows)
+                {
+                    if (dr["operation_type"].toString().Trim().ToUpper() == "O")
+                    {
+                        openYN = "Y";
+                    }
+
+                    if (dr["operation_type"].toString().Trim().ToUpper() == "RT")
+                    {
+                        retireYN = "Y";
+                    }
+                }
+            }
+
+            generateParticulers(openYN, retireYN);
+
+            mStep1 = getBankWiseReport(florabank_ID);
+            IsVisiable = true;
+            vCode = "1";
+            vMsg = "";
+        }
+        else
+        {
+            IsVisiable = false;
+            vCode = "0";
+            vMsg = "Data Not Found";
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task Print()
+    {
+       // await Js.InvokeVoidAsync("printDiv");
+        await Js.InvokeVoidAsync("printVoucherDiv", divContents);
+    }
+
+
+    #endregion
+
+    #region Method Implement
+
+    private string getBankWiseReport(int florabank_ID)
+    {
+        string mStep1 = "";
+        if (florabank_ID == 2)
+        {
+            mStep1 = "Please accept best complements from  Midland Bank Limited.";
+        }
+        else if (florabank_ID == 3)
+        {
+            mStep1 = "Please accept best complements from  Mutual Trust Bank Ltd.";
+        }
+        else if (florabank_ID == 5)
+        {
+            mStep1 = "Please accept best complements from  Jamuna Bank Limited.";
+        }
+        else if (florabank_ID == 6)
+        {
+            mStep1 = "Please accept best complements from  SBAC Bank Limited.";
+        }
+
+        return mStep1;
+    }
+
+    private DataTable getDataSourceForPadVoucher()
+    {
+        DataTable dt = new DataTable();
+        PadInfoDt = new DataTable();
+
+        try
+        {
+            string sql = "";
+
+            sql = $@"exec dwsp_get_PAD_InfoForAuth '{PadNo}'";
+            PadInfoDt = dmcData.getDataTable_Ext(sql);
+
+            if (PadInfoDt.hasRow())
+            {
+                lcNo = PadInfoDt.Rows[0]["lc_no"].toString();
+                tdate = Convert.ToDateTime(PadInfoDt.Rows[0]["opend"]);
+
+                curr_Code = PadInfoDt.Rows[0]["curr_code_usd"].toString();
+                Amount_FC = PadInfoDt.Rows[0]["Amount_fc"].toDecimal(4);
+                BCSelling_Rate = PadInfoDt.Rows[0]["BC_SELLING_Rate"].toDecimal(4);
+                CustName = PadInfoDt.Rows[0]["acname"].toString();
+                CustAddress = PadInfoDt.Rows[0]["pre_add"].toString();
+                //mRef_Date = PadInfoDt.Rows[0]["opend"].toDateTime();
+            }
+
+            sql = $@"exec dwsp_PAD_Voucher_Info '{lcNo}','{PadNo}','{tdate.ToString("dd-MMM-yyyy")}','{branchCode}'";
+            dt = dmcData.getDataTable_Ext(sql);
+        }
+        catch (Exception ex)
+        {
+            vCode = "0";
+            vMsg = ex.Message;
+            dt = new DataTable();
+        }
+
+
+        return dt;
+    }
+
+    private DataTable GetOperationType()
+    {
+        DataTable dt = new DataTable();
+        try
+        {
+            string sql = $@"select operation_type from fe_lc_batchno_tracking where lc_no='{lcNo}' and bill_no='{PadNo}' and branch_code='{branchCode}'";
+            dt = dmcData.getDataTable_Ext(sql);
+        }
+        catch (Exception ex)
+        {
+            vCode = "0";
+            vMsg = ex.Message;
+            dt = new DataTable();
+        }
+        return dt;
+    }
+
+    private string generateParticulers(string openYN, string retireYN)
+    {
+        string res = "";
+        DateTime mExpiry_Date = new DateTime();
+        decimal mInterest = 0;
+        int mDays = 0;
+        DateTime mRetireDT = new DateTime(); ;
+
+
+        DataTable dt = getTransection();
+        if (dt.hasRow())
+        {
+            mExpiry_Date = dt.Rows[0]["expiry_dt"].toDateTime();
+            mInterest = dt.Rows[0]["interest_rate"].toDecimal(4);
+            mDays = dt.Rows[0]["days"].toInt32();
+            mRetireDT = dt.Rows[0]["tdate"].toDateTime();
+        }
+
+        if (openYN == "Y" && retireYN == "Y")
+        {
+
+            if (dt.hasRow())
+            {
+                data1 = "We have debited your Account as under: ";
+                data2 = $@"Commission and Other charges realised against L/C: {lcNo}";
+                data3 = $@"PAD No.: {PadNo} For {curr_Code} {Amount_FC.ToString("#,##0.0000")}@ {BCSelling_Rate.ToString("#,##0.0000")}";
+                data4 = $@"Intt. debit from {tdate.ToString("dd-MMM-yyyy")}To {mExpiry_Date.ToString("dd-MMM-yyyy")}@ {mInterest}% (interest rate) and for {mDays} days {mRetireDT.ToString("dd-MMM-yyyy")} PAD Retierment Date: {mRetireDT.ToString("dd-MMM-yyyy")}";
+            }
+            else
+            {
+                data1 = "We have debited your Account as under: ";
+                data2 = $@"Margin and Other charges realised against L/C: {lcNo}";
+                data3 = $@"PAD No. {PadNo} for {curr_Code} {Amount_FC.ToString("#,##0.0000")} @ {BCSelling_Rate.ToString("#,##0.0000")} {mRetireDT.ToString("dd-MMM-yyyy")}";
+                data4 = "";
+            }
+
+            mStep2 = $@"We hereby inform your good end regarding retirment of PAD no. {PadNo} For {curr_Code} @ {Amount_FC.ToString("#,##0.0000")} according to your instruction and subsequently we have debited your account for our charges and commisssion with the following details:";
+
+            mReport_Caption = "Lodgement/Retierment Voucher";
+        }
+        else
+        {
+            if (dt.hasRow())
+            {
+                data1 = "We have debited your Account as under: ";
+                data2 = $@"Commission and Other charges realised against L/C: {lcNo}";
+                data3 = $@"PAD No.: {PadNo} For {curr_Code} {Amount_FC.ToString("#,##0.0000")}@ {BCSelling_Rate.ToString("#,##0.0000")}";
+                data4 = $@"Intt. debit from {tdate.ToString("dd-MMM-yyyy")}To {mExpiry_Date.ToString("dd-MMM-yyyy")}@ {mInterest}% (interest rate) and for {mDays} days {mRetireDT.ToString("dd-MMM-yyyy")} PAD Retierment Date: {mRetireDT.ToString("dd-MMM-yyyy")}";
+            }
+            else
+            {
+                data1 = "We have debited your Account as under: ";
+                data2 = $@"Commission and Other charges realised against L/C: {lcNo}";
+                data3 = $@"PAD No. {PadNo} for {curr_Code} {Amount_FC.ToString("#,##0.0000")} @ {BCSelling_Rate.ToString("#,##0.0000")}";
+                data4 = "";
+            }
+            mStep2 = $@"Please note that we have made Payment Against Documents of above mention DC by Creating PAD no. {PadNo}";
+            mReport_Caption = "Lodgement Voucher";
+        }
+
+        return res;
+    }
+
+    private DataTable getTransection()
+    {
+        DataTable dt = new DataTable();
+        try
+        {
+            string sql = $@"select accountno,refdate,expiry_dt,interest_rate,days,tdate from view_cus_loan_trn where trn_code='07' and  accountno='{PadNo}' and branch_code='{branchCode}'";
+            dt = dmcData.getDataTable_Ext(sql);
+        }
+        catch (Exception ex)
+        {
+            vCode = "0";
+            vMsg = ex.Message;
+            dt = new DataTable();
+        }
+        return dt;
+    }
+
+    protected string GetInword(string amount)
+    {
+        string res = "";
+        string sql = "";
+
+        sql = $@"EXEC wsp_in_word_new '{amount}',''";
+        DataTable dt = dmcData.getDataTable_Ext(sql);
+        if (dt != null && dt.Rows.Count > 0)
+        {
+            res = dt.Rows[0]["word"].toString();
+        }
+
+        return res;
+    }
+
+    #endregion
+
+}

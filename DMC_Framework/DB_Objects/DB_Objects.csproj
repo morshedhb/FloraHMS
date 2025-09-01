@@ -1,0 +1,22 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+	  <TargetFramework>net8.0</TargetFramework>
+	  <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+	  <EnableUnsafeBinaryFormatterSerialization>true</EnableUnsafeBinaryFormatterSerialization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="SP\TRN\dwsp_auto_trn_insert_with_remark_Old.cs" />
+    <Compile Remove="SP\TRN\dwsp_TF_Transaction_Old.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FBUtility\FBUtility.csproj" />
+    <ProjectReference Include="..\FB_DB_Query\FB_DB_Query.csproj" />
+    <ProjectReference Include="..\TFDataService\TFDataService.csproj" />
+    <ProjectReference Include="..\TFEntity\TFEntity.csproj" />
+  </ItemGroup>
+
+</Project>

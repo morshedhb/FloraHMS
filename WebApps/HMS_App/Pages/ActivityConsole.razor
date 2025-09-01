@@ -1,0 +1,335 @@
+﻿@page "/ActivityConsole"
+
+
+@using FB_DB_Query
+@using Login_App.Data
+@using System.Data
+@using TFEntity
+@using TFEntity.DMC
+@using TFEntity.DMC.Hub
+@using FBUtility
+
+
+@inject ConnectedUser _ConnectedUser
+@inject ConnectedUserList _ConnectedUserList
+
+@inject NavigationManager navigationManager
+@inject fxSessionService SessionService
+
+
+<h3>AdminConsole</h3>
+<span></span>
+<div class="row" style="margin-left:10px;">
+	<div class="col-2" style="max-height:80vh; overflow-y:auto; ">
+
+		<div class="row">
+			<p style="font-size:16px; color:blue">Active User List</p>
+			<div>
+				@foreach (ConnectedUser u in _ConnectedUserList.Users)
+				{
+					if (mSession.CurrentUser.user_level == 9)
+					{
+						if (u.user_code == selectedUser.user_code)
+						{
+										<p style="background-color:aqua" @onclick="@(()=> SelectedUserChanged(u))">@($@"{u.user_name}({u.user_code})")</p>
+						}
+						else
+						{
+										<p @onclick="@(()=> SelectedUserChanged(u))">@($@"{u.user_name}({u.user_code})")</p>
+						}
+					}
+					else
+					{
+						if (mSession.CurrentUser.user_code == u.user_code)
+						{
+										<p @onclick="@(()=> SelectedUserChanged(u))">@($@"{u.user_name}({u.user_code})")</p>
+						}
+					}
+				}
+			</div>
+		</div>
+
+		<div class="row">
+			<p style="font-size:16px; color:blue">Today's Active Users</p>
+			<div>
+				@foreach (ConnectedUser u in todayActiveUserList)
+				{
+					if (mSession.CurrentUser.user_level == 9)
+					{
+						if (u.user_code == selectedUser.user_code)
+						{
+										<p style="background-color:aqua" @onclick="@(()=> SelectedUserChanged(u))">@($@"{u.user_name}({u.user_code})")</p>
+						}
+						else
+						{
+										<p @onclick="@(()=> SelectedUserChanged(u))">@($@"{u.user_name}({u.user_code})")</p>
+						}
+					}
+					else
+					{
+						if (mSession.CurrentUser.user_code == u.user_code)
+						{
+										<p @onclick="@(()=> SelectedUserChanged(u))">@($@"{u.user_name}({u.user_code})")</p>
+						}
+					}
+				}
+			</div>
+		</div>
+
+	</div>
+	<div class="col-5" style="max-height:80vh; overflow-y:auto; ">
+		@if (selectedUser != null && selectedUser.user_code > 0)
+		{
+				<p style="font-size:16px; color:blueviolet">Showing Current Session Activity Only. <a style="color:red; cursor:pointer;" @onclick="@getTodayAllActivity">Click Here</a> for today's Details Activity</p>
+			@foreach (string s in selectedUser.ActivityList)
+			{
+						<p>@s</p>
+			}
+		}
+
+	</div>
+	<div class="col-5">
+		@* @if (_ConnectedUserList != null && _ConnectedUserList.msg_List != null)
+		{
+		@foreach (UserMessageEntity m in _ConnectedUserList.msg_List.Where(r => r.to_user_code == _ConnectedUser.user_code || r.from_user_code == _ConnectedUser.user_code).ToList())
+		{
+		if (m.from_user_code == _ConnectedUser.user_code)
+		{
+		<p style="font-size:1rem; color:darkblue">@m.from_user_name (<span style="font-size:8px;">@m.msg_DateTime.ToString("dd-MMM-yyyy HH:mm:ss")</span>): @m.msg_text</p>
+		}
+		else
+		{
+		<p style="font-size:1rem; color:red">@m.to_user_name (<span style="font-size:8px;">@m.msg_DateTime.ToString("dd-MMM-yyyy HH:mm:ss")</span>): @m.msg_text</p>
+		}
+		}
+		}
+		<input class="form-control" @bind="@msgText" />
+		<button class="btn-primary" @onclick="@AddMsg">SEND</button> *@
+
+
+		<div class="row">
+			<div class="col-4">
+				<label style="text-align:right">Form Date</label>
+			</div>
+			<div class="col-8">
+				<MatDatePicker class="form-control-sm" Format="dd-MMM-yyyy" Style="height: 30px;" Locale="bn"
+							   @bind-Value="@FromDate">
+				</MatDatePicker>
+			</div>
+			<div class="col-4">
+				<label style="text-align:right">To Date</label>
+			</div>
+			<div class="col-8">
+				<MatDatePicker class="form-control-sm" Format="dd-MMM-yyyy" Style="height: 30px;" Locale="bn"
+							   @bind-Value="@ToDate">
+				</MatDatePicker>
+			</div>
+
+			<button @onclick="@doRefresh">Refresh</button>
+		</div>
+
+
+
+		<div class="row">
+			<div class="col-11" style="max-height:80vh; overflow-y:auto;">
+				@if (todayActivityList != null && todayActivityList.Count > 0)
+				{
+						<p style="font-size:16px; color:blue">Today's Details Activity of @($@"{selectedUser.user_name}({selectedUser.user_code})")</p>
+					@foreach (UserActivityLog s in todayActivityList)
+					{
+								<p>@($@"{s.tsys_date} >> {s.form_name} >> {s.user_activity_detail}")</p>
+					}
+				}
+			</div>
+		</div>
+
+
+
+	</div>
+</div>
+
+
+@code {
+
+	System.Timers.Timer timer1 = new System.Timers.Timer();
+
+	public ConnectedUser selectedUser { get; set; } = new();
+
+	public List<ConnectedUser> todayActiveUserList { get; set; } = new List<ConnectedUser>();
+
+	public List<UserActivityLog> todayActivityList { get; set; } = new List<UserActivityLog>();
+
+	public List<UserMessageEntity> msg_List = new List<UserMessageEntity>();
+
+	public MySession mSession { get; set; } = new MySession();
+
+
+	string msgText = "";
+
+	string vCode = "";
+	string vMsg = "";
+
+	DateTime FromDate = DateTime.Now;
+	DateTime ToDate = DateTime.Now;
+
+
+	protected override async Task OnInitializedAsync()
+	{
+		try
+		{
+			mSession = await SessionService.GetSessionValueAsync();
+			if (mSession == null || mSession.CurrentUser.user_code <= 0)
+			{
+				navigationManager.NavigateTo("/UNAUTH");
+			}
+
+			int interval = "AutoStatePostBackTime".getSettingsValue().toInt32();
+
+			if (interval < 1000)
+			{
+				interval = 1000;
+			}
+
+			timer1.Interval = interval;
+			timer1.Elapsed += async (object? sender, System.Timers.ElapsedEventArgs e) =>
+			{
+				await InvokeAsync(StateHasChanged);
+			};
+
+			timer1.Enabled = true;
+			// timer1.Start();
+			getTodayActiveUserList();
+		}
+		catch (Exception ex)
+		{
+
+		}
+
+	}
+
+	async Task getTodayActiveUserList()
+	{
+		vCode = "";
+		vMsg = "";
+
+		try
+		{
+			todayActiveUserList = new List<ConnectedUser>();
+			string sql = $@"exec dwsp_getTodayActiveUsers '{DateTime.Now.ToString("dd-MMM-yyyy")}'";
+			DataTable dt = sql.getDataTable();
+			if (dt.hasRow())
+			{
+				todayActiveUserList = dt.ToConvetList<ConnectedUser>();
+			}
+		}
+		catch (Exception ex)
+		{
+			vCode = "-1";
+			vMsg = ex.Message;
+
+		}
+		StateHasChanged();
+	}
+
+	async Task SelectedUserChanged(ConnectedUser user)
+	{
+		vCode = "";
+		vMsg = "";
+
+		try
+		{
+			todayActivityList = new List<UserActivityLog>();
+			selectedUser = user;
+		}
+		catch (Exception ex)
+		{
+			vCode = "-1";
+			vMsg = ex.Message;
+		}
+
+		StateHasChanged();
+	}
+
+
+	async Task getTodayAllActivity()
+	{
+		vCode = "";
+		vMsg = "";
+
+		try
+		{
+			todayActivityList = new List<UserActivityLog>();
+
+			string sql = $@"exec dwsp_getUserActivity {selectedUser.user_code},'{DateTime.Now.ToString("dd-MMM-yyyy")}','{DateTime.Now.ToString("dd-MMM-yyyy")}'";
+			DataTable dt = sql.getDataTable();
+			if (dt.hasRow())
+			{
+				todayActivityList = dt.ToConvetList<UserActivityLog>();
+			}
+		}
+		catch (Exception ex)
+		{
+			vCode = "-1";
+			vMsg = ex.Message;
+		}
+
+		StateHasChanged();
+	}
+
+
+
+
+	async Task AddMsg()
+	{
+		try
+		{
+			if (!msgText.isNullOrEmpty())
+			{
+				UserMessageEntity m = new UserMessageEntity();
+				m.from_user_code = _ConnectedUser.user_code;
+				m.to_user_code = selectedUser.user_code;
+				m.from_user_name = _ConnectedUserList.Users.FirstOrDefault(r => r.user_code == _ConnectedUser.user_code).user_name;
+				m.to_user_name = _ConnectedUserList.Users.FirstOrDefault(r => r.user_code == selectedUser.user_code).user_name;
+				m.msg_text = msgText;
+				m.msg_DateTime = DateTime.Now;
+
+				_ConnectedUserList.msg_List.Add(m);
+				msgText = "";
+			}
+		}
+		catch (Exception ex)
+		{
+
+		}
+
+		StateHasChanged();
+	}
+
+
+
+	async Task doRefresh()
+	{
+		vCode = "";
+		vMsg = "";
+
+		try
+		{
+			string sql = $@"exec dwsp_getUserActivity {selectedUser.user_code},'{FromDate.ToLocalTime().ToString("dd-MMM-yyyy")}','{ToDate.ToLocalTime().ToString("dd-MMM-yyyy")}'";
+			DataTable dt = sql.getDataTable();
+			if (dt.hasRow())
+			{
+				todayActivityList = dt.ToConvetList<UserActivityLog>();
+			}
+		}
+		catch (Exception ex)
+		{
+			vCode = "-1";
+			vMsg = ex.Message;
+		}
+
+		StateHasChanged();
+	}
+
+
+
+}

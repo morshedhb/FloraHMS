@@ -1,0 +1,83 @@
+﻿<div style="margin-top: 7%; font-size:12px;">
+    <div style="height: 21.00cm">
+        <table cellpadding="0" cellspacing="0" width="100%">
+            <tr>
+                <td width="60%" >
+                    <span style="font-size:12px;">BENEFICIARY NAME : @AccountName</span><br />
+                    <span style="font-size:12px;">ADDRESS : @AccountAddr</span>
+                </td>
+                <td width="40%" >
+                    <span style="font-size:12px;">LC NO: @MasterLc_No </span><br />
+                    <span style="font-size:12px;">LC AMOUNT : @CurrCodeWithAmt </span><br />
+                    <span style="font-size:12px;">ISSUE DATE : @IssueDate </span>
+                </td>
+            </tr>
+        </table>
+        <hr style="width: 100%; border-top: 2px solid black; margin-top: 1px;" />
+        <div style="margin-top:-1%">
+            <span style="font-size:12px;">APPLICANT : @Applicant</span><br />
+            <span style="font-size:12px;">ISSUING BANK/PARTY : @IssuingBank</span>
+        </div>
+        <hr style="width: 100%; border-top: 2px solid black; margin-top: 1px;" />
+        <div style="text-align:center; font-weight:bold; margin-top:1%;">
+            <span style="font-size:12px;">EXPORT L/C ADVISING</span>
+        </div>
+        <hr style="width: 100%; border-top: 2px solid black; margin-top: 1px;" />
+        <div style="font-size:12px; text-align:justify;">
+            <p>
+                WE ENCLOSE ORIGINAL COPY THR AUTHENTICATIE SWIFT/MAIL MESSAGE ESTABILISHING THE ABOVE
+                MENTIONED EXPORT LETTER OF CREDIT IN YOUR R FAVOUR.
+            </p>
+            <p>
+                AS PER SUB-ARTICALE 12(A) OF UCP 600, DRAWING UNDER THIS L/C MAY NOT BE NEGOTIATED/HONORED(IF L/C IS RESTRICTED WITH MIDLAND BANK LIMITED, DHAKA)
+                EXCEPT WHEN EXPRESSLY AGREED BY US TO ACT AS PER THE NOMINATION BY THE ISSUING BANK AND SO COMMUNICATED TO BENEFICIARY IN WRITING.
+            </p>
+            <p>
+                TERMS AND CONDITIONS OF THIS LETTER OD CREDIT MUST BE STRICTLY SCRUTINIZED FOR ANY IRREGULARITIES OR AMBIGUITIES IN CLAUSES, IF ANY , AND WHETHER
+                THE TERMS ARE IN ACCORDANCE WITH YOUR WISHES/EXCHANGE/CONTROL REGULATION/EXPORT POLICY OF THE COUNTRY, PLEASE TAKE UP THE MATTER WITH THE
+                ISSUING BANK/BUYERS DIRECTLY WITHOUT DELAY FOR SUITABLE AMENDENT CLARIFICATIONS, IF REQUIRED.
+            </p>
+            <p>
+                PLEASE REFER TO F.E CIRCULAR NO.02 AND 07 DATED MARCH 25,2008 AND JUNE 29,2009 RESPECTIVELY FOR INCOTERMS IN RESPECT OF FOREIGN TRADE.
+                PLEASE ARRAGNE TO AMEND THE LC (IF APPLICABLE) THAT WOULD REFLECT APPROPRIATE INCOTERMS.
+            </p>
+            <p>
+                PLEASE ALSO NOTE THAT IN THE CASE OF MESSAGE RECEIVED BY CABLE/SWIFT/MAIL, WE ACCEPT NO
+                RESPONSIBILITY OR LIABILITY FOR ANY ERRORS, OMISSIONS, OR DELAYS IN THE TRANSMISSION OF THE CABLE/SWIFT/MAIL
+            </p>
+            <p>THIS IS SOLELY AN ADVICE OF CREDIT OPENED BY THE ABOVE MENTIONED BANK AND CONVEYS NO ENGAGMENT ON OUR PART.</p>
+            <p>EXCEPT OTHERWISE AS EXPRESSLY STATED IN THE L/C THIS CREDIT IS SUBJECT TO THE UCP FOR DOCUMENTARY CREDIT (2007 REV) ICC PUBLICATION NO.600.</p>
+            <p>PLEASE FAVOUR US WITH CASH(CHEQUE AND PAY ORDER - NOT ACCEPABLE) FOR BDT 750.00 IN RESPECT OF OUR ADVISING AND POSTAGE CHARGES</p>
+            <p>SHIPMENT/TRANSHIPMENT OF GOODS FROM ISRAEL OR IN THE FLAGE VESSELS OF THE  COUNTRY IS NOT ALLOWED.</p>
+            <p style="width: 100%; border: 2px solid black; padding: 2px; text-align:center">
+                PLEASE COLLECT ABOVE LC/AMENDMENT FROM OUR COUNTER WRITHIN (5) FIVE WORKING DAYS FROM THE
+                DATE OF ADVICE AGAINST YOUR PROPER AUTHORISATION AND ALSO SIGNATURE SHOULD BE VERIFIED FROM YOUR BANK.
+            </p>
+        </div>
+    </div>
+    <div style="text-align:center;">
+        <p style="font-size: 12px;margin: 0%;">THIS IS A COMPUTER GENERATED ADVICE NO SIGNATURE IS REQUIRED.</p>
+        <div style="font-size:12px;">
+            <span>@BankName</span><br />
+            <span>Trade and Supply Chain</span><br />
+            <span>Head Office Annex</span><br />
+            <span>@BankAddr</span><br />
+            <span>Swift :@SwiftNo</span>
+        </div>
+    </div>
+</div>
+
+@code {
+
+    [Parameter] public string AccountName { get; set; } = "";
+    [Parameter] public string AccountAddr { get; set; } = "";
+    [Parameter] public string MasterLc_No { get; set; } = "";
+    [Parameter] public string CurrCodeWithAmt { get; set; } = "";
+    [Parameter] public string IssueDate { get; set; } = "";
+    [Parameter] public string Applicant { get; set; } = "";
+    [Parameter] public string IssuingBank { get; set; } = "";
+    [Parameter] public string BankName { get; set; } = "";
+    [Parameter] public string BankAddr { get; set; } = "";
+    [Parameter] public string SwiftNo { get; set; } = "";
+
+}

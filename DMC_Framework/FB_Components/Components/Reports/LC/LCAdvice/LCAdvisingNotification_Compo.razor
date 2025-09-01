@@ -1,0 +1,378 @@
+﻿@*@page "/LCAdvisingNotification"*@
+
+@*@using DMC.Data*@
+@using Login_App.Data
+@using System.Data
+@using FBUtility
+@using TFEntity
+@using TFEntity.ReportEntity
+@using TF_Common_Logics
+
+
+
+@*@inject DMC_DataService dmcData*@
+@inject DMC_Service dmcData
+@inject NavigationManager NavManager
+@inject fxSessionService SessionService
+@inject IJSRuntime Js
+
+
+<div style="padding-top: 10px; padding-left: 10px; background-color: #f7f7f7; text-align: center; height:50px;">
+    <h3>LC Advising Notification</h3>
+</div>
+
+<div class="col" style="margin: 1%; max-width: 28%;">
+    <table class="table table-sm border">
+        <tr>
+            <td>Master LC No:</td>
+            <td>
+                <input type="text" value="@MasterLc_No" @onchange="OnMasterLCChange" class="form-control form-control-sm" />
+            </td>
+        </tr>
+        @if (AdviceSlNoShowYN)
+        {
+            <tr>
+                <td style="min-width:45%">Advise Serial No :</td>
+                <td>
+                    @if (AdviceList != null || AdviceList.Count > 0)
+                    {
+                        <select name="SerialNo" class="form-control form-control-sm" @onchange="DDLAdviceChange">
+                            <option value="-1">Please Select</option>
+                            @foreach (var item in AdviceList)
+                            {
+                                <option value="@item.advice_no">@item.advice_no</option>
+                            }
+                        </select>
+                    }
+
+                </td>
+            </tr>
+            <tr>
+                <td></td>
+                <td><button @onclick="GetReport" class="btn btn-primary btn-sm">Get Report</button></td>
+            </tr>
+        }
+    </table>
+</div>
+
+@if (!string.IsNullOrEmpty(vMsg))
+{
+    <span style="@(vCode == " 1" ? "color:green;" : "color:red;" ); margin-left: 28px;">@vMsg</span>
+}
+else
+{
+    if (IsVisable)
+    {
+        <button class="btn btn-primary m-1" @onclick="Print" id="btnprint" style="margin-left:2% !important;" >Print</button>
+        <div id="PrintDiv" style="margin: 2%; width: 80%;" @ref="divContents" class="divContents">
+            @if (floraId == 2)
+            {
+                <LCAdvisingNotificationMDBL AccountName="@AccountName" AccountAddr="@AccountAddr" MasterLc_No="@MasterLc_No"
+                                            CurrCodeWithAmt="@CurrCodeWithAmt" IssueDate="@IssueDate" Applicant="@Applicant" IssuingBank="@IssuingBank"
+                                            BankName="@BankName" BankAddr="@BankAddr" SwiftNo="@SwiftNo">
+                </LCAdvisingNotificationMDBL>
+            }
+            else if (floraId == 7)
+            {
+                <LCAdvisingNotificationTBL AdviceNo="@SerialNo" tDate="@tDate" AccountName="@AccountName" AccountAddr="@AccountAddr" MasterLc_No="@MasterLc_No" CurrCodeWithAmt="@CurrCodeWithAmt" IssuingBank="@IssuingBank" adviceDate="@IssueDate" advice_to="@advice_to" seq_no="@seq_no" BankName="@BankName">
+
+                </LCAdvisingNotificationTBL>
+            }
+        </div>
+    }
+}
+
+@code {
+    string vCode = "";
+    string vMsg = "";
+    string branchCode = "";
+    string tDate = "";
+    string MasterLc_No = "";
+    string BankName = "";
+    string BankAddr = "";
+    int floraId = 0;
+    bool AdviceSlNoShowYN = false;
+    string SerialNo = "";
+    string sql = "";
+    bool IsVisable = false;
+    string centre_code = "";
+    string mCentre_address = "";
+    string SwiftNo = "";
+    string advice_to = "";
+    string seq_no = "";
+    #region MDBL
+    string AccountName = "";
+    string AccountAddr = "";
+    string CurrCodeWithAmt = "";
+    string IssueDate = "";
+    string Applicant = "";
+   // string Accountno = "";
+    string IssuingBank = "";
+    #endregion
+
+
+
+    List<Advice> AdviceList = new List<Advice>();
+    MySession mSession = new MySession();
+    private ElementReference divContents;
+
+    protected override async void OnInitialized()
+    {
+        try
+        {
+            mSession = await SessionService.GetSessionValueAsync();
+            if (mSession.CurrentUser.user_code > 0)
+            {
+                BankName = mSession.generalInfo.Pub_bank_name;
+                BankAddr = mSession.generalInfo.Pub_bank_addr;
+                tDate = mSession.ServerDate.ToString("dd-MMM-yyyy");
+                branchCode = mSession.generalInfo.branch_code;
+                floraId = mSession.generalInfo.florabank_ID;
+                centre_code = mSession.generalInfo.centre_code.Trim();
+            }
+        }
+        catch (Exception ex)
+        {
+            vCode = "-1";
+            vMsg = ex.Message;
+            NavManager.NavigateTo("/", true);
+        }
+        StateHasChanged();
+    }
+
+
+    private void GetReport()
+    {
+        try
+        {
+           // floraId = 2;
+
+            DataTable dt = new DataTable();
+            string sql = $@"SELECT master_lc_no,advice_no,issuing_bank_name_addr,advising_date,benificiary_type, benificiary_code,curr_code,amount_fc ,
+applicant_bank_code , account_no, advice_to, lc_issueDT,sequence_total
+FROM fe_lc_advise WHERE master_lc_no = '{MasterLc_No}' AND advice_no = '{SerialNo}'";
+            dt = getDataTable(sql);
+            if (dt.hasRow())
+            {
+                if (floraId == 2)
+                {
+                    For_MDBL_Notification(dt);
+                }
+                else if (floraId == 7)
+                {
+                    For_TBL_Notification(dt);
+                }
+
+                IsVisable = true;
+            }
+            else
+            {
+                IsVisable = false;
+                vCode = "0";
+                vMsg = "Data Not Found.";
+            }
+
+        }
+        catch (Exception ex)
+        {
+            IsVisable = false;
+            vCode = "0";
+            vMsg = ex.Message;
+        }
+
+        StateHasChanged();
+    }
+
+    private void For_MDBL_Notification(DataTable dt)
+    {
+        string benificiary_type = "";
+        string benificiary_code = "";
+        string applicant_bank = "";
+        string curr_code = "";
+        string amount_fc = "";
+        string mAdvice_to = "";
+
+        benificiary_type = dt.Rows[0]["benificiary_type"].toString();
+        benificiary_code = dt.Rows[0]["benificiary_code"].toString();
+        applicant_bank = dt.Rows[0]["applicant_bank_code"].toString();
+        IssuingBank = dt.Rows[0]["issuing_bank_name_addr"].toString();
+        curr_code = dt.Rows[0]["curr_code"].toString();
+        amount_fc = dt.Rows[0]["amount_fc"].toDecimal(4).ToString("#,##0.0000");
+        advice_to = dt.Rows[0]["advice_to"].toString();
+        IssueDate = dt.Rows[0]["lc_issueDT"].toDateTime().ToString("dd-MMM-yyyy");
+
+        CurrCodeWithAmt = curr_code + " " + amount_fc;
+
+        GetCustomer(benificiary_type, benificiary_code, applicant_bank);
+
+        sql = $@"select * from fe_Non_Customer_Info where Non_Cus_ID= '{applicant_bank}'";
+        dt = getDataTable(sql);
+        if (dt.hasRow())
+        {
+            Applicant = dt.Rows[0]["Non_Cus_Name"].toString().Trim();
+           // Accountno = dt.Rows[0]["account_no"].toString().Trim();
+        }
+
+        advice_to = AdviceType(advice_to);
+
+
+
+        sql = $@"select dbo.FBSTRNVL(address,'') address,dbo.FBSTRNVL(swift_no,'') swift_no from parameter_centre_info where centre_code='{centre_code}'";
+        dt = getDataTable(sql);
+        if (dt.hasRow())
+        {
+            mCentre_address = dt.Rows[0]["address"].toString().Trim();
+            SwiftNo = dt.Rows[0]["swift_no"].toString().Trim();
+        }
+
+
+    }
+
+    private void For_TBL_Notification(DataTable dt)
+    {
+        string curr_code = "";
+        string amount_fc = "";
+        string benificiary_type = "";
+        string benificiary_code = "";
+        string applicant_bank = "";
+
+        benificiary_type = dt.Rows[0]["benificiary_type"].toString();
+        benificiary_code = dt.Rows[0]["benificiary_code"].toString();
+        applicant_bank = dt.Rows[0]["applicant_bank_code"].toString();
+        curr_code = dt.Rows[0]["curr_code"].toString();
+        amount_fc = dt.Rows[0]["amount_fc"].toDecimal(4).ToString("#,##0.0000");
+        IssuingBank = dt.Rows[0]["issuing_bank_name_addr"].toString();
+        seq_no = dt.Rows[0]["sequence_total"].toString();
+        advice_to = dt.Rows[0]["advice_to"].toString();
+        IssueDate = dt.Rows[0]["lc_issueDT"].toDateTime().ToString("dd-MMM-yyyy");
+
+
+        CurrCodeWithAmt = curr_code + " " + amount_fc;
+        GetCustomer(benificiary_type, benificiary_code, applicant_bank);
+        advice_to = AdviceType(advice_to);
+
+    }
+
+    protected void OnMasterLCChange(ChangeEventArgs e)
+    {
+        try
+        {
+            vMsg = "";
+            MasterLc_No = e.Value.ToString();
+            DataTable dt = new DataTable();
+            if (!string.IsNullOrEmpty(MasterLc_No))
+            {
+                sql = $@"SELECT advice_no from fe_lc_advise where dbo.ALLTRIM(master_lc_no)='{MasterLc_No}'";
+                dt = getDataTable(sql);
+                if (dt.hasRow())
+                {
+                    AdviceList = dt.ToConvetList<Advice>();
+                    AdviceSlNoShowYN = true;
+                }
+                else
+                {
+                    IsVisable = false;
+                    vCode = "0";
+                    vMsg = "Data Not Found";
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            IsVisable = false;
+            vCode = "0";
+            vMsg = ex.Message;
+        }
+        StateHasChanged();
+    }
+
+    protected void DDLAdviceChange(ChangeEventArgs e)
+    {
+        try
+        {
+            SerialNo = e.Value.toString();
+            IsVisable = false;
+        }
+        catch (Exception ex)
+        {
+            IsVisable = false;
+            vCode = "0";
+            vMsg = ex.Message;
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task Print()
+    {
+        //await Js.InvokeVoidAsync("printDiv");
+        await Js.InvokeVoidAsync("printVoucherDiv", divContents);
+    }
+
+    protected DataTable getDataTable(string sql)
+    {
+        DataTable dt = new DataTable();
+
+        try
+        {
+            dt = dmcData.getDataTable_Ext(sql);
+        }
+        catch (Exception ex)
+        {
+            dt = new DataTable();
+            vCode = "-1";
+            vMsg = ex.Message;
+        }
+        return dt;
+    }
+
+    protected class Advice
+    {
+        public string advice_no { get; set; }
+    }
+
+    protected void GetCustomer(string benificiary_type, string benificiary_code,string applicant_bank)
+    {
+        DataTable dt = new DataTable();
+
+        if (benificiary_type == "CUSTOMER")
+        {
+            sql = $@"select sub_head_name acname,sub_head_addr pre_add from gl_sub_head_mstr where customer='{benificiary_code}'";
+        }
+        else
+        {
+            sql = $@"select Non_Cus_Name acname,Address pre_add from fe_Non_Customer_Info where Non_Cus_ID= '{applicant_bank}'";
+        }
+
+        dt = getDataTable(sql);
+        if (dt.hasRow())
+        {
+            AccountName = dt.Rows[0]["acname"].toString().Trim();
+            AccountAddr = dt.Rows[0]["pre_add"].toString().Trim();
+        }
+    }
+
+    public string AdviceType(string AdviceType)
+    {
+        string res = "";
+
+        if (advice_to == "O")
+        {
+            res = "Opening";
+        }
+        else if (advice_to == "A")
+        {
+            res = "Amendment";
+        }
+        else if (advice_to == "I")
+        {
+            res = "Increase";
+        }
+        else if (advice_to == "D")
+        {
+            res = "Decrease";
+        }
+
+        return res;
+    }
+}

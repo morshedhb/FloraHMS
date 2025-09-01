@@ -1,0 +1,888 @@
+﻿@*@page "/LC_Voucher_Information"*@
+@using FBUtility
+@*@using DMC.Data*@
+@using System.Data
+@using TFEntity
+@using Login_App.Data
+@using TFEntity.ReportEntity
+@using TF_Common_Logics
+
+@*@inject DMC_DataService dmcData*@
+@inject DMC_Service dmcData
+@inject NavigationManager NavManager
+@inject fxSessionService SessionService
+@inject IJSRuntime Js
+
+@if (vCode == "0")
+{
+    <span style="@(vCode == "1" ? "color:green;" : "color:red;")">@vMsg</span>
+}
+
+<div class="col-md-12 card text-center" style="margin: 1%;">
+    <div class="card-header p-1">
+        Voucher Information
+    </div>
+    <div class="card-body p-1">
+        <div class="row">
+            <div class="col-md-4">
+                <table class="table table-sm">
+                 
+                   @* <tr>
+                        <td><label for="reportType">Select Report</label></td>
+                        <td>
+                            <select class="form-control form-control-sm" id="reportType" name="@reportType" @onchange="DDLreportTypeChange">
+                                <option value="lcNum" selected>L/C No</option>
+                                <option value="mLcNum">Master L/C No</option>
+                            </select>
+                        </td>
+                    </tr>*@
+                 
+                    <tr>
+                        <td><label for="reportType">Operation Y/N</label></td>
+                        <td>
+                            <select class="form-control form-control-sm" id="operationType" name="@operationType" @onchange="DDLoperationTypeChange">
+                                <option value="Y" selected> Yes </option>
+                                <option value="N"> No </option>
+                            </select>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><label for="reportType">@refLcNumText</label></td>
+                        <td>
+                            <input type="text" class="form-control form-control-sm" id="refLcNum" @bind=refLcNum >
+                        </td>
+                    </tr>
+                </table>
+            </div>
+            <div class="col-md-6" style="margin-bottom: -2%;">
+                <table class="table table-sm">
+                    <tr>
+                        <td style="min-width: 25%;"><label for="reportType">LC Type</label></td>
+                        <td>
+                            <select class="form-control form-control-sm" id="operationType" @bind="@lcTypeCode">
+                                <option value="0" selected> Please Select </option>
+                                @foreach (var item in lCTypeCodes)
+                                {
+                                    <option value="@item.lc_type_code">@item.lc_type</option>
+                                }
+
+                            </select>
+                        </td>
+                    </tr>
+                    @if (operationTypeShowYN)
+                    {
+                        <tr>
+                            <td style="min-width: 25%;"><label for="reportType">Operation Type</label></td>
+                            <td>
+                                <select class="form-control form-control-sm" id="operationType" @bind="operationType">
+                                    <option value="0" selected> Please Select </option>
+                                    @foreach (var item in operations)
+                                    {
+                                        <option value="@item.Operation_type">@item.Operation_name</option>
+                                    }
+                                </select>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><label for="reportType">From</label></td>
+                            <td><input type="date" @bind="sdate" class="form-control form-control-sm" id="sdate"></td>
+                        </tr>
+                        <tr>
+                            <td><label for="reportType">To</label></td>
+                            <td>
+                                <input type="date" @bind="edate" class="form-control form-control-sm" id="edate"></td>
+                        </tr>
+                    }
+                    else
+                    {
+                        <tr>
+                            <td style="min-width: 25%;"><label for="voucherDate">Voucher Date</label></td>
+                            <td>
+                                <select class="form-control form-control-sm" id="voucherDate" @bind="voucherDate">
+                                    <option value="0" selected> Please Select </option>
+                                    @foreach (var item in voucherDates)
+                                    {
+                                        <option value="@item.tdate">@item.tdate</option>
+                                    }
+                                </select>
+                            </td>
+                        </tr>
+                    }
+                </table>
+            </div>
+
+        </div>
+    </div>
+    <div class="card-footer p-0">
+        <button @onclick="GetReport" class="btn btn-success btn-sm" style="margin-left:-50%;">Get Voucher </button>
+    </div>
+</div>
+
+@if (IsReportvisible)
+{
+    <div class="row ml-2">
+        <div class="col-md-3">
+            <label>Report Type: </label>
+            <select @bind="reportCopy">
+                <option value="Customer Copy">Customer Copy</option>
+                <option value="Office Copy">Office Copy</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <button class="btn btn-primary m-1" @onclick="Print" id="btnprint">Print</button>
+        </div>
+    </div>
+    <div id="PrintDiv" style="margin: 2%; width: 80%;" @ref="divContents" class="divContents">
+        <table cellpadding="0" cellspacing="0" width="100%" border="0">
+            <tr>
+                <td width="33%">
+                    <img src="@logoPath" alt="Logo" height="75" width="150" />
+                </td>
+                <td width="33%" style="text-align: center;">
+                    Voucher Information <br />
+                    @opeName
+                </td>
+                <td width="33%" style="text-align: center;">
+                    <label>@reportCopy</label>
+                </td>
+            </tr>
+        </table>
+        Customer Name: @Account_Name
+        <table cellpadding="0" cellspacing="0" width="100%" border="1">
+            <thead style="text-align: center;">
+                <tr>
+                    <th>Particulers</th>
+                    <th>Charge Name</th>
+                    <th>Amount in LCY(Local Currency)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td colspan="2" style="padding-left: 1%;">
+                        @BreakDownRemarks
+                        <br />
+                        <br />
+                    </td>
+                    <td> </td>
+                </tr>
+
+                @foreach (var i in distinctValues)
+                {
+                    totalCredit = 0;
+                    <tr>
+                        <td colspan="2">
+                            <span style="margin-left: 2%;">Transaction Date: @i.tdate.ToString("dd-MMM-yyyy")</span>
+                            <span>( @i.Operation_name )</span>
+                        </td>
+                    </tr>
+                    @foreach (var item in list.Where(x => x.tdate == i.tdate && x.Operation_name == i.Operation_name))
+                    {
+                        //@item.Operation_name
+                        <tr>
+                            <td colspan="2">
+                                <span style="margin-left:10%;">@item.accountno (@item.dr_cr) </span> <span style="float: right; padding-right: 1%;"> @item.charge_Name</span>
+                            </td>
+                            <td style="text-align:right; padding-right:1%;">@item.amount_tk.ToString("#,##0.00")</td>
+                        </tr>
+                        @if (item.dr_cr == "DR")
+                        {
+                            totalCredit = totalCredit + item.amount_tk;
+                        }
+                    }
+
+                    <tr>
+                        <td colspan="2">
+                            <span style="float: right; padding-right: 1%; font-weight: bold; font-style: italic;">
+                                Total Credit  Amount :
+                            </span>
+                        </td>
+                        <td style="text-align:right; padding-right:1%; font-weight:bold; ">@totalCredit.ToString("#,##0.00")</td>
+                    </tr>
+                }
+
+
+
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="2"><span style="float: right; padding-right: 1%; font-weight: bold;">Total Realised Amoun:</span></td>
+                    <td style="text-align: right; padding-right: 1%; font-weight: bold;"> @list.Where(x => x.dr_cr == "DR").Sum(x => x.amount_tk).ToString("#,##0.00")</td>
+                </tr>
+            </tfoot>
+        </table>
+        <br />
+        In Word: @amntWord
+    </div>
+
+}
+
+
+@code {
+
+
+    #region initialize
+
+    List<LCTypeCode> lCTypeCodes = new List<LCTypeCode>();
+    List<Operation> operations = new List<Operation>();
+    List<Voucher_Info_Entity> list = new List<Voucher_Info_Entity>();
+    List<SelectDistinctValue> distinctValues = new List<SelectDistinctValue>();
+    List<VoucherDate> voucherDates = new List<VoucherDate>();
+
+    decimal totalCredit = 0;
+
+    string vCode = "";
+    string vMsg = "";
+    string reportType = "";
+    string operationYN = "";
+    string refLcNum = "";
+   // string refLcNumText = "L/C No";
+    string refLcNumText = "Reference No";
+    string lcTypeCode = "";
+    string operationType = "";
+    string sql = "";
+    string BranchCode = "";
+    bool operationTypeShowYN = true;
+    bool IsReportvisible = false;
+    string Account_Name = "";
+    string Address = "";
+    string BreakDownRemarks = "";
+    string logoPath = "";
+    string opeName = "";
+    string reportCopy = "";
+    string voucherDate = "";
+
+    public DateTime sdate { get; set; } = new DateTime();
+    public DateTime edate { get; set; } = new DateTime();
+    MySession mSession = new MySession();
+    private ElementReference divContents;
+
+    #endregion
+
+    #region Transection
+    string Account_no = "";
+    string curr_code = "";
+    string amntWord = "";
+    decimal marginPer = 0;
+    decimal amountFC = 0;
+    decimal amountTK = 0;
+    decimal rate = 0;
+    DateTime opendt;
+
+    #endregion
+
+    protected override async void OnInitialized()
+    {
+        try
+        {
+            mSession = await SessionService.GetSessionValueAsync();
+            if (mSession.CurrentUser.user_code > 0)
+            {
+                BranchCode = mSession.generalInfo.branch_code;
+                reportType = "lcNum";
+                operationYN = "Y";
+                reportCopy = "Customer Copy";
+                sdate = mSession.ServerDate.AddDays(-25);
+                edate = mSession.ServerDate;
+                LoadLcType();
+                LoadOperationType();
+
+                StateHasChanged();
+            }
+        }
+        catch (Exception ex)
+        {
+            vCode = "-1";
+            vMsg = ex.Message;
+            NavManager.NavigateTo("/", true);
+        }
+    }
+
+    private async Task Print()
+    {
+        //await Js.InvokeVoidAsync("printDiv");
+        await Js.InvokeVoidAsync("printVoucherDiv", divContents);
+    }
+
+    #region Change Event
+
+    private async Task DDLreportTypeChange(ChangeEventArgs e)
+    {
+        /*Commented by hira date:05-jun-2023*/
+        //reportType = e.Value.ToString();
+        //if (reportType == "lcNum")
+        //{
+        //    refLcNumText = "L/C No";
+        //}
+        //else
+        //{
+        //    refLcNumText = "Master L/C No";
+        //}
+    }
+    private async Task DDLoperationTypeChange(ChangeEventArgs e)
+    {
+        operationYN = e.Value.ToString();
+        if (operationYN == "N")
+        {
+            operationTypeShowYN = false;
+        }
+        else
+        {
+            operationTypeShowYN = true;
+            operationType = "0";
+        }
+        StateHasChanged();
+    }
+    //private async Task refLcNumChanged(ChangeEventArgs e)
+    //{
+    //    refLcNum = e.Value.ToString();
+    //    /*Commented by hira date:05-jun-2023*/
+    //    //refLcNum = e.Value.ToString();
+    //    //if (!string.IsNullOrEmpty(refLcNum))
+    //    //{
+    //    //    if (reportType == "lcNum")
+    //    //    {
+    //    //        lcTypeCode = refLcNum.Substring(6, 2);
+    //    //    }
+    //    //    else
+    //    //    {
+    //    //        lcTypeCode = "";
+    //    //    }
+
+
+
+
+    //    //}
+
+    //    GetVoucherDate();
+    //}
+
+    #endregion
+
+    #region Load Methods
+
+    protected void LoadLcType()
+    {
+        sql = $@"select ( dbo.FBSTRCONCAT3(dbo.ALLTRIM(lc_type_code),' >> ',dbo.ALLTRIM(lc_type))) lc_type, dbo.ALLTRIM(lc_type_code) lc_type_code FROM lc_type_code";
+        DataTable dt = dmcData.getDataTable_Ext(sql);
+        lCTypeCodes = dt.ToConvetList<LCTypeCode>();
+    }
+
+    protected void LoadOperationType()
+    {
+        sql = $@"SELECT dbo.ALLTRIM(Operation_type)Operation_type,( dbo.FBSTRCONCAT3(dbo.ALLTRIM(Operation_name),'>>',dbo.ALLTRIM(Operation_type)))Operation_name FROM operation";
+        DataTable dt = dmcData.getDataTable_Ext(sql);
+        operations = dt.ToConvetList<Operation>();
+    }
+
+    protected void GetVoucherDate()
+    {
+        string sql = $@"select distinct tdate from Fe_lc_batchno_tracking where TmpAppYN ='Y' and Lc_No='{refLcNum}'";
+        DataTable dt = dmcData.getDataTable_Ext(sql);
+        voucherDates = dt.ToConvetList<VoucherDate>();
+    }
+
+    #endregion
+
+    #region Report Query Part
+
+    protected void GetReport()
+    {
+        DataTable dt = new DataTable();
+        list = new List<Voucher_Info_Entity>();
+        distinctValues = new List<SelectDistinctValue>();
+        
+        if (string.IsNullOrEmpty(refLcNumText))
+        {
+               vCode = "0";
+               vMsg = "Please Input LC Number.";
+               IsReportvisible = false;
+               return;
+
+            //if (string.IsNullOrEmpty(refLcNum))
+            //{
+            //if (reportType == "lcNum")
+            //{
+            //    vCode = "0";
+            //    vMsg = "Please Input LC Number.";
+            //    IsReportvisible = false;
+            //    return;
+            //}
+            //else
+            //{
+            //    vCode = "0";
+            //    vMsg = "Please Input Master LC Number.";
+            //    IsReportvisible = false;
+            //    return;
+            //}
+        }
+
+        if (string.IsNullOrEmpty(lcTypeCode) || lcTypeCode == "0")
+        {
+
+                vCode = "0";
+                vMsg = "Please Input LC Type.";
+                IsReportvisible = false;
+                return;
+             /*
+            if (reportType == "lcNum")
+            {
+                vCode = "0";
+                vMsg = "Please Input LC Type.";
+                IsReportvisible = false;
+                return;
+            }
+            else
+            {
+                vCode = "0";
+                vMsg = "Please Input LC Type.";
+                IsReportvisible = false;
+                return;
+            }*/
+        }
+
+        if (operationYN == "Y")
+        {
+            if (string.IsNullOrEmpty(operationType) || operationType == "0")
+            {
+                vCode = "0";
+                vMsg = "Please Select Operation Type";
+                IsReportvisible = false;
+                return;
+            }
+        }
+
+        GetVoucherDate();
+
+        dt = getReportSource();
+        if (dt.hasRow())
+        {
+            string customer = dt.Rows[0]["customer"].toString();
+            DataTable dtCust = GetCustmerNameAddress(customer);
+            if (dtCust.hasRow())
+            {
+                Account_Name = dtCust.Rows[0]["sub_head_name"].toString().Trim();
+                Address = dtCust.Rows[0]["sub_head_addr"].toString().Trim();
+            }
+
+            DataTable dttrn = GetTransection();
+            if (dttrn.hasRow())
+            {
+                Account_no = dttrn.Rows[0]["deposit_accountno"].toString().Trim();
+                marginPer = dttrn.Rows[0]["margin"].toString().Trim().toDecimal(2);
+                curr_code = dttrn.Rows[0]["curr_code"].toString().Trim();
+                amountFC = dttrn.Rows[0]["amount_fc"].toString().Trim().toDecimal(4);
+                amountTK = dttrn.Rows[0]["amount_tk"].toString().Trim().toDecimal(2);
+                rate = dttrn.Rows[0]["rate"].toString().Trim().toDecimal(4);
+                opendt = dttrn.Rows[0]["tdate"].toString().Trim().toDateTime();
+            }
+
+
+            BreakDownRemarks = $@"We have debited your Account as under: Being the A/O, Margin({marginPer.ToString("#,##0.00")}%) Commission and Other charges realised against L/C: {refLcNum} for {curr_code} {amountFC.ToString("#,##0.0000")} L/C Opening @ {rate.ToString("#,##0.0000")}";
+
+            list = dt.ToConvetList<Voucher_Info_Entity>();
+
+            amntWord = GetInword(list.Where(x => x.dr_cr == "DR").Sum(x => x.amount_tk).ToString());
+
+            //distinctDate = list.Select(x => new { x.tdate,x.Operation_name }).Distinct().ToList();
+
+            // var res = new List<SelectDate>();
+            foreach (var item in list.Select(x => new { x.tdate, x.Operation_name }).Distinct())
+            {
+                SelectDistinctValue distinctValue = new SelectDistinctValue();
+                distinctValue.tdate = item.tdate;
+                distinctValue.Operation_name = item.Operation_name;
+                distinctValues.Add(distinctValue);
+            }
+
+            if (!string.IsNullOrEmpty(operationType))
+            {
+                opeName = GetOperationName(operationType);
+            }
+
+
+            vMsg = "";
+            IsReportvisible = true;
+        }
+        else
+        {
+            vCode = "0";
+            vMsg = "No Data found";
+            IsReportvisible = false;
+            return;
+        }
+        logoPath = "ReportLogoPath".getSettingsValue();
+        StateHasChanged();
+    }
+
+    protected DataTable getReportSource()
+    {
+        DataTable dt = new DataTable();
+        string mlcno = "";
+        string sql = "";
+        /*
+        if (reportType == "lcNum")
+        {
+            mlcno = refLcNum;
+        }
+        else
+        {
+            // sql = $@"SELECT control_no FROM Fe_LC_Open_master WHERE Master_lc_no = '{refLcNum}'";
+            sql = $@"SELECT Master_lc_no FROM Fe_LC_Open_master WHERE Master_lc_no = '{refLcNum}'";
+            DataTable dt_control_no = dmcData.getDataTable_Ext(sql);
+            if (dt_control_no.hasRow())
+            {
+                mlcno = dt_control_no.Rows[0]["Master_lc_no"].toString().Trim();
+            }
+            else
+            {
+                mlcno = refLcNum;
+            }
+        }
+    */
+        mlcno = refLcNum;
+
+
+        if (operationYN == "Y")
+        {
+            sql = $@"EXEC wsp_fe_trn_vou_break_down_all '{BranchCode}','{sdate.ToString("dd-MMM-yyyy")}','{edate.ToString("dd-MMM-yyyy")}','{mlcno}','{lcTypeCode}','{operationType}'";
+        }
+        else
+        {
+           // sql = $@"EXEC sp_fe_trn_vou_break_down_all '{BranchCode}','{sdate.ToString("dd-MMM-yyyy")}','{edate.ToString("dd-MMM-yyyy")}','{mlcno}','{lcTypeCode}'";
+
+            sql = $@"EXEC sp_fe_trn_vou_break_down_all '{BranchCode}','{voucherDate}','{edate.ToString("dd-MMM-yyyy")}','{mlcno}','{lcTypeCode}'";
+        }
+        dt = dmcData.getDataTable_Ext(sql);
+        return dt;
+    }
+
+    protected DataTable GetCustmerNameAddress(string customer)
+    {
+        DataTable dt = new DataTable();
+        try
+        {
+            string sql = "";
+            sql = $@"select sub_head_name,sub_head_addr from gl_sub_head_mstr where sub_head_code='{customer}'";
+            dt = dmcData.getDataTable_Ext(sql);
+
+        }
+        catch (Exception)
+        {
+            dt = new DataTable();
+        }
+        return dt;
+
+    }
+
+    public string GetAppSetttingsValueByKey(string KeyName)
+    {
+
+        return FLUtil.getSettingsValue(KeyName);
+    }
+
+    protected DataTable GetTransection()
+    {
+        string DatabaseType = GetAppSetttingsValueByKey("DatabaseType");
+        DataTable dt = new DataTable();
+
+        if (DatabaseType == "ORACLE")
+        {
+            if (reportType == "lcNum")
+            {
+                sql = $@"select deposit_accountno,a.tdate,margin,curr_code,rate, fn_Total_LC_OpenValue(a.lc_no,a.branch_code,'FC') amount_fc,  fn_Total_LC_OpenValue(a.lc_no,a.branch_code,'TK') amount_tk from  fe_lc_open_cash a, fe_lc_open_cash_detail b where a.lc_no=b.lc_no and a.lc_no='{refLcNum}' and a.branch_code='{BranchCode}'";
+            }
+            else
+            {
+                sql = $@"select deposit_accountno,tdate,0 margin,curr_code,fc_rate rate, fn_mlc_total_value(a.master_lc_no,a.branch_code,'FC') amount_fc, fn_mlc_total_value(a.master_lc_no,a.branch_code,'TK') amount_tk from fe_lc_open_master a,fe_lc_open_master_detail b where a.master_lc_no=b.master_lc_no and a.master_lc_no='{refLcNum}' and a.branch_code='{BranchCode}'";
+            }
+        }
+        else
+        {
+            if (reportType == "lcNum")
+            {
+                sql = $@"select deposit_accountno,a.tdate,margin,curr_code,rate, dbo.fn_Total_LC_OpenValue(a.lc_no,a.branch_code,'FC') amount_fc,  dbo.fn_Total_LC_OpenValue(a.lc_no,a.branch_code,'TK') amount_tk from  fe_lc_open_cash a, fe_lc_open_cash_detail b where a.lc_no=b.lc_no and a.lc_no='{refLcNum}' and a.branch_code='{BranchCode}'";
+            }
+            else
+            {
+                sql = $@"select deposit_accountno,tdate,0 margin,curr_code,fc_rate rate, dbo.fn_mlc_total_value(a.master_lc_no,a.branch_code,'FC') amount_fc, dbo.fn_mlc_total_value(a.master_lc_no,a.branch_code,'TK') amount_tk from fe_lc_open_master a,fe_lc_open_master_detail b where a.master_lc_no=b.master_lc_no and a.master_lc_no='{refLcNum}' and a.branch_code='{BranchCode}'";
+            }
+        }
+
+
+
+
+
+        //if (reportType == "lcNum")
+        //{
+        //    sql = $@"select deposit_accountno,a.tdate,margin,curr_code,rate, dbo.fn_Total_LC_OpenValue(a.lc_no,a.branch_code,'FC') amount_fc,  dbo.fn_Total_LC_OpenValue(a.lc_no,a.branch_code,'TK') amount_tk from  fe_lc_open_cash a, fe_lc_open_cash_detail b where a.lc_no=b.lc_no and a.lc_no='{refLcNum}' and a.branch_code='{BranchCode}'";
+        //}
+        //else
+        //{
+        //    sql = $@"select deposit_accountno,tdate,0 margin,curr_code,fc_rate rate, dbo.fn_mlc_total_value(a.master_lc_no,a.branch_code,'FC') amount_fc, dbo.fn_mlc_total_value(a.master_lc_no,a.branch_code,'TK') amount_tk from fe_lc_open_master a,fe_lc_open_master_detail b where a.master_lc_no=b.master_lc_no and a.master_lc_no='{refLcNum}' and a.branch_code='{BranchCode}'";
+        //}
+
+        dt = dmcData.getDataTable_Ext(sql);
+        return dt;
+    }
+
+    protected string GetInword(string amount)
+    {
+        string res = "";
+        string sql = "";
+
+        sql = $@"EXEC wsp_in_word_new '{amount}',''";
+        DataTable dt = dmcData.getDataTable_Ext(sql);
+        if (dt != null && dt.Rows.Count > 0)
+        {
+            res = dt.Rows[0]["word"].toString();
+        }
+
+        return res;
+    }
+
+    protected string GetOperationName(string OperationType)
+    {
+        string res = "";
+        if (OperationType == "A")
+        {
+            res = "Amendment Voucher";
+        }
+        else if (OperationType == "ACH")
+        {
+            res = "LC Advise Charge Voucher";
+        }
+        else if (OperationType == "AOBCRa")
+        {
+            res = "Other Branch Comm. Return Voucher";
+        }
+        else if (OperationType == "AOBR")
+        {
+            res = "Amendment(Other Branch) Voucher";
+        }
+        else if (OperationType == "CCH")
+        {
+            res = "Cancelation Charge Voucher";
+        }
+        else if (OperationType == "CH")
+        {
+            res = "Charge Voucher";
+        }
+        else if (OperationType == "CHOBR")
+        {
+            res = "Charge(Other Branch) Voucher";
+        }
+        else if (OperationType == "CLS")
+        {
+            res = "Closing Charge Voucher";
+        }
+
+        else if (OperationType == "CMR")
+        {
+            res = "Cancel Voucher";
+        }
+
+        else if (OperationType == "D")
+        {
+            res = "Decrease";
+        }
+
+        else if (OperationType == "DA")
+        {
+            res = "Decrease Amendment Voucher";
+        }
+
+        else if (OperationType == "DM")
+        {
+            res = "Decrease Margin Voucher";
+        }
+
+        else if (OperationType == "DOBCR")
+        {
+            res = "Other Branch Comm. Return Vouocher";
+        }
+
+        else if (OperationType == "DOBR")
+        {
+            res = "Decrease(Other Branch= Voucher";
+        }
+
+        else if (OperationType == "EX")
+        {
+            res = "Exchange Voucher";
+        }
+
+        else if (OperationType == "FCH")
+        {
+            res = "Foreign Charge Voucher";
+        }
+
+        else if (OperationType == "I")
+        {
+            res = "Increase Voucher";
+        }
+
+        else if (OperationType == "IA")
+        {
+            res = "Increase Amendment Voucher";
+        }
+
+        else if (OperationType == "IM")
+        {
+            res = "Increase Margin Voucher";
+        }
+
+        else if (OperationType == "INFTT")
+        {
+            res = "Inward Foreign TT Voucher";
+        }
+
+        else if (OperationType == "INT")
+        {
+            res = "Interes =t Voucher";
+        }
+
+        else if (OperationType == "IOBCR")
+        {
+            res = "Other Branch Comm. Return Voucher";
+        }
+
+        else if (OperationType == "IOBR")
+        {
+            res = "Increase(Other Branch= Voucher";
+        }
+
+        else if (OperationType == "L")
+        {
+            res = "Liability Voucher";
+        }
+
+        else if (OperationType == "M")
+        {
+            res = "Margin Voucher";
+        }
+
+        else if (OperationType == "O")
+        {
+            res = "Opening Voucher";
+        }
+
+        else if (OperationType == "OABP")
+        {
+            res = "LN Open Against ABP Voucher";
+        }
+
+        else if (OperationType == "OBCR")
+        {
+            res = "Other Branch Comm. Return Voucher";
+        }
+
+        else if (OperationType == "OICH")
+        {
+            res = "Other Income Charge Voucher";
+        }
+
+        else if (OperationType == "OOBR")
+        {
+            res = "Opening(Other Branch= Voucher";
+        }
+
+        else if (OperationType == "OPAD")
+        {
+            res = "LN Open Against PAD Voucher";
+        }
+
+        else if (OperationType == "OUTFT")
+        {
+            res = "Outward Foreign TT Voucher";
+        }
+
+        else if (OperationType == "PMF")
+        {
+            res = "Payment (Foreign= Voucher";
+        }
+
+        else if (OperationType == "PML")
+        {
+            res = "Payment (Local= Vocuher";
+        }
+
+        else if (OperationType == "R")
+        {
+            res = "Reverse Voucher";
+        }
+
+        else if (OperationType == "REC")
+        {
+            res = "Receipt of EDF Fund from BB Voucher";
+        }
+
+        else if (OperationType == "REF")
+        {
+            res = "Refund of EDF Fund to BB Voucher";
+        }
+
+        else if (OperationType == "RL")
+        {
+            res = "Reverse Liability Voucher";
+        }
+
+        else if (OperationType == "ROICH")
+        {
+            res = "Reverse Other Income Charge Voucher";
+        }
+
+        else if (OperationType == "RT")
+        {
+            res = "Retirement Voucher";
+        }
+
+        else if (OperationType == "RTOBR")
+        {
+            res = "Retirement(Other Branch= Voucher";
+        }
+
+        else if (OperationType == "RTPB")
+        {
+            res = "Retirement of PAD(BTB= Voucher";
+        }
+
+        else if (OperationType == "RTPBOBR")
+        {
+            res = "Retirement of PAD(BTB=(Other Branch= Voucher";
+        }
+
+        else if (OperationType == "SD")
+        {
+            res = "Sundry Deposit Voucher";
+        }
+
+
+
+
+        return res;
+    }
+    #endregion
+
+    protected class LCTypeCode
+    {
+        public string lc_type { get; set; }
+        public string lc_type_code { get; set; }
+    }
+
+    protected class Operation
+    {
+        public string Operation_type { get; set; }
+        public string Operation_name { get; set; }
+    }
+
+    protected class SelectDistinctValue
+    {
+        public DateTime tdate { get; set; }
+        public string Operation_name { get; set; }
+    }
+
+    protected class VoucherDate
+    {
+        public DateTime tdate { get; set; }
+    }
+}

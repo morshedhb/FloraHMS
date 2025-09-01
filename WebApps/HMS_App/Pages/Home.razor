@@ -1,0 +1,174 @@
+﻿@page "/Home"
+
+@using Login_App.Data
+@using TFEntity
+@using Blazored.SessionStorage
+@using FBUtility;
+@using FB_DB_Query;
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Http
+@using Microsoft.AspNetCore.WebUtilities
+@using Microsoft.JSInterop
+@using System
+@using System.Linq
+@using System.Threading.Tasks
+@using Microsoft.Extensions.Caching.Distributed
+@using System.Data;
+@using TFEntity.AppSettings;
+@using TFEntity.DMC
+@using TFEntity.DMC.Hub
+
+@inject fxSessionService sessionService
+@inject IJSRuntime jsRuntime
+@inject NavigationManager navigationManager
+@inject ISessionStorageService sessionStorage
+@inject FormSettings fSettings
+@inject ConnectedUser _ConnectedUser
+@inject ConnectedUserList _ConnectedUserList
+
+
+<style>
+	.content.contentExtra, .tabDiv {
+		background: linear-gradient(135deg, #FFFFFF, #E3F2FD);
+	}
+
+	.text-#0d99bb {
+		color: #0d99bb;
+	}
+
+	.welcome-container {
+		max-width: 800px;
+		margin: 50px auto;
+		padding: 30px;
+		background-color: #f8f9fa;
+		border-radius: 12px;
+		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+		font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+		color: #001f4d;
+	}
+
+		.welcome-container h1 {
+			color: #0d99bb;
+			margin-bottom: 20px;
+			text-align: center;
+		}
+
+		.welcome-container p {
+			font-size: 0.9rem;
+			line-height: 1.6;
+			text-align: justify;
+		}
+
+	.logo-container img {
+		max-width: 150px;
+		margin-bottom: 20px;
+		display: inline-block;
+		background-color: linear-gradient(135deg, #FFFFFF, #E3F2FD);
+	}
+
+	.text-start {
+        text-align: start;
+    }
+</style>
+
+<div class="tabDiv"></div>
+
+<div class="homeDashBoard_MainDiv">
+
+@* 	<h4 class="text-#0d99bb">Welcome @mSession.CurrentUser.username</h4>
+	<span @onclick="@(()=>gotoAdminConsole())">Concurrent User : @_ConnectedUserList.count()</span> *@
+
+	<div class="welcome-container">
+
+		<h2>Flora Hospital Management Solution (HMS)</h2>
+		<br />
+
+		<h5 class="text-start">Welcome @mSession.CurrentUser.username, </h5>
+		
+		<p>
+			Our HMS is an integrated digital platform designed to streamline hospital operations and enhance patient care. It efficiently manages patient records, appointments, billing, pharmacy, laboratory, inventory, and more—ensuring smooth coordination across all departments. With real-time access to information, automated workflows, and secure data handling, it reduces errors, saves time, and improves decision-making. Whether you're a doctor, nurse, admin, or patient, our solution empowers you with the tools you need for a modern, organized, and patient-centered healthcare experience.
+		</p>
+	</div>
+
+</div>
+
+@code {
+	MySession mSession = new MySession();
+	[CascadingParameter] public HMS_App.Shared.MainLayout layout { get; set; }
+	public AppConfigInfo appConfig { get; set; } = new AppConfigInfo();
+
+	protected override async Task OnInitializedAsync()
+	{
+		try
+		{
+			string DMC_DB = "DMC_DB".getSettingsValue();
+			string APP_DB = "APP_DB".getSettingsValue();
+			string LOG_DB = "LOG_DB".getSettingsValue();
+			if (DMC_DB.isNullOrEmpty())
+			{
+				//DMC_DB = "SeegmaHMS";
+			}
+
+			mSession = await sessionService.GetSessionValueAsync();
+
+			string sql = "exec dwsp_get_App_Config_Info '',''";
+			DataTable dt = sql.getDataTable(APP_DB);
+			if (dt.hasRow())
+			{
+				appConfig.AppName_Login = dt.Rows[0]["AppName_Login"].toString();
+				appConfig.AppName = dt.Rows[0]["AppName"].toString();
+				appConfig.ModuleName = dt.Rows[0]["ModuleName"].toString();
+				appConfig.pVersion = dt.Rows[0]["pVersion"].toString();
+				appConfig.pVersion_date = dt.Rows[0]["pVersion_date"].toString();
+			}
+
+			fSettings.user_code = mSession.CurrentUser.user_code;
+
+			_ConnectedUser.user_name = mSession.CurrentUser.username;
+			_ConnectedUser.user_code = mSession.CurrentUser.user_code;
+			_ConnectedUser.currentScreen = "Home";
+			_ConnectedUser.addActivity($@"HomePage : {DateTime.Now}");
+
+			//_ConnectedUserList.add(_ConnectedUser);
+			string assignServer = _ConnectedUserList.getAvailableServer();
+			if (!assignServer.isNullOrEmpty())
+			{
+				_ConnectedUser.Assign_Server = assignServer;
+				_ConnectedUserList.ServerList.FirstOrDefault(r => r.server_name == assignServer).connection_count += 1;
+			}
+
+			if (_ConnectedUserList.Users.Any(r => r.user_code == mSession.CurrentUser.user_code))
+			{
+				//doNothing...
+			}
+			else
+			{
+				_ConnectedUserList.Users.Add(_ConnectedUser);
+			}
+
+		}
+		catch (Exception ex)
+		{
+			string log = $@"HMS_App.Pages.Home>OnInitializedAsync>{ex.Message}";
+			log.toWriteLog();
+
+			navigationManager.NavigateTo("/");
+		}
+
+		StateHasChanged();
+	}
+
+	async Task gotoAdminConsole()
+	{
+		try
+		{
+			navigationManager.NavigateTo("/AdminConsole");
+			//navigationManager.NavigateTo("/ActivityConsole");
+		}
+		catch (Exception ex)
+		{
+
+		}
+	}
+
+}

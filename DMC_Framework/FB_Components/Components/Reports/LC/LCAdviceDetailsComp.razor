@@ -1,0 +1,616 @@
+﻿@*@page "/LCAdviceDetails"*@
+@using Login_App.Data
+@using TFEntity
+@using System.Data
+@using FBUtility
+@using TFEntity.ReportEntity
+@using TF_Common_Logics
+
+
+@inject DMC_Service dmcData
+@inject NavigationManager NavManager
+@inject fxSessionService SessionService
+@inject IJSRuntime Js
+
+@*<div style="padding-top: 10px; padding-left: 10px; background-color: #f7f7f7; text-align: center; height:50px;">
+    <h3> LC Advice Details</h3>
+</div>*@
+
+
+
+<div class="col" style="margin: 1%; max-width: 28%;">
+    <table class="table table-sm border">
+        <tr>
+            <td style="min-width: 34%;">Report Type:</td>
+            <td>
+                <select @bind="reportType" class="form-control">
+                    <option value="ISSUE">LC Issuance</option>
+                    <option value="AMEND">LC Amendment</option>
+                    @*<option value="MARGIN">LC Margin Return</option>*@
+                    <option value="CANCEL">LC Cancellation</option>
+                    <option value="CLOSE">LC Closure</option>
+                </select>
+            </td>
+        </tr>
+        <tr>
+            <td>LC No:</td>
+            <td><input type="text" @bind="LC_No" class="form-control form-control-sm" /></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td><button @onclick="GetReport" class="btn btn-primary">Get Report</button></td>
+        </tr>
+    </table>
+</div>
+
+@if (!string.IsNullOrEmpty(vMsg))
+{
+    <span style="@(vCode == "1" ? "color:green;" : "color:red;"); margin-left: 28px;">@vMsg</span>
+}
+else
+{
+    if (IsVisable)
+    {
+        <button class="btn btn-primary m-1" @onclick="Print" id="btnprint">Print</button>
+
+        <div id="PrintDiv" style="margin: 2%; width: 80%;" @ref="divContents" class="divContents">
+
+            <div style="min-height:820px;">
+
+                <div style="float: right;">
+                    <img src="@logoPath" alt="Logo" height="75" width="150" />
+                </div>
+                <br />
+                <div style="text-align: center;">
+                    <span>@BankName</span><br />
+                    <span>@BranchName</span>
+                </div>
+                <br />
+                <div style="margin-top: 7%;">
+                    <span> Date: @tDate </span><br />
+                    <span>@list.Select(x => x.sub_head_name).FirstOrDefault()</span><br />
+                    <span>@list.Select(x => x.sub_head_addr).FirstOrDefault()</span>
+                </div>
+
+                <div style="margin-top: 2%;">
+                    <span> Subject: @subjectText</span>
+                </div>
+
+                <div style="margin-top: 2%;">
+                    <span>Dear Sir,</span> <br />
+                    <span>@bodyText</span>
+                </div>
+
+                @if (reportType == "ISSUE")
+                {
+                    <div style="margin-top: 4%;">
+                        <table cellpadding="0" cellspacing="0" width="100%" border="1">
+                            <thead style="text-align:center;">
+                                <tr>
+                                    <th>LC No.</th>
+                                    <th>Amount</th>
+                                    <th>Issue Date</th>
+                                    <th>Expiry date</th>
+                                    <th>Beneficiary Name</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in list)
+                                {
+                                    <tr>
+                                        <td style="padding-left:1%;"> @item.LC_No</td>
+                                        <td><span style="float:right; margin-right:5%;"> @item.Amount.ToString("#,##0.00")</span></td>
+                                        <td style="padding-left:1%;">
+                                            @(item.Issue_date == DateTime.MinValue ? "" : item.Issue_date.ToString("dd-MMM-yyyy"))
+                                        </td>
+                                        <td style="padding-left:1%;">
+                                            @(item.expiry_date == DateTime.MinValue ? "" : item.expiry_date.ToString("dd-MMM-yyyy"))
+                                        </td>
+                                        <td style="padding-left:1%;">@item.sub_head_name</td>
+                                    </tr>
+                                }
+
+                            </tbody>
+                        </table>
+                        <br />
+                        <span>We have debited A/C No. @list.Select(x => x.accountno).FirstOrDefault() maintained with us for the following commission and charges :</span>
+                    </div>
+                    <div style="margin-top: 4%;">
+                        <table>
+
+                            <tr>
+                                <td style="text-align: right;padding-right: 2%;">Commission :</td>
+                                <td>@Commission</td>
+                            </tr>
+                            <tr>
+                                <td style="text-align: right;padding-right: 2%;">Stamp Charges :</td>
+                                <td>@Stamp_Charges</td>
+                            </tr>
+                            <tr>
+                                <td style="text-align: right; padding-right: 2%; min-width: 50%;">VAT on commission :</td>
+                                <td>@VAT_Commission</td>
+                            </tr>
+                            <tr>
+                                <td style="text-align: right;padding-right: 2%;">Total :</td>
+                                <td> <span>BDT @Total.ToString("#,##0.0000") </span> <span> @amntWord</span></td>
+                            </tr>
+                        </table>
+                    </div>
+                }
+                else if (reportType == "MARGIN")
+                {
+                    <div style="margin-top: 4%;">
+                        <table cellpadding="0" cellspacing="0" width="100%" border="1">
+                            <thead style="text-align:center;">
+                                <tr>
+                                    <th>LC No.</th>
+                                    <th>Amount</th>
+                                    <th>Issue Date</th>
+                                    <th>Expiry date</th>
+                                    <th>Beneficiary Name</th>
+                                    <th style="min-width: 15%;">
+                                        Margin return amount (BDT)
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in list)
+                                {
+                                    <tr>
+                                        <td style="padding-left:1%;"> @item.LC_No</td>
+                                        <td><span style="float:right; margin-right:5%;"> @item.Amount.ToString("#,##0.00")</span></td>
+                                        <td style="padding-left:1%;">
+                                            @(item.Issue_date == DateTime.MinValue ? "" : item.Issue_date.ToString("dd-MMM-yyyy"))
+                                        </td>
+                                        <td style="padding-left:1%;">
+                                            @(item.expiry_date == DateTime.MinValue ? "" : item.expiry_date.ToString("dd-MMM-yyyy"))
+                                        </td>
+                                        <td style="padding-left:1%;">@item.sub_head_name</td>
+                                        <td><span style="float:right; margin-right:5%;"> @item.Margin_Amount.ToString("#,##0.00")</span></td>
+                                    </tr>
+                                }
+
+                            </tbody>
+                        </table>
+                        <br />
+                        <span>We have credited A/C No. @list.Select(x => x.accountno).FirstOrDefault() maintained with us</span>
+                    </div>
+                }
+                else if (reportType == "CLOSE")
+                {
+                    <div style="margin-top: 4%;">
+                        <table cellpadding="0" cellspacing="0" width="100%" border="1">
+                            <thead style="text-align:center;">
+                                <tr>
+                                    <th>LC No.</th>
+                                    <th>Amount</th>
+                                    <th>Issue Date</th>
+                                    <th>Expiry date</th>
+                                    <th>Beneficiary Name</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in list)
+                                {
+                                    <tr>
+                                        <td style="padding-left:1%;"> @item.LC_No</td>
+                                        <td><span style="float:right; margin-right:5%;"> @item.Amount.ToString("#,##0.00")</span></td>
+                                        <td style="padding-left:1%;">
+                                            @(item.Issue_date == DateTime.MinValue ? "" : item.Issue_date.ToString("dd-MMM-yyyy"))
+                                        </td>
+                                        <td style="padding-left:1%;">
+                                            @(item.expiry_date == DateTime.MinValue ? "" : item.expiry_date.ToString("dd-MMM-yyyy"))
+                                        </td>
+                                        <td style="padding-left:1%;">@item.sub_head_name</td>
+                                    </tr>
+                                }
+
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else if (reportType == "CANCEL")
+                {
+                    <div style="margin-top: 4%;">
+                        <table cellpadding="0" cellspacing="0" width="100%" border="1">
+                            <thead style="text-align:center;">
+                                <tr>
+                                    <th>LC No.</th>
+                                    <th>Amount</th>
+                                    <th>Issue Date</th>
+                                    <th>Expiry date</th>
+                                    <th>Beneficiary Name</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in list)
+                                {
+                                    <tr>
+                                        <td style="padding-left:1%;"> @item.LC_No</td>
+                                        <td><span style="float:right; margin-right:5%;"> @item.Amount.ToString("#,##0.00")</span></td>
+                                        <td style="padding-left:1%;">
+                                            @(item.Issue_date == DateTime.MinValue ? "" : item.Issue_date.ToString("dd-MMM-yyyy"))
+                                        </td>
+                                        <td style="padding-left:1%;">
+                                            @(item.expiry_date == DateTime.MinValue ? "" : item.expiry_date.ToString("dd-MMM-yyyy"))
+                                        </td>
+                                        <td style="padding-left:1%;">@item.sub_head_name</td>
+                                    </tr>
+                                }
+
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else if (reportType == "AMEND")
+                {
+                    <div style="margin-top: 4%;">
+                        <table cellpadding="0" cellspacing="0" width="100%" border="1">
+                            <thead style="text-align:center;">
+                                <tr>
+                                    <th>LC No.</th>
+                                    <th>Amount</th>
+                                    <th>Issue Date</th>
+                                    <th>Expiry date</th>
+                                    <th>Beneficiary Name</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in list)
+                                {
+                                    <tr>
+                                        <td style="padding-left:1%;"> @item.LC_No</td>
+                                        <td><span style="float:right; margin-right:5%;"> @item.Amount.ToString("#,##0.00")</span></td>
+                                        <td style="padding-left:1%;">
+                                            @(item.Issue_date == DateTime.MinValue ? "" : item.Issue_date.ToString("dd-MMM-yyyy"))
+                                        </td>
+                                        <td style="padding-left:1%;">
+                                            @(item.expiry_date == DateTime.MinValue ? "" : item.expiry_date.ToString("dd-MMM-yyyy"))
+                                        </td>
+                                        <td style="padding-left:1%;">@item.sub_head_name</td>
+                                    </tr>
+                                }
+
+                            </tbody>
+                        </table>
+                        <br />
+                        <span>We have debited A/C No. @list.Select(x => x.accountno).FirstOrDefault() maintained with us for the following commission and charges :</span>
+                    </div>
+                    <div style="margin-top: 4%;">
+                        <table>
+
+                            <tr>
+                                <td style="text-align: right; padding-right: 2%; min-width: 40%;">Amendment Commission :</td>
+                                <td>@Commission</td>
+                            </tr>
+                            <tr>
+                                <td style="text-align: right;padding-right: 2%;">Stamp Charges :</td>
+                                <td>@Stamp_Charges</td>
+                            </tr>
+                            <tr>
+                                <td style="text-align: right;padding-right: 2%;">VAT on commission :</td>
+                                <td>@VAT_Commission</td>
+                            </tr>
+                            <tr>
+                                <td style="text-align: right;padding-right: 2%;">Total :</td>
+                                <td> <span>BDT @Total.ToString("#,##0.0000") </span> <span> @amntWord</span></td>
+                            </tr>
+                        </table>
+                    </div>
+                }
+
+            </div>
+            <div>
+                <p style="text-align:center">This advice is computer generated and does not require any signature</p>
+                <hr style="border: 1px solid black;" />
+                <p style="text-align:center">
+                    Registered Office: @Pub_bank_addr <br />
+                    Tel: @Pub_Fbank_phone
+                </p>
+            </div>
+
+        </div>
+
+
+
+    }
+}
+
+
+@code {
+
+    #region Initelize
+
+    string LC_No = "";
+    string vCode = "";
+    string vMsg = "";
+    string BankName = "";
+    string BranchName = "";
+    string logoPath = "";
+    string reportType = "";
+    string tDate = "";
+    string subjectText = "";
+    string bodyText = "";
+    DateTime issue = new DateTime();
+    string accountNo = "";
+    string branchCode = "";
+    string Total_Amnt = "";
+    int userCode = 0;
+    string amntWord = "";
+    bool IsVisable = false;
+    DateTime expiryDate = DateTime.MinValue;
+    string Pub_bank_addr = "";
+    string Pub_Fbank_phone = "";
+
+    #region Parameter
+
+    string Commission = "";
+    string Stamp_Charges = "";
+    string VAT_Commission = "";
+    decimal Total = 0;
+    private ElementReference divContents;
+
+    #endregion
+
+    MySession mSession = new MySession();
+    List<LC_Advice_Details_Entity> list = new List<LC_Advice_Details_Entity>();
+    #endregion
+
+    protected override async void OnInitialized()
+    {
+        try
+        {
+            reportType = "ISSUE";
+            mSession = await SessionService.GetSessionValueAsync();
+            if (mSession.CurrentUser.user_code > 0)
+            {
+                BankName = mSession.generalInfo.Pub_bank_name;
+                BranchName = mSession.generalInfo.pub_bank_branch;
+                tDate = mSession.ServerDate.ToString("dd-MMM-yyyy");
+                branchCode = mSession.generalInfo.branch_code;
+                userCode = mSession.CurrentUser.user_code;
+                basicInfo();
+            }
+            logoPath = "ReportLogoPath".getSettingsValue();
+        }
+        catch (Exception ex)
+        {
+            vCode = "-1";
+            vMsg = ex.Message;
+            NavManager.NavigateTo("/", true);
+        }
+    }
+
+    #region Click Event
+
+    protected void GetReport()
+    {
+        if (string.IsNullOrWhiteSpace(LC_No))
+        {
+            vCode = "0";
+            vMsg = "Please Input LC No.";
+            return;
+        }
+
+        DataTable dt = new DataTable();
+        dt = getReportData();
+
+        if (dt.hasRow())
+        {
+            if (dt.Columns.Contains("VCODE") || dt.Columns.Contains("vCode"))
+            {
+                vCode = dt.Rows[0]["vCode"].toString();
+                vMsg = dt.Rows[0]["vMsg"].toString();
+                return;
+            }
+        }
+
+        if (reportType == "ISSUE")
+        {
+            if (dt.hasRow())
+            {
+                try
+                {
+                    Commission = dt.Rows[0]["Commission"].toString().Trim();
+                    Stamp_Charges = dt.Rows[0]["Stamp_Charges"].toString().Trim();
+                    VAT_Commission = dt.Rows[0]["VAT_Commission"].toString().Trim();
+                    Total_Amnt = dt.Rows[0]["Total_Amt"].toString().Trim();
+                    Total = Convert.ToDecimal(dt.Rows[0]["Total_Amt"]);
+                    issue = Convert.ToDateTime(dt.Rows[0]["Issue_date"]);
+                }
+                catch (Exception ex)
+                {
+                    vCode = "0";
+                    vMsg = "Data Not Found";
+                    return;
+                }
+
+            }
+        }
+
+        if (reportType == "AMEND")
+        {
+            if (dt.hasRow())
+            {
+                try
+                {
+                    expiryDate = dt.Rows[0]["expiry_date"].toDateTime();
+                    Commission = dt.Rows[0]["Commission"].toString().Trim();
+                    Stamp_Charges = dt.Rows[0]["Stamp_Charges"].toString().Trim();
+                    VAT_Commission = dt.Rows[0]["VAT_Commission"].toString().Trim();
+                    Total_Amnt = dt.Rows[0]["Total_Amt"].toString().Trim();
+                    Total = Convert.ToDecimal(dt.Rows[0]["Total_Amt"]);
+                }
+                catch (Exception ex)
+                {
+                    vCode = "0";
+                    vMsg = "Data Not Found";
+                    return;
+                }
+
+            }
+        }
+
+
+        if (dt.hasRow())
+        {
+            list = dt.ToConvetList<LC_Advice_Details_Entity>();
+
+
+            if (reportType == "ISSUE" || reportType == "AMEND")
+            {
+                amntWord = InWord();
+            }
+
+            vCode = "1";
+            vMsg = "";
+            IsVisable = true;
+        }
+        else
+        {
+            vCode = "0";
+            vMsg = "Data Not Found";
+            return;
+        }
+
+
+        subjectText = GetSubject();
+        bodyText = GetBodyText();
+        StateHasChanged();
+    }
+
+    private async Task Print()
+    {
+        //await Js.InvokeVoidAsync("printDiv");
+        await Js.InvokeVoidAsync("printVoucherDiv", divContents);
+    }
+
+
+    #endregion
+
+    #region Method Implement
+
+    protected string GetSubject()
+    {
+        string res = "";
+        DateTime tDate = list.Select(x => x.tDate).FirstOrDefault();
+
+        if (reportType == "ISSUE")
+        {
+            res = $@"Issuance of LC No: {LC_No} Dated : {issue.ToString("dd-MMM-yyyy")}";
+        }
+        else if (reportType == "MARGIN")
+        {
+            res = $@" Margin Return advice against LC No: {LC_No} Dated: {tDate.ToString("dd-MMM-yyyy")}";
+        }
+        else if (reportType == "CLOSE")
+        {
+            res = $@"Closure of LC No. {LC_No} Dated: {tDate.ToString("dd-MMM-yyyy")}";
+        }
+        else if (reportType == "CANCEL")
+        {
+            res = $@"Cancellation of LC No. {LC_No} Dated: {tDate.ToString("dd-MMM-yyyy")}";
+        }
+        else if (reportType == "AMEND")
+        {
+            int amendNo = list.Select(x => x.AmendmentNo).FirstOrDefault();
+            string bgNo = list.Select(x => x.LC_No).FirstOrDefault();
+            res = $@"Issuance of Amendment No.  {amendNo} of LC No. {bgNo} Dated: {tDate.ToString("dd-MMM-yyyy")}";
+        }
+        return res;
+    }
+
+    protected string GetBodyText()
+    {
+        string res = "";
+        if (reportType == "ISSUE")
+        {
+            res = "We have issued a LC with below details: ";
+        }
+        else if (reportType == "MARGIN")
+        {
+            res = $@"We have returned the Margin amount with below details:";
+        }
+        else if (reportType == "CLOSE")
+        {
+            res = $@"We have closed the LC with below details:";
+        }
+        else if (reportType == "CANCEL")
+        {
+            res = $@"We have cancelled the LC with below details:";
+        }
+        else if (reportType == "AMEND")
+        {
+            res = "We have made an amendment of the following guarantee with below details: ";
+        }
+
+        return res;
+    }
+
+    protected DataTable getReportData()
+    {
+        DataTable dt = new DataTable();
+        string sql = "";
+
+        try
+        {
+            if (reportType == "ISSUE")
+            {
+                sql = $@"EXEC wspr_LC_Advice_Issuance '{1}','{LC_No}','{branchCode}',{userCode},'{tDate}'";
+            }
+            //else if (reportType == "MARGIN")
+            //{
+            //    sql = $@"EXEC wspr_BG_Advice_Margin_Ret '{1}','{LC_No}','{branchCode}',{userCode},'{tDate}'";
+            //}
+            else if (reportType == "CLOSE")
+            {
+                sql = $@"EXEC wspr_LC_Advice_Close '{1}','{LC_No}','{branchCode}',{userCode},'{tDate}'";
+            }
+            else if (reportType == "CANCEL")
+            {
+                sql = $@"EXEC wspr_LC_Advice_Cancel '{1}','{LC_No}','{branchCode}',{userCode},'{tDate}'";
+            }
+            else if (reportType == "AMEND")
+            {
+                sql = $@"EXEC wspr_LC_Advice_Amend '{1}','{LC_No}','{branchCode}',{userCode},'{tDate}'"; // Need to complet this sp
+            }
+
+            dt = dmcData.getDataTable_Ext(sql);
+        }
+        catch (Exception ex)
+        {
+            dt = new DataTable();
+            vCode = "-1";
+            vMsg = ex.Message;
+        }
+        return dt;
+    }
+
+
+    protected string InWord()
+    {
+        string res = "";
+        string sql = "";
+        sql = $@"exec wsp_in_word_new '{Total_Amnt}',''";
+        DataTable dt = dmcData.getDataTable_Ext(sql);
+        if (dt.hasRow())
+        {
+            res = "(" + "BDT" + dt.Rows[0]["word"].toString() + " " + "only" + ")";
+        }
+
+        return res;
+    }
+
+    protected void basicInfo()
+    {
+        string sql = $@"SELECT  * FROM parameter_mstr";
+        DataTable dt = dmcData.getDataTable_Ext(sql);
+        if(dt.hasRow())
+        {
+            Pub_bank_addr = dt.Rows[0]["Pub_bank_addr"].ToString();
+            Pub_Fbank_phone = dt.Rows[0]["Pub_Fbank_phone"].ToString();
+        }
+    }
+
+    #endregion
+}

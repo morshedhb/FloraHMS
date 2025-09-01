@@ -1,0 +1,1062 @@
+﻿@page "/FB_Com/{FormIdWithQueryString}"
+
+
+
+@using Blazorise
+@using FBUtility
+@using HMS_App.Data
+@using HMS_App.Services;
+@using Microsoft.AspNetCore.Components
+@using DMC.Components
+@using DMC.Data
+@using Microsoft.AspNetCore.SignalR.Client;
+@using TFEntity
+@using Login_App.Data
+@using System.Data
+@using System.Reflection
+@using TFEntity.DMC;
+@using TFEntity.DMC.Hub;
+
+
+
+@inject NavigationManager navigationManager
+@inject fxSessionService SessionService
+@inject DMC_DataService dmcData
+@inject FormSettings formSettings
+@*@inject HubService hubAgent*@
+
+@inject ConnectedUser _ConnectedUser
+@inject ConnectedUserList _ConnectedUserList
+
+
+<style>
+	.content.contentExtra, .tab-content {
+		background: linear-gradient(135deg, #FFFFFF, #E3F2FD);
+	}
+</style>
+
+<div>
+	@if (!errorMsg.isNullOrEmpty())
+	{
+		<span style="color:red; font-size: 14px;">@errorMsg</span>
+	}
+	@if (selectedTab.isNullOrEmpty())
+	{
+		<span style="color:red; font-size: 14px;padding-left:20px;">Form ID is undefined</span>
+	}
+
+</div>
+<Tabs SelectedTab="@selectedTab" SelectedTabChanged="@OnSelectedTabChanged">
+	<Items>
+		<Tab>
+			<i style="padding-left:10px;" class="fas fa-angle-double-left closeAllTabIconStyle" title="Close All Tab" @onclick="@(args => CloseAll())"></i>
+		</Tab>
+		@if (!FormID1.isNullOrEmpty())
+		{
+			<Tab Name="@FormID1">
+				@TabText1
+				<i class="fas fa-times-circle" style="cursor: pointer; color:red;" @onclick="@(args => closeTab(FormID1))"></i>
+				@*<Icon Name="IconName.clso" style="cursor: pointer" @onclick="@(args => showHelpModal())"></Icon>*@
+			</Tab>
+		}
+		@if (!FormID2.isNullOrEmpty())
+		{
+			<Tab Name="@FormID2">
+				@TabText2
+				<i class="fas fa-times-circle" style="cursor: pointer; color:red;" @onclick="@(args => closeTab(FormID2))"></i>
+			</Tab>
+		}
+		@if (!FormID3.isNullOrEmpty())
+		{
+			<Tab Name="@FormID3">
+				@TabText3
+				<i class="fas fa-times-circle" style="cursor: pointer; color:red;" @onclick="@(args => closeTab(FormID3))"></i>
+			</Tab>
+		}
+		@if (!FormID4.isNullOrEmpty())
+		{
+			<Tab Name="@FormID4">
+				@TabText4
+				<i class="fas fa-times-circle" style="cursor: pointer; color:red;" @onclick="@(args => closeTab(FormID4))"></i>
+			</Tab>
+		}
+		@if (!FormID5.isNullOrEmpty())
+		{
+			<Tab Name="@FormID5">
+				@TabText5
+				<i class="fas fa-times-circle" style="cursor: pointer; color:red;" @onclick="@(args => closeTab(FormID5))"></i>
+			</Tab>
+		}
+	</Items>
+
+	<Content>
+		@if (!FormID1.isNullOrEmpty())
+		{
+			<TabPanel Name="@FormID1" Class="text-left">
+				@if (!ErrorMessage1.isNullOrEmpty())
+				{
+					<span style="color:red; font-size: 14px;">@ErrorMessage1</span>
+				}
+
+				@if (FormID1_DMC_YN == "Y")
+				{
+					@*<div style="max-height:90vh; overflow-x:hidden; overflow-y: auto !important">*@
+					<div class="TabContainer">
+						<DMC_Bot @ref="@dmcRef1" FormID="@FormID1" AuditLogYN="N" IslamicYN="@IslamicYN" mSession="@mSession" QueryStringValue="@QueryStringValue1" ShowCommandYN="N">
+
+						</DMC_Bot>
+					</div>
+				}
+				else
+				{
+					if (selectedType1 != null)
+					{
+						<div class="TabContainer">
+							<DynamicComponent Type="@selectedType1" Parameters=this.parameters1 />
+						</div>
+					}
+					else
+					{
+						<span style="color:red; font-size: 14px;">Empty Component</span>
+					}
+				}
+
+			</TabPanel>
+		}
+		@if (!FormID2.isNullOrEmpty())
+		{
+			<TabPanel Name="@FormID2" Class="text-left">
+				@if (FormID2_DMC_YN == "Y")
+				{
+					<div class="TabContainer">
+						<DMC_Bot @ref="@dmcRef2" FormID="@FormID2" AuditLogYN="N" IslamicYN="@IslamicYN" mSession="@mSession" QueryStringValue="@QueryStringValue2" ShowCommandYN="N">
+
+						</DMC_Bot>
+					</div>
+				}
+				else
+				{
+					if (selectedType2 != null)
+					{
+						<div class="TabContainer">
+							<DynamicComponent Type="@selectedType2" Parameters=this.parameters2 />
+						</div>
+					}
+					else
+					{
+						<span style="color:red; font-size: 14px;">Empty Component</span>
+					}
+				}
+			</TabPanel>
+		}
+		@if (!FormID3.isNullOrEmpty())
+		{
+			<TabPanel Name="@FormID3" Class="text-left">
+				@if (FormID3_DMC_YN == "Y")
+				{
+					<div class="TabContainer">
+						<DMC_Bot @ref="@dmcRef3" FormID="@FormID3" AuditLogYN="N" IslamicYN="@IslamicYN" mSession="@mSession" QueryStringValue="@QueryStringValue3" ShowCommandYN="N">
+
+						</DMC_Bot>
+					</div>
+				}
+				else
+				{
+					if (selectedType3 != null)
+					{
+						<div class="TabContainer">
+							<DynamicComponent Type="@selectedType3" Parameters=this.parameters3 />
+
+						</div>
+					}
+					else
+					{
+						<span style="color:red; font-size: 14px;">Empty Component</span>
+					}
+				}
+			</TabPanel>
+		}
+		@if (!FormID4.isNullOrEmpty())
+		{
+			<TabPanel Name="@FormID4" Class="text-left">
+				@if (FormID4_DMC_YN == "Y")
+				{
+					<div class="TabContainer">
+						<DMC_Bot @ref="@dmcRef4" FormID="@FormID4" AuditLogYN="N" IslamicYN="@IslamicYN" mSession="@mSession" QueryStringValue="@QueryStringValue4" ShowCommandYN="N">
+
+						</DMC_Bot>
+					</div>
+				}
+				else
+				{
+					if (selectedType4 != null)
+					{
+						<div class="TabContainer">
+							<DynamicComponent Type="@selectedType4" Parameters=this.parameters4 />
+
+						</div>
+					}
+					else
+					{
+						<span style="color:red; font-size: 14px;">Empty Component</span>
+					}
+				}
+			</TabPanel>
+		}
+		@if (!FormID5.isNullOrEmpty())
+		{
+			<TabPanel Name="@FormID5" Class="text-left">
+				@if (FormID5_DMC_YN == "Y")
+				{
+					<div class="TabContainer">
+						<DMC_Bot @ref="@dmcRef5" FormID="@FormID5" AuditLogYN="N" IslamicYN="@IslamicYN" mSession="@mSession" QueryStringValue="@QueryStringValue5" ShowCommandYN="N">
+
+						</DMC_Bot>
+					</div>
+				}
+				else
+				{
+					if (selectedType5 != null)
+					{
+						<div class="TabContainer">
+							<DynamicComponent Type="@selectedType5" Parameters=this.parameters5 />
+						</div>
+					}
+					else
+					{
+						<span style="color:red; font-size: 14px;">Empty Component</span>
+					}
+				}
+			</TabPanel>
+		}
+	</Content>
+
+</Tabs>
+
+@code {
+
+	/*commented by zaman at 05-12-2023
+	List<dmc_hub_data> hubdata = new List<dmc_hub_data>();
+	private HubConnection hubConnection;
+
+
+	private Modal hubModal;
+	private bool cancelClose;
+	private async Task ShowhubModal()
+		{
+		hubModal.Show();
+	}
+
+	private void HidehubModal()
+		{
+		cancelClose = false;
+		hubModal.Hide();
+	}
+	private void hubModalClosing(ModalClosingEventArgs e)
+		{
+		e.Cancel = cancelClose
+			|| e.CloseReason != CloseReason.UserClosing;
+	}
+	*/
+
+
+
+
+
+
+
+	DMC_Bot dmcRef1;
+	DMC_Bot dmcRef2;
+	DMC_Bot dmcRef3;
+	DMC_Bot dmcRef4;
+	DMC_Bot dmcRef5;
+
+
+	string FormID1_DMC_YN = "";
+	string FormID2_DMC_YN = "";
+	string FormID3_DMC_YN = "";
+	string FormID4_DMC_YN = "";
+	string FormID5_DMC_YN = "";
+
+
+
+
+	private Type? selectedType1;
+	private Type? selectedType2;
+	private Type? selectedType3;
+	private Type? selectedType4;
+	private Type? selectedType5;
+
+	string ErrorMessage1 = "";
+	string ErrorMessage2 = "";
+	string ErrorMessage3 = "";
+	string ErrorMessage4 = "";
+	string ErrorMessage5 = "";
+
+	string FormID1 = "";
+	string FormID2 = "";
+	string FormID3 = "";
+	string FormID4 = "";
+	string FormID5 = "";
+
+	string QueryStringValue1 = "";
+	string QueryStringValue2 = "";
+	string QueryStringValue3 = "";
+	string QueryStringValue4 = "";
+	string QueryStringValue5 = "";
+
+	string TabText1 = "";
+	string TabText2 = "";
+	string TabText3 = "";
+	string TabText4 = "";
+	string TabText5 = "";
+
+	string MenuId1 = "";
+	string MenuId2 = "";
+	string MenuId3 = "";
+	string MenuId4 = "";
+	string MenuId5 = "";
+
+	string selectedTab = "";
+	bool ReloadCurrentForm = false;
+
+	string vMsg = "";
+	string errorMsg = "";
+	string IslamicYN = "N";
+
+	//IDictionary<string, object> parameters = new Dictionary<string, object> { { "time", "afasd" } };
+	public Dictionary<string, object> parameters1 = new Dictionary<string, object>();
+	public Dictionary<string, object> parameters2 = new Dictionary<string, object>();
+	public Dictionary<string, object> parameters3 = new Dictionary<string, object>();
+	public Dictionary<string, object> parameters4 = new Dictionary<string, object>();
+	public Dictionary<string, object> parameters5 = new Dictionary<string, object>();
+
+	public MySession mSession { get; set; } = new MySession();
+
+
+	private string _FormIdWithQueryString { get; set; } = "";
+	[Parameter]
+	public string FormIdWithQueryString
+	{
+		//get
+		//{
+		//    return _FormIdWithQueryString;
+		//}
+		set
+		{
+
+
+			string[] fullStr_Array = value.Split(".");
+
+			string module = fullStr_Array[0];
+			string formID = fullStr_Array[1];
+			string TempTabText = getMenuNameByMenuID(fullStr_Array[2]);
+
+			bool NewYN = true;
+			string[] formId_Array = formID.Split("~");
+
+			if (formId_Array[0] == FormID1)
+			{
+				NewYN = false;
+				selectedTab = formId_Array[0];
+			}
+			if (formId_Array[0] == FormID2)
+			{
+				NewYN = false;
+				selectedTab = formId_Array[0];
+			}
+			if (formId_Array[0] == FormID3)
+			{
+				NewYN = false;
+				selectedTab = formId_Array[0];
+			}
+			if (formId_Array[0] == FormID4)
+			{
+				NewYN = false;
+				selectedTab = formId_Array[0];
+			}
+			if (formId_Array[0] == FormID5)
+			{
+				NewYN = false;
+				selectedTab = formId_Array[0];
+			}
+
+			if (NewYN)
+			{
+
+				if (formId_Array.Length > 0)
+				{
+					if (FormID1.isNullOrEmpty())
+					{
+						FormID1 = formId_Array[0];
+						selectedTab = formId_Array[0];
+						ReloadCurrentForm = true;
+
+						//selectedType1 = FormID1.Length > 0 ? Type.GetType(FormID1) : null;
+
+						selectedType1 = getComponentType(module, FormID1);
+						TabText1 = TempTabText;
+						MenuId1 = fullStr_Array[2];
+
+						if (selectedType1 != null)
+						{
+							var a = selectedType1.GetProperties();
+							if (a.Any(r => r.Name == "WF_ID"))
+							{
+								parameters1 = new Dictionary<string, object>();
+								parameters1.Add("WF_ID", MenuId1);
+							}
+						}
+
+
+						//if (module == "DP")
+						//{
+						//    var types = AppDomain.CurrentDomain.GetAssemblies()
+						//                .SelectMany(a => a.GetTypes())
+						//                .Where(a => !string.IsNullOrEmpty(a.Namespace) &&
+						//                a.Namespace.StartsWith("DepositApp"));
+
+						//    selectedType1 = types.FirstOrDefault(r => r.Name == FormID1);
+						//}
+						//else if (module == "CHQ")
+						//{
+						//    var types = AppDomain.CurrentDomain.GetAssemblies()
+						//                .SelectMany(a => a.GetTypes())
+						//                .Where(a => !string.IsNullOrEmpty(a.Namespace) &&
+						//                a.Namespace.StartsWith("ChequeBookApp"));
+
+						//    selectedType1 = types.FirstOrDefault(r => r.Name == FormID1);
+						//}
+
+					}
+					else if (FormID2.isNullOrEmpty())
+					{
+						FormID2 = formId_Array[0];
+						ReloadCurrentForm = true;
+						selectedTab = formId_Array[0];
+
+						selectedType2 = getComponentType(module, FormID2);
+						TabText2 = TempTabText;
+						MenuId2 = fullStr_Array[2];
+
+						if (selectedType2 != null)
+						{
+							var a = selectedType2.GetProperties();
+							if (a.Any(r => r.Name == "WF_ID"))
+							{
+								parameters2 = new Dictionary<string, object>();
+								parameters2.Add("WF_ID", MenuId2);
+							}
+						}
+
+					}
+					else if (FormID3.isNullOrEmpty())
+					{
+						FormID3 = formId_Array[0];
+						ReloadCurrentForm = true;
+						selectedTab = formId_Array[0];
+
+						selectedType3 = getComponentType(module, FormID3);
+						TabText3 = TempTabText;
+						MenuId3 = fullStr_Array[2];
+
+
+						if (selectedType3 != null)
+						{
+							var a = selectedType3.GetProperties();
+							if (a.Any(r => r.Name == "WF_ID"))
+							{
+								parameters3 = new Dictionary<string, object>();
+								parameters3.Add("WF_ID", MenuId3);
+							}
+						}
+					}
+					else if (FormID4.isNullOrEmpty())
+					{
+						FormID4 = formId_Array[0];
+						ReloadCurrentForm = true;
+						selectedTab = formId_Array[0];
+
+						selectedType4 = getComponentType(module, FormID4);
+						TabText4 = TempTabText;
+						MenuId4 = fullStr_Array[2];
+
+
+						if (selectedType4 != null)
+						{
+							var a = selectedType4.GetProperties();
+							if (a.Any(r => r.Name == "WF_ID"))
+							{
+								parameters4 = new Dictionary<string, object>();
+								parameters4.Add("WF_ID", MenuId4);
+							}
+						}
+					}
+					else if (FormID5.isNullOrEmpty())
+					{
+						FormID5 = formId_Array[0];
+						ReloadCurrentForm = true;
+						selectedTab = formId_Array[0];
+
+						selectedType5 = getComponentType(module, FormID5);
+						TabText5 = TempTabText;
+						MenuId5 = fullStr_Array[2];
+
+
+						if (selectedType5 != null)
+						{
+							var a = selectedType5.GetProperties();
+							if (a.Any(r => r.Name == "WF_ID"))
+							{
+								parameters5 = new Dictionary<string, object>();
+								parameters5.Add("WF_ID", MenuId5);
+							}
+						}
+
+					}
+					else
+					{
+						errorMsg = "Maximum 5 tab is allowed and you have reached maximum limit";
+					}
+				}
+
+				if (formId_Array.Length > 1)
+				{
+					#region If DMC Form
+
+					string qString = formId_Array[1];
+
+					if (FormID1 == formId_Array[0])
+					{
+						if (qString == "DMC")
+						{
+							QueryStringValue1 = "";
+							FormID1_DMC_YN = "Y";
+						}
+						else
+						{
+							QueryStringValue1 = formId_Array[1];
+							FormID1_DMC_YN = "Y";
+						}
+					}
+					else if (FormID2 == formId_Array[0])
+					{
+						if (qString == "DMC")
+						{
+							QueryStringValue2 = "";
+							FormID2_DMC_YN = "Y";
+						}
+						else
+						{
+							QueryStringValue2 = formId_Array[1];
+							FormID2_DMC_YN = "Y";
+						}
+					}
+					else if (FormID3 == formId_Array[0])
+					{
+						if (qString == "DMC")
+						{
+							QueryStringValue3 = "";
+							FormID3_DMC_YN = "Y";
+						}
+						else
+						{
+							QueryStringValue3 = formId_Array[1];
+							FormID3_DMC_YN = "Y";
+						}
+					}
+					else if (FormID4 == formId_Array[0])
+					{
+						if (qString == "DMC")
+						{
+							QueryStringValue4 = "";
+							FormID4_DMC_YN = "Y";
+						}
+						else
+						{
+							QueryStringValue4 = formId_Array[1];
+							FormID4_DMC_YN = "Y";
+						}
+					}
+					else if (FormID5 == formId_Array[0])
+					{
+						if (qString == "DMC")
+						{
+							QueryStringValue5 = "";
+							FormID5_DMC_YN = "Y";
+						}
+						else
+						{
+							QueryStringValue5 = formId_Array[1];
+							FormID5_DMC_YN = "Y";
+						}
+					}
+
+					#endregion If DMC Form
+				}
+				else
+				{
+					#region if Manual Form
+
+					if (FormID1 == formId_Array[0])
+					{
+						QueryStringValue1 = "";
+						FormID1_DMC_YN = "N";
+					}
+					else if (FormID2 == formId_Array[0])
+					{
+						QueryStringValue2 = "";
+						FormID2_DMC_YN = "N";
+					}
+					else if (FormID3 == formId_Array[0])
+					{
+						QueryStringValue3 = "";
+						FormID3_DMC_YN = "N";
+					}
+					else if (FormID4 == formId_Array[0])
+					{
+						QueryStringValue4 = "";
+						FormID4_DMC_YN = "N";
+					}
+					else if (FormID5 == formId_Array[0])
+					{
+						QueryStringValue5 = "";
+						FormID5_DMC_YN = "N";
+					}
+					#endregion
+				}
+
+			}
+
+
+			_FormIdWithQueryString = value;
+			SetFormSettings(formId_Array[0]);
+
+			SetConcorrentUserInfo(TempTabText);
+		}
+	}
+
+	private async Task SetConcorrentUserInfo(string TabName)
+	{
+		try
+		{
+			_ConnectedUserList.Users.FirstOrDefault(r => r.user_code == formSettings.user_code).currentScreen = TabName;
+			_ConnectedUserList.Users.FirstOrDefault(r => r.user_code == formSettings.user_code).addActivity($@"{DateTime.Now} >> User Moved to >> {TabName}");
+		}
+		catch (Exception ex)
+		{
+			string log = $@"HMS_App.Pages.FB_COM>SetConcorrentUserInfo>{ex.Message}";
+			log.toWriteLog();
+		}
+	}
+
+
+	private Type getComponentType(string module, string FormId)
+	{
+		Type rvType;
+		List<Type> types = new List<Type>();
+
+		try
+		{
+			string path = "";
+			string codeBase = Assembly.GetExecutingAssembly().CodeBase;
+			UriBuilder uri = new UriBuilder(codeBase);
+			string currntPath = Uri.UnescapeDataString(uri.Path);
+			currntPath = Path.GetDirectoryName(currntPath);
+
+
+
+			if (module == "DP")
+			{
+				//types = AppDomain.CurrentDomain.GetAssemblies()
+				//            .SelectMany(a => a.GetTypes())
+				//            .Where(a => !string.IsNullOrEmpty(a.Namespace) &&
+				//            a.Namespace.StartsWith("DepositApp")).ToList();
+
+				string dllPath = currntPath.Replace("HMS_App.dll", "");
+				path = Path.Combine(dllPath, "DepositApp.dll");
+
+				var assembly = Assembly.LoadFrom(path);
+				types = assembly.GetTypes().ToList();
+
+			}
+			else if (module == "LN")
+			{
+				//types = AppDomain.CurrentDomain.GetAssemblies()
+				//            .SelectMany(a => a.GetTypes())
+				//            .Where(a => !string.IsNullOrEmpty(a.Namespace) &&
+				//            a.Namespace.StartsWith("LoanApp")).ToList();
+
+				string dllPath = currntPath.Replace("HMS_App.dll", "");
+				path = Path.Combine(dllPath, "LoanApp.dll");
+
+				var assembly = Assembly.LoadFrom(path);
+				types = assembly.GetTypes().ToList();
+
+			}
+
+			rvType = types.FirstOrDefault(r => r.Name == FormId);
+			if (rvType == null)
+			{
+				string dllPath = currntPath.Replace("HMS_App.dll", "");
+				path = Path.Combine(dllPath, "HMS_App.dll");
+
+				var assembly = Assembly.LoadFrom(path);
+				types = assembly.GetTypes().ToList();
+				rvType = types.FirstOrDefault(r => r.Name == FormId);
+
+			}
+		}
+		catch (Exception ex)
+		{
+			string log = $@"HMS_App.Pages.FB_COM>getComponentType>{ex.Message}";
+			log.toWriteLog();
+
+			rvType = null;
+		}
+
+
+
+		return rvType;
+	}
+
+
+
+	//private void OnSelectedTabChanged(string name)
+	//{
+	//    try
+	//    {
+	//        selectedTab = name;
+	//    }
+	//    catch (Exception ex)
+	//    {
+
+	//    }
+	//}
+
+	private void OnSelectedTabChanged(string name)
+	{
+		try
+		{
+			selectedTab = name;
+			if (name != FormID1 && name != FormID2 && name != FormID3 && name != FormID4 && name != FormID5)
+			{
+				selectedTab = getNewSelectedTab();
+			}
+		}
+		catch (Exception ex)
+		{
+			string log = $@"HMS_App.Pages.FB_COM>OnSelectedTabChanged>{ex.Message}";
+			log.toWriteLog();
+
+		}
+	}
+
+	private string getNewSelectedTab()
+	{
+		string rv = "";
+		try
+		{
+			if (!FormID1.isNullOrEmpty())
+			{
+				rv = FormID1;
+			}
+			else if (!FormID2.isNullOrEmpty())
+			{
+				rv = FormID2;
+			}
+			else if (!FormID3.isNullOrEmpty())
+			{
+				rv = FormID3;
+			}
+			else if (!FormID4.isNullOrEmpty())
+			{
+				rv = FormID4;
+			}
+			else if (!FormID5.isNullOrEmpty())
+			{
+				rv = FormID5;
+			}
+			else
+			{
+				rv = "";
+			}
+		}
+		catch (Exception ex)
+		{
+			string log = $@"HMS_App.Pages.FB_COM>getNewSelectedTab>{ex.Message}";
+			log.toWriteLog();
+
+		}
+		return rv;
+	}
+
+
+
+	private void closeTab(string formid)
+	{
+		try
+		{
+
+			if (formid == FormID1)
+			{
+				FormID1 = "";
+			}
+			else if (formid == FormID2)
+			{
+				FormID2 = "";
+			}
+			else if (formid == FormID3)
+			{
+				FormID3 = "";
+			}
+			else if (formid == FormID4)
+			{
+				FormID4 = "";
+			}
+			else if (formid == FormID5)
+			{
+				FormID5 = "";
+			}
+
+			//if (FormID1.isNullOrEmpty() && FormID2.isNullOrEmpty() && FormID3.isNullOrEmpty() && FormID4.isNullOrEmpty() && FormID5.isNullOrEmpty())
+			//{
+			//    navigationManager.NavigateTo("/Home");
+			//}
+			//StateHasChanged();
+
+			selectedTab = getNewSelectedTab();
+
+			if (FormID1.isNullOrEmpty() && FormID2.isNullOrEmpty() && FormID3.isNullOrEmpty() && FormID4.isNullOrEmpty() && FormID5.isNullOrEmpty())
+			{
+				navigationManager.NavigateTo("/Home");
+			}
+
+			StateHasChanged();
+
+
+
+		}
+		catch (Exception ex)
+		{
+			string log = $@"HMS_App.Pages.FB_COM>closeTab>{ex.Message}";
+			log.toWriteLog();
+
+		}
+	}
+
+	// protected override async Task OnInitializedAsync()
+	// {
+	// 	try
+	// 	{
+	// 		IslamicYN = "IslamicYN".getSettingsValue();
+	// 	}
+	// 	catch (Exception ex)
+	// 	{
+
+	// 	}
+	// }
+
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		try
+		{
+			errorMsg = "";
+
+			mSession = await SessionService.GetSessionValueAsync();
+			if (mSession == null || mSession.CurrentUser.user_code <= 0)
+			{
+				navigationManager.NavigateTo("/UNAUTH");
+			}
+
+			//if (firstRender)
+			//{
+			//    if (ReloadCurrentForm)
+			//    {
+			//        ReloadCurrentForm = false;
+			//    }
+			//    StateHasChanged();
+			//}
+
+			if (ReloadCurrentForm)
+			{
+				ReloadCurrentForm = false;
+				if (!selectedTab.isNullOrEmpty() && selectedTab == FormID1)
+				{
+					if (FormID1_DMC_YN == "Y")
+					{
+						dmcRef1.Refresh(FormID1, mSession, QueryStringValue1);
+					}
+				}
+				else if (!selectedTab.isNullOrEmpty() && selectedTab == FormID2)
+				{
+					if (FormID2_DMC_YN == "Y")
+					{
+						dmcRef2.Refresh(FormID2, mSession, QueryStringValue2);
+					}
+				}
+				else if (!selectedTab.isNullOrEmpty() && selectedTab == FormID3)
+				{
+					if (FormID3_DMC_YN == "Y")
+					{
+						dmcRef3.Refresh(FormID3, mSession, QueryStringValue3);
+					}
+				}
+				else if (!selectedTab.isNullOrEmpty() && selectedTab == FormID4)
+				{
+					if (FormID4_DMC_YN == "Y")
+					{
+						dmcRef4.Refresh(FormID4, mSession, QueryStringValue4);
+					}
+				}
+				else if (!selectedTab.isNullOrEmpty() && selectedTab == FormID5)
+				{
+					if (FormID5_DMC_YN == "Y")
+					{
+						dmcRef5.Refresh(FormID5, mSession, QueryStringValue5);
+					}
+				}
+			}
+
+
+			/* commented by zaman at 05-12-2023
+				if (firstRender)
+				{
+
+				string DatabaseType = "DatabaseType".getSettingsValue();
+						if (DatabaseType == "SQL")
+						{
+						try
+						{
+						hubdata = await hubAgent.GetAlldmc_hub_data();
+
+						hubConnection = new HubConnectionBuilder()
+						.WithUrl(navigationManager.ToAbsoluteUri("/fbhub"))
+						.Build();
+
+						hubConnection.On<List<dmc_hub_data>>("RefreshHub", fbhub =>
+							{
+							hubdata = fbhub;
+							InvokeAsync(StateHasChanged);
+						});
+
+						await hubConnection.StartAsync();
+					}
+					catch (Exception ex)
+				{
+
+			}
+				}
+			}
+
+
+			if (hubdata.Any(r => r.to_user_code == mSession.CurrentUser.user_code.toString() && r.col_name == "COMMAND" && r.col_value == "SHOW_MODAL"))
+				{
+				ShowhubModal();
+			}
+			else
+				{
+				HidehubModal();
+			}
+			*/
+
+		}
+		catch (Exception ex)
+		{
+			string log = $@"HMS_App.Pages.FB_COM>OnAfterRenderAsync>{ex.Message}";
+			log.toWriteLog();
+
+			errorMsg = "Session has been expired.";
+		}
+	}
+
+
+	private string getMenuNameByMenuID(string menuID)
+	{
+		string rv = "";
+		try
+		{
+			string DMC_DB = "DMC_DB".getSettingsValue();
+			string APP_DB = "APP_DB".getSettingsValue();
+			string LOG_DB = "LOG_DB".getSettingsValue();
+			if (DMC_DB.isNullOrEmpty())
+			{
+				//DMC_DB = "SeegmaHMS";
+			}
+
+			IslamicYN = "IslamicYN".getSettingsValue();
+			string mId = menuID.Split(">")[0];
+			string sql = $@"select * from Menu_Blazor where MenuId='{mId}'";
+			DataTable dt = dmcData.getDataTable_Ext(sql, DMC_DB);
+
+			if (dt.hasRow())
+			{
+				if (IslamicYN == "Y")
+				{
+					rv = dt.Rows[0]["MenuNameIslamic"].toString();
+					if (rv.toTrim().isNullOrEmpty())
+					{
+						rv = dt.Rows[0]["MenuName"].toString();
+					}
+				}
+				else
+				{
+					rv = dt.Rows[0]["MenuName"].toString();
+				}
+			}
+			else
+			{
+				rv = "";
+			}
+		}
+		catch (Exception ex)
+		{
+			string log = $@"HMS_App.Pages.FB_COM>getMenuNameByMenuID>{ex.Message}";
+			log.toWriteLog();
+
+			rv = "";
+		}
+
+		return rv;
+	}
+
+	private async Task CloseAll()
+	{
+		try
+		{
+			navigationManager.NavigateTo("/Home");
+		}
+		catch (Exception ex)
+		{
+			string log = $@"HMS_App.Pages.FB_COM>CloseAll>{ex.Message}";
+			log.toWriteLog();
+
+		}
+	}
+
+
+	private async Task SetFormSettings(string formid)
+	{
+		try
+		{
+			if (formSettings.findText.isNullOrEmpty())
+			{
+				formSettings.formid = "";
+			}
+			else
+			{
+				formSettings.formid = formid;
+			}
+
+
+
+		}
+		catch (Exception ex)
+		{
+			string log = $@"HMS_App.Pages.FB_COM>SetFormSettings>{ex.Message}";
+			log.toWriteLog();
+
+		}
+	}
+
+}

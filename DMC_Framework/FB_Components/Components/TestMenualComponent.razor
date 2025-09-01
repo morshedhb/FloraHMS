@@ -1,0 +1,119 @@
+﻿@using System.Data
+@using FBUtility
+@using Login_App.Data
+@using TFEntity
+@using TFEntity.DMC
+
+
+@inject fxSessionService sessionService
+@inject IJSRuntime JSRuntime
+
+
+<h3>TestMenualComponent</h3>
+
+<input type="text" @bind="@textBoxBind" />
+
+<button @onclick=@doClick>Test Button</button>
+
+<button @onclick=@doExportToExcel>Export to Excel</button>
+
+<span>TEST_PARAM Value is >> @TEST_PARAM</span>
+
+@code {
+
+
+	[Parameter] public FormMaster fMaster { get; set; } = new FormMaster();
+	[Parameter] public List<FormFields> fParameters { get; set; } = new List<FormFields>();
+	[Parameter] public List<FieldValues> ParamValuesList { get; set; } = new List<FieldValues>();
+	[Parameter] public string IslamicYN { get; set; } = "";
+	[Parameter] public string vMsg { get; set; } = "";
+	[Parameter] public string vCode { get; set; } = "0";
+	//[Parameter] public string rid { get; set; } = "";
+
+
+	[Parameter] public string TEST_PARAM { get; set; } = "";
+
+
+
+
+
+
+	public string textBoxBind { get; set; } = "";
+	int a = 0;
+
+	private async Task doClick()
+	{
+		a += 1;
+		textBoxBind = $"Test Button clicked {a} times by user > {fMaster.mSession.CurrentUser.username}";
+	}
+
+	private async Task doExportToExcel()
+	{
+		try
+		{
+			DataTable ExportDt = new DataTable();
+			ExportDt.Columns.Add("RID");
+			ExportDt.Columns.Add("Field_Value");
+
+			foreach(FormFields f in fParameters)
+			{
+				DataRow dr = ExportDt.NewRow();
+
+				string fValue = "";
+
+				if(f.FieldDataType.In("DATE","DATETIME","TIMESTEMP","TIME"))
+				{
+					fValue = f.FieldDateValue.toDateTime().ToString("dd-MMM-yyyy");
+				}
+				else
+				{
+					fValue = f.FieldValue.toString();
+				}
+
+
+				dr["RID"] = f.RID;
+				dr["Field_Value"] = fValue;
+
+				ExportDt.Rows.Add(dr);
+			}
+
+
+
+
+
+			vCode = "1";
+			vMsg = "";
+			fMaster.mSession = await sessionService.GetSessionValueAsync();
+
+
+			if (fMaster.mSession != null && fMaster.mSession.CurrentUser.user_code > 0)
+			{
+				if (ExportDt.hasRow())
+				{
+					var excelBytes = ExportDt.getExcelWorkbook();
+					JSRuntime.InvokeVoidAsync("saveAsFile", $"FB_Exort_Excel_{DateTime.Now.ToString("yyyyMMdd_HHmmss")}.xlsx", Convert.ToBase64String(excelBytes));
+
+				}
+				else
+				{
+					vCode = "0";
+					vMsg = "No record found to export.";
+				}
+			}
+			else
+			{
+				vCode = "0";
+				vMsg = "Session Has Been Expired. Please Logout And Login Again.";
+
+			}
+
+		}
+		catch (Exception ex)
+		{
+			vCode = "-1";
+			vMsg = ex.Message;
+		}
+	}
+
+
+}

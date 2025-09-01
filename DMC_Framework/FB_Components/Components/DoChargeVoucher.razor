@@ -1,0 +1,1222 @@
+﻿@using Login_App.Data
+@using TFEntity.DMC.Voucher
+@using FBUtility
+@*@using DMC.Data*@
+@using TFEntity
+@using System.Data
+@using TFEntity.DMC
+@using TF_Common_Logics
+
+@inject DMC_Service dmcData
+@inject fxSessionService sessionService
+@inject NavigationManager NavManager
+
+
+<div>
+
+	<div class="row" style="padding-left:5px;">
+
+		@*<div class="row mx-auto mb-1" style="margin-top: 25px;">*@
+		<div class="col-sm-12" style="margin-top: 25px;">
+			@if (VoucherUI.Count > 1)
+			{
+				<div class="col-sm-10">
+					<Field Horizontal="true">
+
+						@if (BtnDone_ShowYN == "Y")
+						{
+							<FieldBody ColumnSize="ColumnSize.Is4">
+								@*<Button class="btn btn-primary" Clicked="@(() => doDone())" style="margin-top: 10px; margin-right: 15px;">DONE</Button>*@
+								@*<Button class="btn btn-primary" Clicked="@(() => doDone())" style="margin-top: 10px; margin-right: 15px;">DONE</Button>*@
+								<div style="float:left;"><Button class="btn btn-primary" Clicked="@(() => doDone())">@DoneTrnButtonCaption</Button></div>
+									@if (spinnerShow)
+								{
+									<div class="spinnerSmall" style="float:left;"></div>
+								}
+							</FieldBody>
+
+
+
+							<FieldBody ColumnSize="ColumnSize.Is8">
+								<input type="text" @bind="@vCom.CustomerRemark" placeholder="User Remark" class="form-control form-control-sm" />
+							</FieldBody>
+
+						}
+
+
+
+					</Field>
+
+				</div>
+			}
+		</div>
+
+		<div class="col-sm-12">
+			<p style="color: red">@msg</p>
+		</div>
+		<div class="col-sm-12">
+			<div class="row">
+				<table class="table table-sm table-bordered" style="font-size:12px;">
+					<th>Account Name</th>
+					<th>Dr/CR</th>
+					<th>Amount LCY</th>
+					<th>FC Rate</th>
+					<th>Amount FCY</th>
+					<th>Account No</th>
+					<th>Charge(GL Code)</th>
+					<th>Adj.Ref.No</th>
+					<th>Branch</th>
+
+					@foreach (Charge_Voucher_UI_Entity v in VoucherUI)
+					{
+						<tr>
+							<td style="width:14%;">
+								<Check TValue="bool" @bind-Checked="@v.isSelected">@v.Account_Name</Check>
+								</td>
+								<td style="width:5%;">
+									@v.dr_cr.toUpper()
+							</td>
+							<td style="width:14%;">
+								@if (v.Amount_ChangeYN == "Y")
+								{
+									if (v.dr_cr.toUpper() == "DR")
+									{
+										<input @bind="@(v.amount_local_string)" class="form-control form-control-sm" @ondblclick="@(args => doCalculation(v.RID))" @onfocusout="@(args => doFcCal(v.RID))"
+											   onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 48 && event.charCode <= 57) || (event.charCode == 190 || event.charCode == 110 || event.charCode == 46 )  )" />
+									}
+									else
+									{
+										<input @bind="@(v.amount_local_string)" class="form-control form-control-sm" @onfocusout="@(args => doFcCal(v.RID))"
+											   onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 48 && event.charCode <= 57) || (event.charCode == 190 || event.charCode == 110 || event.charCode == 46 )  )" />
+									}
+
+								}
+								else
+								{
+									@v.amount_local_string
+								}
+							</td>
+							<td style="width:8%;">
+								@*@if (v.fcyn == "Y")
+							{
+							<input @bind="@(v.rate_string)" class="form-control form-control-sm" placeholder="Rate"
+							onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 48 && event.charCode <= 57) || (event.charCode == 190 || event.charCode == 110 || event.charCode == 46 )  )" />
+							}
+							else
+							{
+							if (v.input_rate_yn == "Y")
+							{
+							<input @bind="@(v.rate_string)" class="form-control form-control-sm" placeholder="Rate"
+							onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 48 && event.charCode <= 57) || (event.charCode == 190 || event.charCode == 110 || event.charCode == 46 )  )" />
+							}
+							}*@
+
+								@if (v.input_rate_yn == "Y")
+								{
+									<input @bind="@(v.rate_string)" class="form-control form-control-sm" placeholder="Rate"
+										   onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 48 && event.charCode <= 57) || (event.charCode == 190 || event.charCode == 110 || event.charCode == 46 )  )" />
+								}
+
+
+							</td>
+							<td style="width:11%;">
+								@if (v.fcyn == "Y")
+								{
+									<input @bind="@(v.amount_fc_string)" placeholder="Amount FC" class="form-control form-control-sm" @onfocusout="@(args => doLCYCal(v.RID))" />
+								}
+							</td>
+							<td style="width:13%;">
+								@if (v.AccountChangeYN == "Y")
+								{
+									@if (v.accountDDList.Count > 1)
+									{
+										<select class="form-control form-control-sm" @bind="v.Accountno">
+											@foreach (var template in v.accountDDList)
+											{
+												<option value=@template.DataValue>@template.DataText</option>
+												@if (v.Accountno.isNullOrEmpty())
+												{
+													v.Accountno = template.DataValue;
+												}
+											}
+										</select>
+									}
+									else
+									{
+										@if (v.Accountno.Length > 10)
+										{
+											<input @bind="@(v.Accountno)" class="form-control form-control-sm" style="font-size:11px;" />
+										}
+										else
+										{
+											if (v.accountDDList.Count > 1)
+											{
+												<select class="form-control form-control-sm" @bind="v.Accountno">
+													@foreach (var template in v.accountDDList)
+													{
+														<option value=@template.DataValue>@template.DataText</option>
+														@if (v.Accountno.isNullOrEmpty())
+														{
+															v.Accountno = template.DataValue;
+														}
+													}
+												</select>
+											}
+											else
+											{
+												<input @bind="@(v.Accountno)" class="form-control form-control-sm" />
+											}
+										}
+									}
+								}
+								else
+								{
+									@v.Accountno
+								}
+							</td>
+							<td style="width:15%;">
+								@v.charge_Name (@v.glcode)
+							</td>
+							<td style="width:14%;">
+								<input type="text" @bind="@v.adj_ref_no" class="form-control form-control-sm" />
+							</td>
+							<td style="width:6%;">
+								@if (v.BranchChangeYN == "Y")
+								{
+									@*<TextEdit @bind-Text="@v.BranchCode" Size="Size.Small" />*@
+									<input style="font-size:10px;" @bind="@(v.BranchCode)" class="form-control form-control-sm" />
+								}
+								else
+								{
+									@v.BranchCode
+								}
+							</td>
+						</tr>
+					}
+				</table>
+
+
+			</div>
+		</div>
+	</div>
+</div>
+
+
+@*<div class="row">
+        <Apply_Trn_Compo msg="@msg" BatchNumber="@BatchNumber" vCom="@vCom" tempTrnDt="@tempTrnDt"></Apply_Trn_Compo>
+    </div>*@
+
+
+<Modal @ref="@ApplyTrnModalRef">
+	<ModalBackdrop />
+	<ModalContent IsCentered="true" Size="ModalSize.ExtraLarge">
+		<ModalHeader>
+			<ModalTitle>Preview Transactions</ModalTitle>
+			<CloseButton Clicked="@HideApplyTrnModal" />
+		</ModalHeader>
+		<ModalBody>
+
+			<DoApplyTrn msg="@msg" BatchNumber="@BatchNumber" vCom="@vCom" tempTrnDt="@tempTrnDt" notAppliedBatch_dt="@notAppliedBatch_dt"
+						showCancelTrnButton="@showCancelTrnButton" showApplyButton_YN="@showApplyButton_YN" fMaster="@fMaster"></DoApplyTrn>
+
+		</ModalBody>
+		<ModalFooter>
+			<Button Color="Color.Secondary" Clicked="@HideApplyTrnModal">Close</Button>
+		</ModalFooter>
+	</ModalContent>
+</Modal>
+
+
+
+
+@code {
+
+
+	public bool spinnerShow = false;
+
+	string msg = "";
+	private Modal ApplyTrnModalRef;
+
+
+	[Parameter] public FormMaster fMaster { get; set; } = new FormMaster();
+	[Parameter] public List<FormFields> fParameters { get; set; } = new List<FormFields>();
+	[Parameter] public List<Charge_Voucher_UI_Entity> VoucherUI { get; set; } = new List<Charge_Voucher_UI_Entity>();
+	[Parameter] public MySession mSession { get; set; } = new MySession();
+	[Parameter] public Voucher_Common_Entity vCom { get; set; } = new Voucher_Common_Entity();
+	[Parameter] public string operationType { get; set; } = "";
+	[Parameter] public string BtnDone_ShowYN { get; set; } = "Y";
+	[Parameter] public string ReloadYN { get; set; } = "N";
+
+	string remarks = "";
+	string drAmt = "0";
+	string crAmt = "0";
+	public string BatchNumber { get; set; } = "";
+	public DataTable tempTrnDt { get; set; } = new DataTable();
+	DataTable BatchDt = new DataTable();
+	public DataTable notAppliedBatch_dt { get; set; } = new DataTable();
+
+	string vCode = "";
+	string vMsg = "";
+
+	string alreadyGeneretedBatchNo = "";
+
+	//string ac_status = "";
+	string DoneTrnButtonCaption = "Preview TRN";
+
+	[Parameter] public string showCancelTrnButton { get; set; } = "Y";
+	[Parameter] public string showApplyButton_YN { get; set; } = "Y";
+
+
+
+	private void ShowApplyTrnModal()
+	{
+		ApplyTrnModalRef.Show();
+	}
+	private void HideApplyTrnModal()
+	{
+		ApplyTrnModalRef.Hide();
+	}
+
+
+
+	//protected override async Task OnInitializedAsync()
+	//{
+	//    try
+	//    {
+	//        doInit();
+	//    }
+	//    catch (Exception ex)
+	//    {
+
+	//    }
+
+	//}
+
+
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		try
+		{
+			if (firstRender)
+			{
+				await doInit();
+				StateHasChanged();
+			}
+		}
+		catch (Exception ex)
+		{
+
+		}
+	}
+
+
+	async Task doInit()
+	{
+		//VoucherUI = await dmcData.getVoucherInfo(LC_Type_Code, Module_Type, Curr_Code, Operation_Type);
+		BatchNumber = "";
+		//ac_status = "";
+
+		//mSession = await sessionService.GetSessionValueAsync();
+		//if(mSession == null || mSession.CurrentUser.user_code < 0)
+		//{
+
+		//}
+		// Added By Shafaet 30_Nov_2023
+		if (operationType.In("L", "RL", "IA", "DA"))
+		{
+			return;
+		}
+
+
+		string done_trn_caption = "BTN_Done_Caption".getSettingsValue();
+		if (!done_trn_caption.isNullOrEmpty())
+		{
+			DoneTrnButtonCaption = done_trn_caption;
+		}
+
+		if (ReloadYN == "Y" && !fMaster.Module.isNullOrEmpty() && !fMaster.lc_type_code.isNullOrEmpty() && !operationType.isNullOrEmpty())
+		{
+			//vCom = await dmcData.getVoucherReferenceNumber(fMaster, fParameters, operationType);
+
+
+			vCom.Branch_Code = mSession.generalInfo.branch_code;
+			vCom.Server_Date = mSession.ServerDate;
+			vCom.User_Code = mSession.CurrentUser.user_code;
+			//vCom.LC_Reference_No = fParameters.FirstOrDefault(r => r.FieldIndex == 0).FieldValue;
+			vCom.LC_Type_Code = fMaster.lc_type_code;
+			vCom.module_type = fMaster.Module;
+			//vCom.Bill_Ac_No = "0";
+			//vCom.Amount_FC = fParameters.FirstOrDefault(r => r.FieldIndex == 123).FieldValue.toDecimal(4);
+			//vCom.Curr_Code = fParameters.FirstOrDefault(r => r.FieldIndex == 121).FieldValue;
+			//vCom.FC_Rate = fParameters.FirstOrDefault(r => r.FieldIndex == 122).FieldValue.toDecimal(4);
+			vCom.Operation_Type = operationType;
+			//vCom.FCRate_Type = "bc";
+			//vCom.Customer = fParameters.FirstOrDefault(r => r.FieldIndex == 1).FieldValue;
+			//vCom.Bank_Code = "";
+			//vCom.VoucherInfo =
+			//vCom.CustomerRemark =
+			//vCom.AddMoreRemarkYN =
+			//vCom.Current_FCRate_AppliedYN =
+			//vCom.Account_Wise_CurrencyYN =
+
+
+
+			VoucherUI = await dmcData.getVoucherInfo(fMaster, fParameters, operationType, vCom);
+
+			foreach (Charge_Voucher_UI_Entity v in VoucherUI)
+			{
+				if (v.BranchCode.isNullOrEmpty())
+				{
+					v.BranchCode = mSession.generalInfo.branch_code;
+				}
+			}
+
+
+			//string sql = $"exec dwsp_Trn_Ac_No_Remap '{vCom.LC_Reference_No}','{vCom.Bill_Ac_No}','{vCom.LC_Type_Code}','{vCom.module_type}'";
+			//DataTable tDt = dmcData.getDataTable_Ext(sql);
+
+			DataTable tDt = dmcData.dwsp_Trn_Ac_No_Remap(vCom, fMaster);
+
+
+			if (tDt.hasRow())
+			{
+
+				foreach (Charge_Voucher_UI_Entity v in VoucherUI)
+				{
+					DataRow[] drs = tDt.Select($"ChargeCode = '{v.charge_code.Trim()}'");
+					if (drs != null && drs.Length == 1)
+					{
+						string chargeCode = drs[0]["ChargeCode"].toString();
+						string acNo = drs[0]["AcNo"].toString();
+
+						v.Accountno = acNo;
+					}
+					else if (drs != null && drs.Length > 1)
+					{
+						foreach (DataRow dr in drs)
+						{
+							Voucher_UI_Account_DD ddObj = new Voucher_UI_Account_DD();
+							ddObj.RID = v.RID;
+							ddObj.DataText = dr["AcName"].toString().Trim();
+							ddObj.DataValue = dr["AcNo"].toString().Trim();
+
+							v.accountDDList.Add(ddObj);
+						}
+					}
+				}
+			}
+
+
+			DataTable amtDt = dmcData.dwsp_Trn_Amount_Remap(vCom, fMaster);
+			if (amtDt.hasRow())
+			{
+				foreach (Charge_Voucher_UI_Entity v in VoucherUI)
+				{
+					string ChargeCode = "";
+					decimal amount_tk = 0;
+					decimal amount_fc = 0;
+					string dr_cr = "";
+					decimal fc_rate = 0;
+
+					DataRow[] drs = amtDt.Select($"ChargeCode = '{v.charge_code.Trim()}'");
+					if (drs != null && drs.Length > 0)
+					{
+						ChargeCode = drs[0]["ChargeCode"].toString();
+						amount_tk = drs[0]["amount_tk"].toDecimal(2);
+						amount_fc = drs[0]["amount_fc"].toDecimal(4);
+						dr_cr = drs[0]["dr_cr"].toString();
+						fc_rate = drs[0]["fc_rate"].toDecimal(4);
+					}
+
+					if (v.dr_cr == dr_cr)
+					{
+						v.rate = fc_rate;
+						v.rate_string = fc_rate.toString();
+						if (amount_fc > 0)
+						{
+							v.amount_fc = amount_fc;
+							if (fc_rate <= 0)
+							{
+								v.amount_local = amount_fc.toDecimal_floor(2); ;
+							}
+							else
+							{
+								v.amount_local = (amount_fc * fc_rate).toDecimal_floor(2); ;
+							}
+						}
+						else
+						{
+							v.amount_local = amount_tk.toDecimal_floor(2);
+							v.amount_fc = amount_fc;
+						}
+
+					}
+
+				}
+			}
+
+		}
+
+
+
+		/* bid 30-11-2021
+
+		string refNo = "";
+		string bill_no = "";
+		string sql = "";
+		DataTable dt = new DataTable();
+		//ac_status = "";
+
+		#region Getting RefNo and BillNo
+
+
+		sql = $@"EXEC dwsp_getRefNoByFormID '{fMaster.FormID}'";
+		dt = dmcData.getDataTable_Ext(sql);
+
+		if (dt.hasRow())
+		{
+		string refno_rid = dt.Rows[0]["REF_NO"].toString();
+		string billno_rid = dt.Rows[0]["BILL_NO"].toString();
+
+		if (billno_rid.StartsWith("["))
+		{
+		bill_no = billno_rid.Replace("[", "");
+		bill_no = billno_rid.Replace("]", "");
+	}
+
+	var field = fParameters.Where(r => r.RID == refno_rid).FirstOrDefault();
+	if (field != null)
+		{
+		refNo = field.FieldValue;
+	}
+	else
+	{
+	refNo = "";
+	}
+	}
+	else
+	{
+	refNo = "";
+	bill_no = "";
+	}
+
+	#endregion
+
+			*/
+		//GeneretedVoucherBatch(refNo, bill_no);
+
+		StateHasChanged();
+	}//End Init
+
+
+	private async Task doDone()
+	{
+		try
+		{
+			spinnerShow = true;
+			await Task.Delay(1);
+
+			mSession = await sessionService.GetSessionValueAsync();
+			if (mSession != null && mSession.CurrentUser.user_code > 0)
+			{
+			}
+			else
+			{
+				//@inject NavigationManager NavManager
+				NavManager.NavigateTo("/UNAUTH", true);
+
+			}
+
+
+			tempTrnDt = new DataTable();
+			showCancelTrnButton = "Y";
+			showApplyButton_YN = "Y";
+			msg = "";
+			if (vCom.LC_Reference_No.isNullOrEmpty())
+			{
+				msg = "Invalid Reference Number. Reference number should be authorized.";
+				return;
+			}
+
+
+
+
+
+			string DoneAndApplyYN = "N";
+
+			string sql = $@"SELECT para_value FROM FX_Common_parameter WHERE para_id = 'blz_FX_TRN_DoneAndApply_YN'";
+			DataTable dt = dmcData.getDataTable_Ext(sql);
+			if (dt.hasRow())
+			{
+				DoneAndApplyYN = dt.Rows[0][0].toString();
+			}
+
+			if (DoneAndApplyYN.isNullOrEmpty())
+			{
+				DoneAndApplyYN = "N";
+			}
+
+
+			if (DoneAndApplyYN == "Y")
+			{
+				doDoneAndApply();
+			}
+			else
+			{
+				doDoneOnly();
+			}
+
+			spinnerShow = false;
+			await Task.Delay(1);
+
+		}
+		catch (Exception ex)
+		{
+			spinnerShow = false;
+			await Task.Delay(1);
+			msg = ex.Message;
+
+		}
+	}
+
+	private async Task doDoneOnly()
+	{
+		msg = "";
+		string vCode_DoneOnly = "";
+		string vMsg_DoneOnly = "";
+
+		//try
+		//{
+
+		//    DataTable rvDt = await dmcData.doDoneOnly(fMaster, fParameters, VoucherUI, mSession, vCom, operationType, notAppliedBatch_dt,BatchNumber,tempTrnDt);
+		//    if(rvDt.hasRow())
+		//    {
+		//        vCode_DoneOnly = rvDt.Rows[0]["vCode"].toString();
+		//        vMsg_DoneOnly = rvDt.Rows[0]["vMsg"].toString();
+		//    }
+
+
+		//}
+		//catch(Exception ex)
+		//{
+		//    msg = ex.Message;
+		//}
+
+
+
+		try
+		{
+			notAppliedBatch_dt = new DataTable();
+			string isAnySelectedYN = "";
+
+			#region Check Debit/Credit is Equal
+			decimal cr_Total = 0;
+			decimal dr_Total = 0;
+
+			foreach (Charge_Voucher_UI_Entity v in VoucherUI)
+			{
+				if (v.isSelected)
+				{
+					if (isAnySelectedYN.isNullOrEmpty())
+					{
+						isAnySelectedYN = "Y";
+					}
+
+					if (v.dr_cr.toUpper() == "CR")
+					{
+						cr_Total = cr_Total + v.amount_local;
+						v.Total_Cr = cr_Total;
+					}
+					else
+					{
+						dr_Total = dr_Total + v.amount_local;
+						v.Total_Dr = dr_Total;
+					}
+				}
+			}
+
+			if (cr_Total != dr_Total)
+			{
+				msg = "Debit And Credit amount should be exactly same.";
+
+				return;
+			}
+
+			#endregion
+
+			if (isAnySelectedYN != "Y")
+			{
+				notAppliedBatch_dt = dmcData.getNotAppliedVoucherBatch(vCom);
+
+				if (notAppliedBatch_dt.hasRow())
+				{
+					ApplyTrnModalRef.Show();
+					StateHasChanged();
+					return;
+				}
+				else
+				{
+					msg = "Nothing Selected !!";
+					return;
+				}
+			}
+
+
+
+
+
+
+
+
+			bool isNullbranch_code = false;
+			bool isNullAccountNo = false;
+			string voucherDetail = "";
+
+			#region creating voucherInfo String
+			foreach (Charge_Voucher_UI_Entity v in VoucherUI)
+			{
+
+				if (v.isSelected)
+				{
+					if (v.Accountno.Trim().Length <= 0)
+					{
+						isNullAccountNo = true;
+						break;
+					}
+
+					if (v.BranchCode.Trim().Length <= 0)
+					{
+						isNullbranch_code = true;
+						break;
+					}
+					//Added by hira date:21may24
+					if (v.adj_ref_no.isNullOrEmpty())
+					{
+						v.adj_ref_no = "0";
+					}
+
+					// this is working and commented at 10-03-2022
+					//voucherDetail += string.Format(@" # {0} ^ {1} ^ {2}^{3}^{4}", v.charge_code.Trim(),
+					//    v.Accountno.Trim(),
+					//    v.amount_local.toDecimal(2), v.BranchCode.Trim(), v.RID.Trim());
+				}
+
+
+			}
+
+			#endregion
+
+			
+
+
+
+			if (isNullbranch_code)
+			{
+				msg = "Branch Code can not be left blank";
+				return;
+			}
+
+			if (isNullAccountNo)
+			{
+				msg = "Account number can not be left blank";
+				return;
+			}
+
+			
+
+
+			//Added at 10-03-2022
+			voucherDetail = getVoucherinfo();
+			voucherDetail = voucherDetail.Replace(",", "^");
+
+			vCom.VoucherInfo = voucherDetail;
+
+			DataTable dt = await dmcData.DoChargeVoucher(vCom,fMaster);
+
+			if (dt != null && dt.Rows.Count > 0)
+			{
+				string rvMsg = dt.Rows[0]["Transaction_Msg"].toString().Trim();
+				string trnStatus = dt.Rows[0]["Transaction_Status"].toString().Trim();
+
+				if (trnStatus == "1")
+				{
+
+					foreach (var a in VoucherUI)
+					{
+						a.isSelected = false;
+					}
+
+
+
+
+					BatchNumber = dt.Rows[0]["batchno"].toString().Trim();
+					//voucher_Step_2(Trn_BatchNo); // go to step 2 for showing Multi_trn popup
+					DataTable tDt = await dmcData.temporary_transaction_Status(BatchNumber, vCom.LC_Reference_No);
+					if (tDt.hasRow())
+					{
+						/*
+						tempTrnDt = new DataTable();
+						tempTrnDt.Columns.Add("Account No");
+						tempTrnDt.Columns.Add("Batch No");
+						tempTrnDt.Columns.Add("Reference No");
+						tempTrnDt.Columns.Add("Bill No");
+						tempTrnDt.Columns.Add("Dr/Cr");
+						tempTrnDt.Columns.Add("Amount FC");
+						tempTrnDt.Columns.Add("FC Rate");
+						tempTrnDt.Columns.Add("Amount");
+
+						foreach (DataRow dr in tDt.Rows)
+						{
+							DataRow r = tempTrnDt.NewRow();
+							r["Dr/Cr"] = dr["dr_cr"];
+							r["Account No"] = dr["accountno"];
+							r["Amount"] = dr["amount_tk"];
+							r["Batch No"] = dr["batchno"];
+							r["Reference No"] = dr["Reference_No"];
+							r["Bill No"] = dr["bill_no"];
+							r["Amount FC"] = dr["amount_fc"];
+							r["FC Rate"] = dr["fcrate"];
+
+							tempTrnDt.Rows.Add(r);
+						}
+						*/
+
+
+						tempTrnDt = new DataTable();
+						tempTrnDt = dmcData.getTempTrnTableForApplyFromPreviewTrn(tDt);
+
+					}
+
+				}
+				else
+				{
+					msg = rvMsg;
+				}
+
+				ApplyTrnModalRef.Show();
+			}
+			else
+			{
+				msg = "Auto transaction generation failed.Transaction routine does not return anything";
+			}
+
+		}
+		catch (Exception ex)
+		{
+			msg = ex.Message;
+		}
+
+		StateHasChanged();
+	}
+
+	private async Task doDoneAndApply()
+	{
+		msg = "";
+
+		try
+		{
+
+			string isAnySelectedYN = "";
+
+
+			#region Check Debit/Credit is Equal
+			decimal cr_Total = 0;
+			decimal dr_Total = 0;
+
+			foreach (Charge_Voucher_UI_Entity v in VoucherUI)
+			{
+				if (v.isSelected)
+				{
+					if (isAnySelectedYN.isNullOrEmpty())
+					{
+						isAnySelectedYN = "Y";
+					}
+
+					if (v.dr_cr.toUpper() == "CR")
+					{
+						cr_Total = cr_Total + v.amount_local;
+						v.Total_Cr = cr_Total;
+					}
+					else
+					{
+						dr_Total = dr_Total + v.amount_local;
+						v.Total_Dr = dr_Total;
+					}
+				}
+			}
+
+			if (cr_Total != dr_Total)
+			{
+				msg = "Debit And Credit amount should be exactly same.";
+
+				return;
+			}
+
+			#endregion
+
+			if (isAnySelectedYN != "Y")
+			{
+				msg = "Nothing Selected !!";
+				return;
+			}
+
+
+
+			bool isNullbranch_code = false;
+			bool isNullAccountNo = false;
+			string voucherDetail = "";
+
+			#region creating voucherInfo String
+			foreach (Charge_Voucher_UI_Entity v in VoucherUI)
+			{
+
+				if (v.isSelected)
+				{
+					if (v.Accountno.Trim().Length <= 0)
+					{
+						isNullAccountNo = true;
+						break;
+					}
+
+					if (v.BranchCode.Trim().Length <= 0)
+					{
+						isNullbranch_code = true;
+						break;
+					}
+
+					// this is working and commented at 10-03-2022
+					//voucherDetail += string.Format(@" # {0} ^ {1} ^ {2}^{3}^{4}", v.charge_code.Trim(),
+					//v.Accountno.Trim(),
+					//v.amount_local.toDecimal(2), v.BranchCode.Trim(), v.RID.Trim());
+				}
+			}
+
+			#endregion
+
+
+
+			if (isNullbranch_code)
+			{
+				msg = "Branch Code can not be left blank";
+				return;
+			}
+
+			if (isNullAccountNo)
+			{
+				msg = "Account number can not be left blank";
+				return;
+			}
+
+			//Added at 10-03-2022
+			voucherDetail = getVoucherinfo();
+			voucherDetail = voucherDetail.Replace(",", "^");
+
+			vCom.VoucherInfo = voucherDetail;
+
+
+
+
+			DataTable dt = await dmcData.DoTrnAndAppy(vCom);
+
+			if (dt != null && dt.Rows.Count > 0)
+			{
+				vCode = dt.Rows[0]["vCode"].toString().Trim();
+				vMsg = dt.Rows[0]["vMsg"].toString().Trim();
+
+				if (vCode == "1")
+				{
+					foreach (var a in VoucherUI)
+					{
+						a.isSelected = false;
+					}
+
+					BatchNumber = dt.Rows[0]["NewBatchNo"].toString().Trim();
+					msg = $@"{vMsg}. Batch Number > {BatchNumber}";
+				}
+				else
+				{
+					BatchNumber = "";
+					msg = $@"{vMsg}.";
+				}
+			}
+			else
+			{
+				msg = "Transaction Failed !!!";
+			}
+		}
+		catch (Exception ex)
+		{
+			msg = ex.Message;
+		}
+
+		StateHasChanged();
+	}
+
+
+
+
+	void doCalculation(string RID)
+	{
+		try
+		{
+			msg = "";
+			decimal totalCr = 0;
+
+			foreach (Charge_Voucher_UI_Entity v in VoucherUI)
+			{
+				if (v.isSelected)
+				{
+					if (v.dr_cr.toUpper() == "CR")
+					{
+						totalCr += v.amount_local;
+					}
+				}
+			}
+
+			VoucherUI.Where(r => r.RID == RID).FirstOrDefault().amount_local = totalCr;
+		}
+		catch (Exception ex)
+		{
+			msg = ex.Message;
+		}
+	}
+
+	void doFcCal(string RID)
+	{
+		try
+		{
+			msg = "";
+			string vFcYN = VoucherUI.Where(r => r.RID == RID).FirstOrDefault().fcyn;
+			decimal vRate = VoucherUI.Where(r => r.RID == RID).FirstOrDefault().rate;
+			decimal vAmt_tk = VoucherUI.Where(r => r.RID == RID).FirstOrDefault().amount_local;
+			if (vRate > 0 && vAmt_tk > 0)
+			{
+				if (vFcYN == "Y")
+				{
+					VoucherUI.Where(r => r.RID == RID).FirstOrDefault().amount_fc = (vAmt_tk / vRate).toDecimal(4);
+				}
+				else
+				{
+					VoucherUI.Where(r => r.RID == RID).FirstOrDefault().amount_fc = 0;
+				}
+			}
+			else
+			{
+				VoucherUI.Where(r => r.RID == RID).FirstOrDefault().amount_fc = 0;
+			}
+		}
+		catch (Exception ex)
+		{
+			VoucherUI.Where(r => r.RID == RID).FirstOrDefault().amount_fc = 0;
+			msg = ex.Message;
+		}
+	}
+
+	void doLCYCal(string RID)
+	{
+		try
+		{
+			msg = "";
+			string vFcYN = VoucherUI.Where(r => r.RID == RID).FirstOrDefault().fcyn;
+			decimal vRate = VoucherUI.Where(r => r.RID == RID).FirstOrDefault().rate;
+			decimal vAmt_fc = VoucherUI.Where(r => r.RID == RID).FirstOrDefault().amount_fc;
+			if (vRate > 0)
+			{
+				//VoucherUI.Where(r => r.RID == RID).FirstOrDefault().amount_local = (vAmt_fc * vRate).toDecimal(2);
+				VoucherUI.Where(r => r.RID == RID).FirstOrDefault().amount_local = (vAmt_fc * vRate).toDecimal_floor(2);
+			}
+			else
+			{
+				VoucherUI.Where(r => r.RID == RID).FirstOrDefault().amount_local = 0;
+			}
+		}
+		catch (Exception ex)
+		{
+			VoucherUI.Where(r => r.RID == RID).FirstOrDefault().amount_local = 0;
+			msg = ex.Message;
+		}
+	}
+
+
+	public string getAdditionalRemark()
+	{
+		return remarks;
+	}
+
+	public string getVoucherinfo()
+	{
+		return dmcData.getVoucherinfo(VoucherUI);
+
+		/* Working code commented at 10-10-2022
+		string rv = "";
+
+			foreach (Charge_Voucher_UI_Entity v in VoucherUI)
+			{
+				if (v.isSelected)
+				{
+					//VoucherInfo += string.Format(@" # {0} , {1} , {2},{3},{4}", lChargeCode.Text.Trim(),
+					//    lAccountno.Text.Trim(),
+					//    tamount.Text.Trim(), tBranch_code.Text.Trim(), lRID.Text.Trim());
+
+					rv += $@"# {v.charge_code} , {v.Accountno} , {v.amount_local.toDecimal(2)},{v.BranchCode},{v.RID},{v.amount_fc_string.toDecimal(4)}, {v.rate_string.toDecimal(4)}";
+
+				}
+			}
+
+			rv = rv.Replace(",", "^");
+			return rv;
+		*/
+	}
+
+	public async Task doClearSelection()
+	{
+
+		try
+		{
+			msg = "";
+			foreach (Charge_Voucher_UI_Entity v in VoucherUI)
+			{
+				v.isSelected = false;
+			}
+			remarks = "";
+		}
+		catch (Exception ex)
+		{
+			msg = ex.Message;
+
+		}
+	}
+
+	public async Task doRefresh()
+	{
+		try
+		{
+			msg = "";
+			VoucherUI = new List<Charge_Voucher_UI_Entity>();
+			await doInit();
+		}
+		catch (Exception ex)
+		{
+			msg = ex.Message;
+		}
+		StateHasChanged();
+	}
+
+	public async Task doRefresh_InPageY(Voucher_Common_Entity VoucherCommonEntity)
+	{
+		try
+		{
+			msg = "";
+			VoucherUI = new List<Charge_Voucher_UI_Entity>();
+			await doInit();
+			vCom = VoucherCommonEntity;
+		}
+		catch (Exception ex)
+		{
+			msg = ex.Message;
+		}
+		StateHasChanged();
+	}
+
+	//private async Task doApplyTrn()
+	//{
+	//    msg = "";
+	//    try
+	//    {
+	//        DataTable dt = await dmcData.TrnApply(vCom, BatchNumber);
+	//        if (dt.hasRow())
+	//        {
+	//            string rvMsg = dt.Rows[0]["Transaction_Msg"].toString().Trim();
+	//            string trnStatus = dt.Rows[0]["Transaction_Status"].toString().Trim();
+
+	//            msg = rvMsg;
+
+	//            if (trnStatus == "1")
+	//            {
+	//                DataTable tDt = await dmcData.getFullTransactionLegs(vCom, BatchNumber);
+	//                if (tDt.hasRow())
+	//                {
+	//                    tempTrnDt = new DataTable();
+	//                    tempTrnDt.Columns.Add("Dr/Cr");
+	//                    tempTrnDt.Columns.Add("Account No");
+	//                    tempTrnDt.Columns.Add("Amount");
+	//                    tempTrnDt.Columns.Add("Batch No");
+
+	//                    foreach (DataRow dr in tDt.Rows)
+	//                    {
+	//                        DataRow r = tempTrnDt.NewRow();
+	//                        r["Dr/Cr"] = dr["dr_cr"];
+	//                        r["Account No"] = dr["accountno"];
+	//                        r["Amount"] = dr["amount_tk"];
+	//                        r["Batch No"] = dr["batchno"];
+
+	//                        tempTrnDt.Rows.Add(r);
+	//                    }
+
+	//                }
+
+
+	//            }
+	//        }
+	//        else
+	//        {
+	//            msg = "No Transaction found to Apply.";
+	//        }
+	//    }
+	//    catch (Exception ex)
+	//    {
+	//        msg = ex.Message;
+	//    }
+		//}
+
+
+	//public void GeneretedVoucherBatch(string refNo, string bill_no)
+	//{
+	//    //string refNo = "";
+	//    //string bill_no = "";
+	//    BatchDt = new DataTable();
+	//    alreadyGeneretedBatchNo = "";
+
+	//    try
+	//    {
+	//        string tDate = mSession.getSessionValueByToken(mSession, "TDATE");
+	//        string branchCode = mSession.getSessionValueByToken(mSession, "BRANCHCODE");
+	//        string sql = "";
+
+
+
+	//        sql = $@"EXEC dwsp_getGeneretedBatch '{refNo}','{vCom.module_type}','{vCom.Operation_Type}',{mSession.CurrentUser.user_code},'{branchCode}','{tDate}'";
+	//        BatchDt = dmcData.getDataTable_Ext(sql);
+
+	//        if (BatchDt.hasRow())
+	//        {
+	//            foreach (DataRow dr in BatchDt.Rows)
+	//            {
+	//                if (alreadyGeneretedBatchNo.isNullOrEmpty())
+	//                {
+	//                    alreadyGeneretedBatchNo = $@"Already Genereted Batch Numbers Are >> {dr["batchno"].toString()}";
+	//                }
+	//                else
+	//                {
+	//                    alreadyGeneretedBatchNo = $@"{alreadyGeneretedBatchNo} , {dr["batchno"].toString()}";
+	//                }
+	//            }
+	//        }
+	//        else
+	//        {
+	//            alreadyGeneretedBatchNo = "";
+	//        }
+
+
+	//    }
+	//    catch (Exception ex)
+	//    {
+	//        BatchDt = new DataTable();
+	//    }
+
+		//}
+
+
+
+
+}

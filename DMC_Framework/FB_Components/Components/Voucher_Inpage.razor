@@ -1,0 +1,1260 @@
+﻿@using TFEntity
+@using TFEntity.DMC
+@using TFEntity.DMC.Voucher
+@*@using DMC.Data*@
+@using FBUtility
+@using System.Data
+@using System.ComponentModel
+@*@using CustomInputComponent.Pages*@
+@using Blazorise.Components
+@using Login_App.Data
+@using Microsoft.JSInterop
+@using TFEntity.FxTransactions
+@using TFEntity.SessionEntity.Voucher
+@using TF_Common_Logics
+
+
+
+@inject DMC_Service dmcData
+@inject fxSessionService sessionService
+@inject NavigationManager NavManager
+@inject IJSRuntime js
+
+
+
+    @if (inPageYN == "Y")
+    {
+        @*this section for Voucher after creating account*@
+
+
+        <div class="col-sm-2" style="padding:0px;">
+            <table class="table table-borderless table-sm">
+                <tbody>
+                    <tr>
+                        <td>
+                            <Label style="min-height: 35px; min-width: 150px; background-color: lightgrey;">@InPage_AccountNo</Label>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td>
+                            <div class="form-row">
+                                <div class="col-sm-10 text-sm-right">
+                                    @*<select class="form-control" @bind="p.FieldValue" @onfocusout="@(() => oValueChanged(p))">*@
+                                    <select class="form-control" @bind="@selected_op_type">
+                                        @foreach (TrnOpertionType t in ddOpertionType)
+                                        {
+                                            <option value="@t.OptType">@t.OptName</option>
+                                            @if (selected_op_type.isNullOrEmpty())
+                                            {
+                                                selected_op_type = t.OptType;
+                                            }
+                                        }
+                                    </select>
+
+                                </div>
+                                <div class="col-sm-2 text-sm-right">
+                                    @if (SmallSpinnerShow)
+                                    {
+                                        <div class="spinnerSmall"></div>
+                                    }
+                                    else
+                                    {
+                                        <Icon Name="IconName.Sync" style="font-size: 20px; margin-right: 10px; cursor: pointer" @onclick="LoadOperationType" title="Load Operation Type" />
+                                    }
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <div class="form-row">
+                                <div class="col-sm-10 text-sm-right">
+                                    <input @bind="@InPage_FcRate" class="form-control form-control-sm" placeholder="FC Rate" />
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <div class="form-row">
+                                <div class="col-sm-10 text-sm-right">
+                                    <input @bind="@InPage_FcAmount" class="form-control form-control-sm" placeholder="FC Amount" />
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <Button class="btn btn-primary" Clicked="@(() => doLoad())">Load</Button>
+                            @if (SmallSpinnerShow)
+                            {
+                                <div class="spinnerSmall"></div>
+                            }
+
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+
+
+
+            @if (BatchDt.hasRow())
+            {
+                <p style="font-size:15px; color:blue;">Generated Vouchers</p>
+                <span style="@(vCode == "1" ? "color:green;" : vCode == "2" ? "color:#ff8f00;" : "color:red;") font-size:14px; display:block; min-height:20px;">@vMsg</span>
+
+                <table class="table table-sm">
+                    @foreach (DataRow dr in BatchDt.Rows)
+                    {
+                        int countLeg1 = 1;
+                        if (BatchDt.Columns.Contains("CountLeg"))
+                        {
+                            countLeg1 = dr["CountLeg"].toInt32();
+                        }
+                        if (countLeg1 > 0)
+                        {
+                        <tr style="font-size:14px;">
+                            <td>
+
+
+                                @*<span style="text-decoration: underline; cursor:pointer" @onclick="@(args => ViewVoucher(dr["batchno"].toString()))">@dr["batchno"].toString()</span>*@
+                                <span>@dr["batchno"].toString()</span>
+                            </td>
+                            <td>
+
+                                <span style="text-decoration: underline; cursor:pointer" @onclick="@(args => ShowPreviewVoucherModal(dr["batchno"].toString(),dr["tdate"].toDateTime()))">Preview</span>
+                                @*<a href="/ViewChargeVoucher/@getToken(dr["batchno"].toString(),dr["tdate"].toDateTime())" target="_blank">Single</a>*@
+                            </td>
+
+                        </tr>
+                        }
+                        else
+                        {
+                        <tr style="font-size:14px; color:red;" title="this batch is not commited yet">
+                            <td>
+
+
+                                @*<span style="text-decoration: underline; cursor:pointer" @onclick="@(args => ViewVoucher(dr["batchno"].toString()))">@dr["batchno"].toString()</span>*@
+                                <span>@dr["batchno"].toString()</span>
+                            </td>
+                            
+
+                        </tr>
+                        }
+                    }
+                </table>
+            }
+
+        </div>
+        <div class="col-sm-10">
+            @if (!InPage_AccountNo.isNullOrEmpty())
+            {
+                <div>
+                    <span style="color:darkcyan">@AccountBalanceInfo</span>
+                </div>
+
+                @if (ac_status == "OPERATIVE" && ac_PassYN == "Y")
+                {
+                    @if (showChargeVoucherYN == "Y")
+                    {
+                        <DoChargeVoucher @ref="@ChargeVoucher" mSession="@mSession" ReloadYN="Y" BtnDone_ShowYN="Y"
+                                            fMaster="@fMaster" fParameters="@fParameters" operationType="@selected_op_type" vCom="@vCom"></DoChargeVoucher>
+                    }
+                }
+                else
+                {
+                    if (!ac_status_forNotice.isNullOrEmpty())
+                    {
+                        if (!ac_status.isNullOrEmpty())
+                        {
+                            <h5>Account Status is @ac_status</h5>
+                        }
+                        else
+                        {
+                            <h5>Account Status is Undefined !!</h5>
+                        }
+
+                        if (!ac_PassYN.isNullOrEmpty())
+                        {
+                            if (ac_PassYN != "Y")
+                            {
+                                <h6 style="color:red;">Account is not Authorize.</h6>
+                            }
+                        }
+                        else
+                        {
+                            <h6 style="color:red;">Account Authorize Status is undefined.</h6>
+                        }
+                    }
+
+                }
+
+            }
+
+
+        </div>
+    }
+
+
+
+    <Modal @ref="@PreviewVouchermodalRef">
+        <ModalBackdrop />
+        <ModalContent IsCentered="true" Size="ModalSize.ExtraLarge">
+            <ModalHeader>
+                <ModalTitle>Preview Voucher</ModalTitle>
+                <CloseButton Clicked="@HideAutoCompleteModal" />
+            </ModalHeader>
+            <ModalBody>
+
+
+                <ViewChargeVoucher Token="@VoucherToken" previewType="" fMaster="@fMaster"></ViewChargeVoucher>
+
+
+            </ModalBody>
+            <ModalFooter>
+                <Button Color="Color.Secondary" Clicked="@HideAutoCompleteModal">Close</Button>
+                @*<Button Color="Color.Primary" Clicked="@HideModal">Save Changes</Button>*@
+            </ModalFooter>
+        </ModalContent>
+    </Modal>
+
+
+
+
+
+
+@code {
+
+    //[Parameter] public string refNo { get; set; } = "";
+    //[Parameter] public FormMaster fMaster { get; set; } = new FormMaster();
+    //[Parameter] public List<FormFields> fParameters { get; set; } = new List<FormFields>();
+    //[Parameter] public List<FieldValues> ParamValuesList { get; set; } = new List<FieldValues>();
+    //[Parameter] public string IslamicYN { get; set; } = "N";
+
+    [Parameter] public FormMaster fMaster { get; set; } = new FormMaster();
+    [Parameter] public List<FormFields> fParameters { get; set; } = new List<FormFields>();
+    [Parameter] public List<FieldValues> ParamValuesList { get; set; } = new List<FieldValues>();
+    [Parameter] public string IslamicYN { get; set; } = "N";
+    [Parameter] public EventCallback<FormFields> onValueChanged { get; set; }
+    [Parameter] public EventCallback<FormFields> ChangeTextBoxValue { get; set; }
+    [Parameter] public EventCallback<FormFields> ShowModal { get; set; }
+    [Parameter] public EventCallback<FormFields> ShowAutoCompleteModal { get; set; }
+    [Parameter] public string vCode { get; set; } = "0";
+    [Parameter] public string vMsg { get; set; } = "";
+
+    [Parameter] public MySession mSession { get; set; } = new MySession();
+
+    [Parameter] public DataTable BatchDt { get; set; } = new DataTable();
+
+    [Parameter] public string inPageYN { get; set; } = "N";
+    //[Parameter] public Voucher_Common_Entity vCom { get; set; } = new Voucher_Common_Entity();
+    public Voucher_Common_Entity vCom { get; set; } = new Voucher_Common_Entity();
+
+    public Liability_Voucher_Entity liabilityVoucherInfo { get; set; } = new Liability_Voucher_Entity();
+    public string Liability_RefNo { get; set; } = "";
+
+    public DoChargeVoucher ChargeVoucher;
+    DoLiabilityVoucher LiabilityVoucherRef;
+    VoucherData vouData = new VoucherData();
+
+
+
+    List<TrnOpertionType> ddOpertionType = new List<TrnOpertionType>();
+
+    private string _selected_op_type {get;set;} = "";
+
+    public string selected_op_type { 
+        get
+        {
+            return _selected_op_type;
+        } 
+        set
+        {
+            _selected_op_type = value;
+            doLoad();
+        } 
+    }
+
+
+
+
+    //string ExtraComment = "";
+    string showChargeVoucherYN = "N";
+    string showLiabilityVoucherYN = "N";
+
+    public string InPage_Module = "";
+    public string InPage_AccountNo = "";
+
+    private string _InPage_FcRate = "";
+    public string InPage_FcRate
+    {
+        get
+        {
+            return _InPage_FcRate;
+        }
+
+        set
+        {
+            _InPage_FcRate = value;
+            doLoad_InPage_Y();
+            StateHasChanged();
+        }
+    }
+
+
+    private string _InPage_FcAmount = "";
+    public string InPage_FcAmount
+    {
+        get
+        {
+            return _InPage_FcAmount;
+        }
+
+        set
+        {
+            _InPage_FcAmount = value;
+            doLoad_InPage_Y();
+            StateHasChanged();
+        }
+    }
+
+
+    string selectedTab = "";
+
+
+    public bool SmallSpinnerShow { get; set; } = false;
+    public bool DivSpinnerShow { get; set; } = false;
+
+
+
+
+    private Modal PreviewVouchermodalRef;
+    ViewChargeVoucher previewChargeVoucher;
+    public string VoucherToken { get; set; } = "";
+    private void ShowPreviewVoucherModal(string batchNo, DateTime tDate)
+    {
+        try
+        {
+            vCode = "";
+            vMsg = "";
+
+            DataTable dt = dmcData.checkBatchNo(batchNo, tDate);
+            if (dt.hasRow())
+            {
+                string vCode_rv = dt.Rows[0]["vCode"].toString();
+                string vMsg_rv = dt.Rows[0]["vMsg"].toString();
+                if (vCode_rv == "1")
+                {
+                    VoucherToken = getToken(batchNo, tDate);
+                    PreviewVouchermodalRef.Show();
+                }
+                else
+                {
+                    vCode = vCode_rv;
+                    vMsg = vMsg_rv;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            vCode = "-1";
+            vMsg = ex.Message;
+        }
+        StateHasChanged();
+
+    }
+    private void HideAutoCompleteModal()
+    {
+        PreviewVouchermodalRef.Hide();
+    }
+
+
+
+
+    public string ac_status_forNotice { get; set; } = "";
+    public string ac_status { get; set; } = "OPERATIVE";
+    public string ac_PassYN { get; set; } = "Y";
+    public string alreadyGeneretedBatchNo { get; set; } = "";
+
+    public string AccountBalanceInfo { get; set; } = "";
+
+
+    private void oValueChanged(FormFields p)
+    {
+        try
+        {
+            if (p.FieldIndex.In(1, 2))
+            {
+                string selectedModule = fParameters.Where(r => r.FieldIndex == 0).FirstOrDefault().FieldValue;
+                string refNo = fParameters.Where(r => r.FieldIndex == 1).FirstOrDefault().FieldValue;
+                string op_type = fParameters.Where(r => r.FieldIndex == 2).FirstOrDefault().FieldValue;
+
+                SetAccountStatus(refNo, selectedModule);
+
+            }
+
+            onValueChanged.InvokeAsync(p);
+            doLoad();
+        }
+        catch (Exception ex)
+        {
+            vMsg = ex.Message;
+        }
+    }
+
+
+    private void TextBoxValueChanged(FormFields p)
+    {
+        ChangeTextBoxValue.InvokeAsync(p);
+    }
+
+    private void ShowModalPopup(FormFields p)
+    {
+        ShowModal.InvokeAsync(p);
+    }
+
+    private void ShowAutoCompleteModalPopup(FormFields p)
+    {
+        ShowAutoCompleteModal.InvokeAsync(p);
+    }
+
+
+
+
+
+
+
+    public async Task LoadOperationType()
+    {
+        //1.VoucherModule >> PAD
+        //2.AccountNo >>> PAD NO
+        //3.OperationType >>
+
+        try
+        {
+            SmallSpinnerShow = true;
+            await Task.Delay(1);
+
+            //ExtraComment = "";
+            InPage_AccountNo = "";
+
+            string ExtraValue1 = "";
+            string ExtraValue2 = "";
+            string ExtraValue3 = "";
+            string ExtraValue4 = "";
+            string ExtraValue5 = "";
+
+
+
+            string sql = "";
+            DataTable dt = new DataTable();
+
+            //sql = $@"exec dwsp_getInPageVoucherInfo '{fMaster.FormID}','{fMaster.QueryString}'";
+            //dt = dmcData.getDataTable_Ext(sql);
+
+            dt = dmcData.dwsp_getInPageVoucherInfo(fMaster);
+
+
+            if (dt.hasRow())
+            {
+                InPage_Module = dt.Rows[0]["Module"].toString();
+                if (dt.Rows[0]["Account_ValueType"].toString() == "FIELD")
+                {
+                    string rid = dt.Rows[0]["AccountNo"].toString();
+
+                    var field = fParameters.Where(r => r.RID == rid).FirstOrDefault();
+                    if (field.FieldDataType.toUpper().In("DATE", "DATETIME", "TIMESTAMP"))
+                    {
+                        InPage_AccountNo = field.FieldDateValue.ToString("dd-MMM-yyyy");
+                    }
+                    else
+                    {
+                        InPage_AccountNo = field.FieldValue;
+                    }
+
+
+
+                    if (dt.Columns.Contains("Extra1"))
+                    {
+                        string rid1 = dt.Rows[0]["Extra1"].toString();
+
+                        var field1 = fParameters.Where(r => r.RID == rid1).FirstOrDefault();
+                        if (field1.FieldDataType.toUpper().In("DATE", "DATETIME", "TIMESTAMP"))
+                        {
+                            ExtraValue1 = field1.FieldDateValue.ToString("dd-MMM-yyyy");
+                        }
+                        else
+                        {
+                            ExtraValue1 = field1.FieldValue;
+                        }
+                    }
+
+                    if (dt.Columns.Contains("Extra2"))
+                    {
+                        string rid2 = dt.Rows[0]["Extra2"].toString();
+
+                        var field2 = fParameters.Where(r => r.RID == rid2).FirstOrDefault();
+                        if (field2.FieldDataType.toUpper().In("DATE", "DATETIME", "TIMESTAMP"))
+                        {
+                            ExtraValue2 = field2.FieldDateValue.ToString("dd-MMM-yyyy");
+                        }
+                        else
+                        {
+                            ExtraValue2 = field2.FieldValue;
+                        }
+                    }
+
+
+                    if (dt.Columns.Contains("Extra3"))
+                    {
+                        string rid3 = dt.Rows[0]["Extra3"].toString();
+
+                        var field3 = fParameters.Where(r => r.RID == rid3).FirstOrDefault();
+                        if (field3.FieldDataType.toUpper().In("DATE", "DATETIME", "TIMESTAMP"))
+                        {
+                            ExtraValue3 = field3.FieldDateValue.ToString("dd-MMM-yyyy");
+                        }
+                        else
+                        {
+                            ExtraValue3 = field3.FieldValue;
+                        }
+                    }
+
+
+                    if (dt.Columns.Contains("Extra4"))
+                    {
+                        string rid4 = dt.Rows[0]["Extra4"].toString();
+
+                        var field4 = fParameters.Where(r => r.RID == rid4).FirstOrDefault();
+                        if (field4.FieldDataType.toUpper().In("DATE", "DATETIME", "TIMESTAMP"))
+                        {
+                            ExtraValue4 = field4.FieldDateValue.ToString("dd-MMM-yyyy");
+                        }
+                        else
+                        {
+                            ExtraValue4 = field4.FieldValue;
+                        }
+                    }
+
+
+                    if (dt.Columns.Contains("Extra5"))
+                    {
+                        string rid5 = dt.Rows[0]["Extra5"].toString();
+
+                        var field5 = fParameters.Where(r => r.RID == rid5).FirstOrDefault();
+                        if (field5.FieldDataType.toUpper().In("DATE", "DATETIME", "TIMESTAMP"))
+                        {
+                            ExtraValue5 = field5.FieldDateValue.ToString("dd-MMM-yyyy");
+                        }
+                        else
+                        {
+                            ExtraValue5 = field5.FieldValue;
+                        }
+                    }
+
+                    if (!ExtraValue1.isNullOrEmpty())
+                    {
+                        InPage_AccountNo = $@"{InPage_AccountNo}${ExtraValue1}";
+                    }
+                    if (!ExtraValue2.isNullOrEmpty())
+                    {
+                        InPage_AccountNo = $@"{InPage_AccountNo}${ExtraValue2}";
+                    }
+                    if (!ExtraValue3.isNullOrEmpty())
+                    {
+                        InPage_AccountNo = $@"{InPage_AccountNo}${ExtraValue3}";
+                    }
+                    if (!ExtraValue4.isNullOrEmpty())
+                    {
+                        InPage_AccountNo = $@"{InPage_AccountNo}${ExtraValue4}";
+                    }
+                    if (!ExtraValue5.isNullOrEmpty())
+                    {
+                        InPage_AccountNo = $@"{InPage_AccountNo}${ExtraValue5}";
+                    }
+
+
+
+                }
+            }
+
+
+            vCom = new Voucher_Common_Entity();
+            BatchDt = new DataTable();
+            selected_op_type = "";
+            //ExtraComment = "";
+            vMsg = "";
+            showChargeVoucherYN = "N";
+
+            string tDate = mSession.getSessionValueByToken(mSession, "TDATE");
+            //string refNo = fParameters.Where(r => r.Ref_Field_YN == "Y").FirstOrDefault().FieldValue;
+
+            //sql = $@"exec dwsp_get_OperationType '{InPage_Module}','{InPage_AccountNo}', '{tDate}'";
+            //dt = dmcData.getDataTable_Ext(sql);
+
+            dt = dmcData.dwsp_get_OperationType(InPage_Module, InPage_AccountNo, tDate,fMaster);
+
+            if (dt.hasRow())
+            {
+                ddOpertionType = dt.ToConvetList<TrnOpertionType>();
+            }
+            else
+            {
+                ddOpertionType = new List<TrnOpertionType>();
+            }
+
+
+            /*
+            sql = $@"exec dwsp_get_Account_Status '{InPage_AccountNo}','{fMaster.lc_type_code}','{InPage_Module}'";
+            dt = dmcData.getDataTable_Ext(sql);
+                if (dt.hasRow())
+                {
+                ac_status = dt.Rows[0]["status"].toString();
+            }
+            */
+            SetAccountStatus(InPage_AccountNo, InPage_Module);
+
+
+            SetAccountBalanceInfo(InPage_AccountNo, InPage_Module);
+
+
+            //ChargeVoucher.doRefresh();
+        }
+        catch (Exception ex)
+        {
+            vMsg = ex.Message;
+            ddOpertionType = new List<TrnOpertionType>();
+        }
+
+        SmallSpinnerShow = false;
+        await Task.Delay(1);      // changes are flushed again
+
+        StateHasChanged();
+    }
+
+
+    private async Task SetAccountStatus(string AccountNO, string module)
+    {
+        try
+        {
+
+            //string sql = $@"exec dwsp_get_Account_Status '{AccountNO}','{fMaster.lc_type_code}','{module}'";
+            //DataTable dt = dmcData.getDataTable_Ext(sql);
+
+            //string lc_type_code = fParameters.Where(r => r.FieldIndex == 2).FirstOrDefault().FieldValue;
+
+
+            DataTable dt = dmcData.dwsp_get_Account_Status(AccountNO, fMaster, module);
+
+
+            if (dt.hasRow())
+            {
+                ac_status = dt.Rows[0]["status"].toString().Trim();
+                ac_PassYN = dt.Rows[0]["PassYN"].toString().Trim();
+            }
+            else
+            {
+                ac_status = "";
+                ac_PassYN = "";
+            }
+        }
+        catch (Exception ex)
+        {
+            ac_status = ex.Message;
+        }
+
+        StateHasChanged();
+
+    }
+
+
+    public async Task doRefresh()
+    {
+        try
+        {
+            if (ChargeVoucher != null)
+            {
+                ChargeVoucher.doRefresh();
+                //ddOpertionType = new List<TrnOpertionType>();
+                //BatchDt = new DataTable();
+                //vCom = new Voucher_Common_Entity();
+                //StateHasChanged();
+            }
+
+
+
+            InPage_AccountNo = "";
+            alreadyGeneretedBatchNo = "";
+            LoadOperationType();
+            BatchDt = new DataTable();
+            vCom = new Voucher_Common_Entity();
+            StateHasChanged();
+
+        }
+        catch (Exception ex)
+        {
+            InPage_AccountNo = "";
+            alreadyGeneretedBatchNo = "";
+            ddOpertionType = new List<TrnOpertionType>();
+            BatchDt = new DataTable();
+            vCom = new Voucher_Common_Entity();
+
+            //StateHasChanged();
+        }
+    }
+
+
+    public string getVoucherinfo()
+    {
+        string rv = "";
+        if (ChargeVoucher != null)
+        {
+            rv = ChargeVoucher.getVoucherinfo();
+        }
+        else
+        {
+            rv = "";
+        }
+        return rv;
+    }
+
+
+    public async Task doLoad()
+    {
+
+        try
+        {
+            mSession = await sessionService.GetSessionValueAsync();
+            if (mSession != null && mSession.CurrentUser.user_code > 0)
+            {
+            }
+            else
+            {
+                //@inject NavigationManager NavManager
+                NavManager.NavigateTo("/UNAUTH", true);
+
+            }
+
+
+            vCode = "";
+            vMsg = "";
+            SmallSpinnerShow = true;
+            await Task.Delay(1);
+            ac_status_forNotice = "";
+
+            if (inPageYN == "Y")
+            {
+                //TRN after opening account
+
+                showChargeVoucherYN = "Y";
+                showLiabilityVoucherYN = "N";
+                ac_status_forNotice = InPage_AccountNo;
+                SetAccountStatus(InPage_AccountNo, InPage_Module);
+                doLoad_InPage_Y();
+            }
+            else
+            {
+                //independent TRN Screen
+
+                string tref_No = fParameters.Where(r => r.FieldIndex == 1).FirstOrDefault().FieldValue;
+                string tModule = fParameters.Where(r => r.FieldIndex == 0).FirstOrDefault().FieldValue;
+                ac_status_forNotice = tref_No;
+                SetAccountStatus(tref_No, tModule);
+                string op_type = fParameters.Where(r => r.FieldIndex == 2).FirstOrDefault().FieldValue;
+
+                if (op_type.In("L", "RL", "I", "D","RLL","IA","DA"))
+                {
+                    showChargeVoucherYN = "N";
+                    showLiabilityVoucherYN = "Y";
+                }
+                else
+                {
+                    showChargeVoucherYN = "Y";
+                    showLiabilityVoucherYN = "N";
+                }
+
+
+                doLoad_InPage_N();
+                if (ChargeVoucher == null)
+                {
+                    await Task.Delay(1);
+                    doLoad_InPage_N();
+                }
+
+
+            }
+        }
+        catch (Exception ex)
+        {
+
+        }
+
+        SmallSpinnerShow = false;
+        await Task.Delay(1);
+
+        StateHasChanged();
+    }
+
+
+    private void doLoad_InPage_Y()
+    {
+        //For TRN after opening account
+        try
+        {
+            vCom = new Voucher_Common_Entity();
+            BatchDt = new DataTable();
+            //ExtraComment = "";
+
+            string selectedModule = "";
+            string refNo = "";
+            string op_type = "";
+            decimal fc_rate = 0;
+            decimal fc_amount = 0;
+
+
+            //selectedModule = fMaster.Module;
+            selectedModule = InPage_Module;
+            //refNo = fParameters.Where(r => r.Ref_Field_YN == "Y").FirstOrDefault().FieldValue;
+            refNo = InPage_AccountNo;
+            op_type = selected_op_type;
+
+            if (!InPage_FcRate.isNullOrEmpty())
+            {
+                try
+                {
+                    fc_rate = InPage_FcRate.toDecimal(4);
+                }
+                catch (Exception ex)
+                {
+                    fc_rate = 0;
+                    vCode = "0";
+                    vMsg = "Invalid Rate Value";
+                    return;
+                }
+            }
+
+            if (!InPage_FcAmount.isNullOrEmpty())
+            {
+                try
+                {
+                    fc_amount = InPage_FcAmount.toDecimal(4);
+                }
+                catch (Exception ex)
+                {
+                    fc_amount = 0;
+                    vCode = "0";
+                    vMsg = "Invalid FC Amount Value";
+                    return;
+                }
+            }
+
+            string tDate = mSession.getSessionValueByToken(mSession, "TDATE");
+            string branchCode = mSession.getSessionValueByToken(mSession, "BRANCHCODE");
+            string sql = "";
+
+            //string sql = $@"EXEC dwsp_get_VoucherData '{selectedModule}','{refNo}','{tDate}','{branchCode}',''";
+            //DataTable dt = dmcData.getDataTable_Ext(sql);
+
+            //DataTable dt = dmcData.dwsp_get_VoucherData(selectedModule, refNo, tDate, branchCode, "", fMaster);
+            DataTable dt = dmcData.dwsp_get_VoucherData(selectedModule, refNo, tDate, branchCode, op_type, fMaster);
+
+
+            if (dt.hasRow())
+            {
+                vouData = dt.ToConvetList<VoucherData>().ToList()[0];
+
+                fMaster.Module = vouData.ModuleType;
+                fMaster.lc_type_code = vouData.LcTypeCode;
+                //fMaster.charge_voucher_opType = op_type;
+                if (ChargeVoucher != null)
+                {
+                    ChargeVoucher.operationType = op_type;
+                }
+
+
+
+
+                vCom.Branch_Code = mSession.generalInfo.branch_code;
+                vCom.Server_Date = mSession.ServerDate;
+                vCom.User_Code = mSession.CurrentUser.user_code;
+                vCom.LC_Reference_No = vouData.ReferenceNo;
+                vCom.LC_Type_Code = vouData.LcTypeCode;
+                vCom.module_type = vouData.ModuleType;
+                vCom.Bill_Ac_No = vouData.BillNo;
+                vCom.Amount_FC = fc_amount.toDecimal(4) > 0 ? fc_amount.toDecimal(4) : vouData.AmountFC.toDecimal(4);
+                vCom.Curr_Code = vouData.CurrCode;
+                vCom.FC_Rate = fc_rate > 0 ? fc_rate : vouData.Rate;
+                vCom.Operation_Type = op_type;
+                vCom.FCRate_Type = vouData.BillTypeCode;
+                vCom.Customer = vouData.Customer;
+                vCom.Bank_Code = "";
+                //vCom.VoucherInfo =
+                //vCom.CustomerRemark = ExtraComment;
+                vCom.AddMoreRemarkYN = "Y";
+                vCom.Current_FCRate_AppliedYN = "N";
+                vCom.Account_Wise_CurrencyYN = "N";
+
+
+                //_InPage_FcAmount = vCom.Amount_FC.toString();
+
+
+
+            }
+            else
+            {
+
+                vouData = new VoucherData();
+                //fMaster.Module = "N";
+                //fMaster.lc_type_code = "N";
+                ////fMaster.charge_voucher_opType = "N";
+                //ChargeVoucher.operationType = "N";
+                vCom.LC_Reference_No = "";
+
+                vCode = "0";
+                vMsg = "Failed to Load Voucher Data.";
+
+            }
+
+
+
+            #region already generated voucher
+
+            //sql = $@"EXEC dwsp_getGeneretedBatch '{refNo}','{selectedModule}','{op_type}',{mSession.CurrentUser.user_code},'{branchCode}','{tDate}'";
+            //BatchDt = dmcData.getDataTable_Ext(sql);
+
+            BatchDt = dmcData.dwsp_getGeneretedBatch(refNo, selectedModule, op_type, mSession, branchCode, tDate, fMaster);
+
+            alreadyGeneretedBatchNo = "";
+
+            if (BatchDt.hasRow())
+            {
+                foreach (DataRow dr in BatchDt.Rows)
+                {
+                    if (alreadyGeneretedBatchNo.isNullOrEmpty())
+                    {
+                        alreadyGeneretedBatchNo = $@"Already Genereted Batch Numbers Are >> {dr["batchno"].toString()}";
+                    }
+                    else
+                    {
+                        alreadyGeneretedBatchNo = $@"{alreadyGeneretedBatchNo} , {dr["batchno"].toString()}";
+                    }
+                }
+            }
+            else
+            {
+                alreadyGeneretedBatchNo = "";
+            }
+
+
+
+            #endregion
+
+            if (ChargeVoucher != null)
+            {
+                ChargeVoucher.doRefresh_InPageY(vCom);
+            }
+        }
+        catch (Exception ex)
+        {
+            BatchDt = new DataTable();
+        }
+        StateHasChanged();
+    }
+
+    private async Task doLoad_InPage_N()
+    {
+
+        try
+        {
+            vCom = new Voucher_Common_Entity();
+            //selected_op_type = "";
+            BatchDt = new DataTable();
+            //ExtraComment = "";
+
+            string selectedModule = "";
+            string refNo = "";
+            string op_type = "";
+            decimal fc_rate = 0;
+
+            if (!fParameters.Where(r => r.RID == "FX_TRN8").FirstOrDefault().FieldValue.isNullOrEmpty())
+            {
+                try
+                {
+                    fc_rate = fParameters.Where(r => r.RID == "FX_TRN8").FirstOrDefault().FieldValue.toDecimal(4);
+                }
+                catch (Exception ex)
+                {
+                    fc_rate = 0;
+                    vCode = "0";
+                    vMsg = "Invalid Rate Value";
+                    return;
+                }
+            }
+
+
+            string sql = "";
+            DataTable dt = new DataTable();
+
+
+            selectedModule = fParameters.Where(r => r.FieldIndex == 0).FirstOrDefault().FieldValue;
+            refNo = fParameters.Where(r => r.FieldIndex == 1).FirstOrDefault().FieldValue;
+            op_type = fParameters.Where(r => r.FieldIndex == 2).FirstOrDefault().FieldValue;
+
+            SetAccountStatus(refNo, selectedModule);
+
+
+
+            Liability_RefNo = fParameters.Where(r => r.FieldIndex == 1).FirstOrDefault().FieldValue;
+
+
+            string tDate = mSession.getSessionValueByToken(mSession, "TDATE");
+            string branchCode = mSession.getSessionValueByToken(mSession, "BRANCHCODE");
+
+            if (op_type.In("L", "RL", "I", "D", "RLL","IA","DA"))
+            {
+                #region Liability
+                ////EXEC wsp_get_VoucherData_Liabi 'LC','093621010040','L','2021-01-03'
+                //sql = $@"EXEC dwsp_get_VoucherData_Liabi '{selectedModule}','{Liability_RefNo}','{op_type}','{tDate}'";
+                //dt = dmcData.getDataTable_Ext(sql);
+
+                dt = dmcData.dwsp_get_VoucherData_Liabi(selectedModule, Liability_RefNo, op_type, tDate);
+
+                if (dt.hasRow())
+                {
+                    liabilityVoucherInfo = dt.ToConvetList<Liability_Voucher_Entity>().ToList()[0];
+
+
+                    liabilityVoucherInfo.bill_no = dt.Rows[0]["BillNo"].toString();
+                    liabilityVoucherInfo.Branch_code = dt.Rows[0]["BranchCode"].toString();
+                    liabilityVoucherInfo.customer = dt.Rows[0]["Customer"].toString();
+                    liabilityVoucherInfo.user_code = dt.Rows[0]["UserCode"].toInt32();
+                    liabilityVoucherInfo.Sub_Module_Code = dt.Rows[0]["LcTypeCode"].toString();
+                    liabilityVoucherInfo.Module_Type = dt.Rows[0]["ModuleType"].toString();
+                    liabilityVoucherInfo.Operation_Type = dt.Rows[0]["OperationType"].toString();
+
+                    liabilityVoucherInfo.gl_dr_accountno = dt.Rows[0]["gl_dr_accountno"].toString();
+                    liabilityVoucherInfo.gl_cr_accountno = dt.Rows[0]["gl_cr_accountno"].toString();
+
+                    liabilityVoucherInfo.Lc_No = dt.Rows[0]["ReferenceNo"].toString();
+                    liabilityVoucherInfo.Tdate = dt.Rows[0]["Tdate"].toDateTime();
+                    liabilityVoucherInfo.refdate = dt.Rows[0]["Refdate"].toDateTime();
+                    liabilityVoucherInfo.trn_code = dt.Rows[0]["TrnCode"].toString();
+                    liabilityVoucherInfo.amount_tk = dt.Rows[0]["AmountLCY"].toDecimal(2);
+                    liabilityVoucherInfo.curr_code = dt.Rows[0]["CurrCode"].toString();
+                    liabilityVoucherInfo.Amount_fc = dt.Rows[0]["AmountFC"].toDecimal(4);
+                    liabilityVoucherInfo.fcrate = dt.Rows[0]["Rate"].toDecimal(4);
+                    liabilityVoucherInfo.Module = dt.Rows[0]["Module"].toString();
+                    liabilityVoucherInfo.textremarks = dt.Rows[0]["TextRemarks"].toString();
+
+                    liabilityVoucherInfo.Operation_Name = dt.Rows[0]["Operation_Name"].toString();
+
+                    liabilityVoucherInfo.BatchNo = dt.Rows[0]["BatchNo"].toString();
+                    liabilityVoucherInfo.CustomerName = dt.Rows[0]["CustomerName"].toString();
+                    liabilityVoucherInfo.CustomerAddress = dt.Rows[0]["CustomerAddress"].toString();
+                    liabilityVoucherInfo.gl_dr_accountno_Name = dt.Rows[0]["gl_dr_accountno_Name"].toString();
+                    liabilityVoucherInfo.gl_cr_accountno_Name = dt.Rows[0]["gl_cr_accountno_Name"].toString();
+
+                    liabilityVoucherInfo.vCode = "";
+                    liabilityVoucherInfo.vMsg = "";
+
+
+
+
+                    fMaster.Module = vouData.ModuleType;
+                    fMaster.lc_type_code = vouData.LcTypeCode;
+                    //fMaster.charge_voucher_opType = op_type;
+
+                }
+                else
+                {
+
+                    liabilityVoucherInfo = new Liability_Voucher_Entity();
+                    vCode = "0";
+                    vMsg = $@"Failed to Load Voucher Data. for Reference number ({Liability_RefNo})";
+                }
+                #endregion Liability
+            }
+            else
+            {
+                #region changeVocuher
+
+                //sql = $@"EXEC dwsp_get_VoucherData '{selectedModule}','{refNo}','{tDate}','{branchCode}',''";
+                //dt = dmcData.getDataTable_Ext(sql);
+
+                dt = dmcData.dwsp_get_VoucherData(selectedModule, refNo, tDate, branchCode, op_type, fMaster);
+
+                if (dt.hasRow())
+                {
+                    vouData = dt.ToConvetList<VoucherData>().ToList()[0];
+
+                    vouData.Rate = fc_rate > 0 ? fc_rate : vouData.Rate;
+
+                    fMaster.Module = vouData.ModuleType;
+                    fMaster.lc_type_code = vouData.LcTypeCode;
+                    fMaster.charge_voucher_opType = op_type;
+                    if (ChargeVoucher != null)
+                    {
+                        ChargeVoucher.operationType = op_type;
+                    }
+
+
+                }
+                else
+                {
+
+                    vouData = new VoucherData();
+                    //fMaster.Module = "N";
+                    //fMaster.lc_type_code = "N";
+                    //fMaster.charge_voucher_opType = "N";
+                    //ChargeVoucher.operationType = "N";
+
+                    vCom.LC_Reference_No = "";
+
+                    vCode = "0";
+                    vMsg = "Failed to Load Voucher Data.";
+
+                }
+                #endregion
+            }
+
+
+
+            #region already generated voucher
+
+            //sql = $@"EXEC dwsp_getGeneretedBatch '{refNo}','{selectedModule}','{op_type}',{mSession.CurrentUser.user_code},'{branchCode}','{tDate}'";
+            //BatchDt = dmcData.getDataTable_Ext(sql);
+
+            BatchDt = dmcData.dwsp_getGeneretedBatch(refNo, selectedModule, op_type, mSession, branchCode, tDate, fMaster);
+
+            alreadyGeneretedBatchNo = "";
+            if (BatchDt.hasRow())
+            {
+                foreach (DataRow dr in BatchDt.Rows)
+                {
+                    if (alreadyGeneretedBatchNo.isNullOrEmpty())
+                    {
+                        alreadyGeneretedBatchNo = $@"Already Genereted Batch Numbers Are >> {dr["batchno"].toString()}";
+                    }
+                    else
+                    {
+                        alreadyGeneretedBatchNo = $@"{alreadyGeneretedBatchNo} , {dr["batchno"].toString()}";
+                    }
+                }
+            }
+            else
+            {
+                alreadyGeneretedBatchNo = "";
+            }
+            #endregion
+
+            if (ChargeVoucher != null)
+            {
+                ChargeVoucher.doRefresh();
+            }
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+
+        }
+    }
+
+
+
+    public string getToken(string batchNo, DateTime tdate)
+    {
+        string rv = "";
+        try
+        {
+            string module = inPageYN == "Y" ? fMaster.Module : fParameters.Where(r => r.FieldIndex == 0).FirstOrDefault().FieldValue;
+            string tDate_str = tdate.ToString("dd-MMM-yyyy");
+            //string branch_code = mSession.getSessionValueByToken(mSession, "BRANCHCODE");
+
+            string formid = fMaster.FormID;
+
+            rv = $@"{batchNo}~{tDate_str}~{module}~{formid}";
+        }
+        catch (Exception ex)
+        {
+            rv = "";
+        }
+
+        return rv;
+    }
+
+
+    private void DoSync(FormFields p)
+    {
+        oValueChanged(p);
+    }
+
+
+    public async Task doClearAll()
+    {
+        try
+        {
+            ddOpertionType = new List<TrnOpertionType>();
+            BatchDt = new DataTable();
+            vCom = new Voucher_Common_Entity();
+        }
+        catch (Exception ex)
+        {
+
+        }
+    }
+
+
+    public void PreviewVoucher(string batchNo, DateTime tdate)
+    {
+
+
+    }
+
+
+
+    private void OnSelectedTabChanged(string name)
+    {
+        try
+        {
+            selectedTab = name;
+            if (name == "VOUCHER")
+            {
+                //reloadVoucher();
+                StateHasChanged();
+            }
+        }
+        catch (Exception ex)
+        { }
+    }
+
+
+    private async Task SetAccountBalanceInfo(string AccountNO, string module)
+    {
+        try
+        {
+
+            DataTable dt = dmcData.dwsp_get_Account_Bal_Info(AccountNO, fMaster, module,mSession);
+
+
+            if (dt.hasRow())
+            {
+                AccountBalanceInfo = dt.Rows[0]["Bal_Info_Text"].toString();
+            }
+            else
+            {
+                AccountBalanceInfo = "";
+            }
+        }
+        catch (Exception ex)
+        {
+            AccountBalanceInfo = ex.Message;
+        }
+
+        StateHasChanged();
+    }
+
+
+
+}

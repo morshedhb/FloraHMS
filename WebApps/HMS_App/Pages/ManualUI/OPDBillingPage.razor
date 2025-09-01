@@ -1,0 +1,532 @@
+﻿@page "/OPDBillingPage"
+@page "/OPDBillingPage/{regId:int?}"
+
+@using FBUtility
+@using FB_DB_Query
+@using Login_App.Data
+@using System.Data
+@using TFEntity
+@using TFEntity.DMC
+@using HMS_App.Pages.DTO
+@using HMS_App.Services
+@using Blazorise
+@using Microsoft.AspNetCore.WebUtilities
+
+
+@inject IJSRuntime JS
+@inject NavigationManager navigationManager
+@inject FormSettings formSettings
+@inject fxSessionService sessionService
+
+
+
+@code {
+    private string PageTitle = "OPD Billing";
+}
+
+<PageTitle>@PageTitle</PageTitle>
+
+<style>
+    
+</style>
+
+<div class="container-fluid p-3 bg-white rounded shadow-sm">
+
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0">OP Invoice</h5>
+        @* @onclick="NavigateToPatientSearch" *@
+            <div class="col-md-2">
+                
+            <label @onclick="NavigateToPatientSearch">UHID</label>
+            <input class="form-control form-control-sm" @bind="RegNo" @onkeyup="HandleKeyUp" />
+            </div>
+            <div class="col-md-2 align-self-end">
+                <button class="btn btn-sm btn-info">Notes</button>
+            </div>
+            <div class="col-md-2">
+                <label >Visit No</label>
+                <select class="form-control form-control-sm">
+                    <option>Select</option>
+                </select>
+            </div>
+        
+        <div>
+            <button class="btn btn-sm btn-secondary me-1">New</button>
+            <button class="btn btn-sm btn-outline-secondary me-1">Print</button>
+            <button class="btn btn-sm btn-primary">Save</button>
+        </div>
+    </div>
+
+
+
+    <!-- Patient + Invoice + Payer + Other Details -->
+    <div class="row g-3">
+
+        <!-- Patient Details -->
+        <div class="col-md-3">
+            <div class="card card-body p-2 h-100">
+                <h6 class="border-bottom pb-1 mb-2">Patient Details</h6>
+
+                <div class="border rounded p-2">
+                    
+                    <div class="text-center">
+                        <img src="https://via.placeholder.com/100"
+                             class="img-fluid rounded-circle mb-2"
+                             style="border-width:0px; height:75px; width:75px;" />
+                    </div>
+
+                    <div>
+                        @((MarkupString)patientDetailsByIdList.FirstOrDefault()?.PatientName)
+                        <br />
+                        @patientDetailsByIdList.FirstOrDefault()?.GenderAge
+                        <br />
+                        @patientDetailsByIdList.FirstOrDefault()?.CityName @patientDetailsByIdList.FirstOrDefault()?.StateName
+
+                        <br />
+                        @if (!string.IsNullOrEmpty(patientDetailsByIdList.FirstOrDefault()?.BedNo))
+                        {
+                            <span>BedNo: @patientDetailsByIdList.FirstOrDefault()?.BedNo</span>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Invoice Details -->
+        <div class="col-md-3">
+            <div class="card card-body p-2 h-100">
+                <h6 class="border-bottom pb-1 mb-2">Invoice Details</h6>
+
+                <label>Year</label>
+                <InputText @bind-Value="InvoiceYear" class="form-control form-control-sm mb-1" />
+
+                <label>Type</label>
+                <InputText @bind-Value="InvoiceType" class="form-control form-control-sm mb-1" />
+
+                <label>Invoice #</label>
+                <InputText @bind-Value="InvoiceNumber" class="form-control form-control-sm mb-1" />
+
+                <label>Date</label>
+                <InputDate @bind-Value="InvoiceDate" class="form-control form-control-sm"
+                           style="line-height:normal!important" />
+            </div>
+        </div>
+
+        <!-- Payer Details -->
+        <div class="col-md-3">
+            <div class="card card-body p-2 h-100">
+                <h6 class="border-bottom pb-1 mb-2">Payer Details</h6>
+                <label >Type</label>
+                <select class="form-control form-control-sm mb-1">
+                    <option>Direct Patient</option>
+                </select>
+                <label >Payer *</label>
+                <input class="form-control form-control-sm mb-1" />
+                <label >Sponsor *</label>
+                <input class="form-control form-control-sm mb-1" />
+                <label >Network</label>
+                <input class="form-control form-control-sm" />
+            </div>
+        </div>
+
+        <!-- Other Details -->
+        <div class="col-md-3">
+            <div class="card card-body p-2 h-100">
+                <h6 class="border-bottom pb-1 mb-2">Other Details</h6>
+                <label >Prescribing Doctor *</label>
+                <input class="form-control form-control-sm mb-1" />
+                <label >Referred Type</label>
+                <input class="form-control form-control-sm mb-1" />
+                <label >Referred By Name</label>
+                <select class="form-control form-control-sm mb-1">
+                    <option>Select</option>
+                </select>
+                <label >Source *</label>
+                <input class="form-control form-control-sm" />
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    
+
+    <div>
+    <!-- Nav Tabs -->
+        <ul class="nav nav-tabs mt-3" id="invoiceTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <label class="nav-link active" id="service-tab" data-bs-toggle="tab" data-bs-target="#service"
+                        type="button" role="tab" aria-controls="service" aria-selected="true">
+                    Service
+                </label>
+            </li>
+            <li class="nav-item" role="presentation">
+                <label class="nav-link" id="payment-tab" data-bs-toggle="tab" data-bs-target="#payment"
+                        type="button" role="tab" aria-controls="payment" aria-selected="false">
+                    Payment
+                </label>
+            </li>
+            <li class="nav-item" role="presentation">
+                <label class="nav-link" id="adjustment-tab" data-bs-toggle="tab" data-bs-target="#adjustment"
+                        type="button" role="tab" aria-controls="adjustment" aria-selected="false">
+                    Adjustment
+                </label>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="outstanding-tab" data-bs-toggle="tab" data-bs-target="#outstanding"
+                        type="button" role="tab" aria-controls="outstanding" aria-selected="false">
+                    Outstanding
+                </button>
+            </li>
+        </ul>
+
+    <!-- Tab Contents -->
+        <div class="tab-content p-3 border border-top-0 rounded-bottom bg-white" id="invoiceTabsContent">
+            <div class="tab-pane fade show active" id="service" role="tabpanel" aria-labelledby="service-tab">
+                <h5>Service Section</h5>
+                
+            </div>
+            <div class="tab-pane fade" id="payment" role="tabpanel" aria-labelledby="payment-tab">
+                <h5>Payment Section</h5>
+               
+            </div>
+            <div class="tab-pane fade" id="adjustment" role="tabpanel" aria-labelledby="adjustment-tab">
+                <h5>Adjustment Section</h5>
+
+            </div>
+            <div class="tab-pane fade" id="outstanding" role="tabpanel" aria-labelledby="outstanding-tab">
+                <h5>Outstanding Section</h5>
+
+            </div>
+            
+        </div>
+    </div>
+
+
+
+
+
+
+    <div class="border p-3" style="min-height:150px;">
+        <!-- Content of active tab -->
+    </div>
+
+    <!-- Footer Section -->
+    <div class="row mt-3 g-3">
+        <div class="col-md-6">
+            <div class="mb-2 small">
+                Treatment / Available Limit: <span class="fw-bold">0.00 / 0.00</span><br />
+                Advance / Outstanding: <span class="fw-bold">0.00 / 0.00</span>
+            </div>
+            <div class="d-flex align-items-center">
+                <label class="form-label small me-2">External Referral:</label>
+                <input class="form-control form-control-sm w-auto me-2" />
+                <div class="form-check">
+                    <input type="checkbox" class="form-check-input" id="chkOriginal" />
+                    <label for="chkOriginal" class="form-check-label small">Original</label>
+                </div>
+            </div>
+            <textarea class="form-control form-control-sm mt-2" placeholder="Narration"></textarea>
+            <div class="mt-2">
+                <span class="badge bg-danger">Approval Required</span>
+                <span class="badge bg-primary">Excluded Service</span>
+                <span class="badge bg-success">Refunded Service</span>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <table class="table table-sm table-bordered mb-0">
+                <tbody>
+                    <tr><td>Currency</td><td><input class="form-control form-control-sm" /></td></tr>
+                    <tr><td>Rate</td><td><input class="form-control form-control-sm" value="1.00" /></td></tr>
+                    <tr><td>Conv. Amt</td><td><input class="form-control form-control-sm" value="0.00" /></td></tr>
+                    <tr><td>Charge</td><td><input class="form-control form-control-sm" value="0.00" /></td></tr>
+                    <tr><td>Discount</td><td><input class="form-control form-control-sm" value="0.00" /></td></tr>
+                    <tr><td>Net Amt</td><td><input class="form-control form-control-sm" value="0.00" /></td></tr>
+                    <tr><td>Deductable Amt</td><td><input class="form-control form-control-sm" value="0.00" /></td></tr>
+                    <tr><td>Received</td><td><input class="form-control form-control-sm" value="0.00" /></td></tr>
+                    <tr><td>Advance</td><td><input class="form-control form-control-sm" value="0.00" /></td></tr>
+                    <tr><td>Balance</td><td><input class="form-control form-control-sm" value="0.00" /></td></tr>
+                    <tr><td>VAT Amt</td><td><input class="form-control form-control-sm" value="0.00" /></td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+
+
+
+
+@code {
+    MySession mSession = new MySession();
+
+    [Parameter]
+    [SupplyParameterFromQuery]
+    public int? regId1 { get; set; } = 0;
+
+    public string? RegNo { get; set; }
+
+    private string? branchcode { get; set; }
+    private string? usercode { get; set; }
+
+    private string? InvoiceYear { get; set; }
+    private string? InvoiceType { get; set; }
+    private string? InvoiceNumber { get; set; }
+    private DateTime? InvoiceDate { get; set; }
+
+    private PatientDetailsByIdDTO? patientDetailsByIdDTO;
+
+    List<PatientDetailsByIdDTO> patientDetailsByIdList = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+
+        mSession = await sessionService.GetSessionValueAsync();
+        usercode = mSession.CurrentUser.user_code.ToString();
+        branchcode = mSession.CurrentUser.branch_code.ToString();
+        dbCalling();
+
+    }
+
+    protected override void OnParametersSet()
+    {
+        var uri = navigationManager.ToAbsoluteUri(navigationManager.Uri);
+        var queryParams = QueryHelpers.ParseQuery(uri.Query);
+
+        if (queryParams.TryGetValue("regId", out var regIdParam))
+        {
+            if (int.TryParse(regIdParam, out var regId))
+            {
+                regId1 = regId;
+            }
+        }
+        if (regId1.HasValue)
+        {
+            SetPatientInfo();
+        }
+    }
+    // private string UHID
+    // {
+    //     get => _UHID;
+    //     set
+    //     {
+    //         if (_UHID == value) return;
+    //         _UHID = value;
+    //         SetPatientInfo();   // <-- your callback
+    //     }
+    // }
+
+    private void RegNoCall()
+    {
+    }
+    private void SetPatientInfo()
+    {
+
+    }
+    private void NavigateToPatientSearch()
+    {
+        //Nav.NavigateTo("/PatientDetailsPage?returnUrl=/OPDBilling");
+        navigationManager.NavigateTo($"/PatientDetailsPage?returnUrl=/OPDBillingPage");
+    }
+    private void HandleKeyUp(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !RegNo.isNullOrEmpty())
+        {
+            dbCalling();
+        }
+    }
+    void dbCalling()
+    {
+        string sql = string.Empty;
+        DataTable dt = new DataTable();
+        //exec SP_SG_GetOPBillingCtrlData_DY @inyHospitalLocationId = 1,@intFacilityId = 2
+        //exec uspGetPatientImage @RegistrationId=44408
+        regId1 = regId1 == null ? 0 : regId1;
+
+        sql = $@"exec SP_SG_GetPatientDetails_DY {branchcode},2,{regId1},'{RegNo}',0,0,''";
+        dt = sql.getDataTable();
+        var colName = dt.Columns[0].ColumnName.ToLower();
+
+        if (dt.Rows.Count > 0 && colName != "chvErrorStatus".ToLower())
+        {
+            //MapPatientDetailsByIdDTO(dt);
+
+            patientDetailsByIdList.Clear();
+            foreach (DataRow row in dt.Rows)
+            {
+                patientDetailsByIdList.Add(new PatientDetailsByIdDTO
+                    {
+                        RegistrationId = row["RegistrationId"].toString() != string.Empty ? Convert.ToInt32(row["RegistrationId"]) : 0,
+                        RegistrationNo = row["RegistrationNo"]?.ToString() ?? string.Empty,
+                        FirstName = row["FirstName"]?.ToString() ?? string.Empty,
+                        MiddleName = row["MiddleName"]?.ToString() ?? string.Empty,
+                        LastName = row["LastName"]?.ToString() ?? string.Empty,
+                        PatientName = row["PatientName"]?.ToString() ?? string.Empty,
+                        FacilityName = row["FacilityName"]?.ToString() ?? string.Empty,
+                        DOB = row["DOB"].toString() != string.Empty ? Convert.ToDateTime(row["DOB"]) : (DateTime?)null,
+                        Age = row["Age"]?.ToString() ?? string.Empty,
+                        GenderId = row["GenderId"].toString() != string.Empty ? Convert.ToInt32(row["GenderId"]) : 0,
+                        Gender = row["Gender"]?.ToString() ?? string.Empty,
+                        OPIP = row["OPIP"]?.ToString() ?? string.Empty,
+                        EncounterId = row["EncounterId"].toString() != string.Empty ? Convert.ToInt32(row["EncounterId"]) : 0,
+                        EncounterNo = row["EncounterNo"]?.ToString() ?? string.Empty,
+                        StatusId = row["StatusId"].toString() != string.Empty ? Convert.ToInt32(row["StatusId"]) : 0,
+                        VisitType = row["VisitType"]?.ToString() ?? string.Empty,
+                        PCP = row["PCP"]?.ToString() ?? string.Empty,
+                        PatientImage = row["PatientImage"]?.ToString() ?? string.Empty,
+                        ImageType = row["ImageType"]?.ToString() ?? string.Empty,
+                        PhoneHome = row["PhoneHome"]?.ToString() ?? string.Empty,
+                        MobileNo = row["MobileNo"]?.ToString() ?? string.Empty,
+                        EncounterDate = row["EncounterDate"].toString() != string.Empty ? Convert.ToDateTime(row["EncounterDate"]) : (DateTime?)null,
+                        EncounterStatus = row["EncounterStatus"]?.ToString() ?? string.Empty,
+                        DoctorId = row["DoctorId"].toString() != string.Empty ? Convert.ToInt32(row["DoctorId"]) : 0,
+                        DoctorName = row["DoctorName"]?.ToString() ?? string.Empty,
+                        LocalAddress = row["LocalAddress"]?.ToString() ?? string.Empty,
+                        LocalAddress2 = row["LocalAddress2"]?.ToString() ?? string.Empty,
+                        Address = row["Address"]?.ToString() ?? string.Empty,
+                        CityName = row["CityName"]?.ToString() ?? string.Empty,
+                        StateName = row["StateName"]?.ToString() ?? string.Empty,
+                        CountryName = row["CountryName"]?.ToString() ?? string.Empty,
+                        CityId = row["CityId"].toString() != string.Empty ? Convert.ToInt32(row["CityId"]) : 0,
+                        StateId = row["StateId"].toString() != string.Empty ? Convert.ToInt32(row["StateId"]) : 0,
+                        CountryId = row["CountryId"].toString() != string.Empty ? Convert.ToInt32(row["CountryId"]) : 0,
+                        LocalPin = row["LocalPin"]?.ToString() ?? string.Empty,
+                        WorkNumber = row["WorkNumber"]?.ToString() ?? string.Empty,
+                        Note = row["Note"]?.ToString() ?? string.Empty,
+                        ShowNoteInAppointment = row["ShowNoteInAppointment"].toString() != string.Empty ? row["ShowNoteInAppointment"].toString() : null,
+                        GenderAge = row["GenderAge"]?.ToString() ?? string.Empty,
+                        CompanyCode = row["CompanyCode"]?.ToString() ?? string.Empty,
+                        InsuranceCode = row["InsuranceCode"]?.ToString() ?? string.Empty,
+                        CardId = row["CardId"]?.ToString() ?? string.Empty,
+                        SponsorName = row["SponsorName"]?.ToString() ?? string.Empty,
+                        PayerName = row["PayerName"]?.ToString() ?? string.Empty,
+                        CardType = row["CardType"]?.ToString() ?? string.Empty,
+                        EncounterCompanyType = row["EncounterCompanyType"]?.ToString() ?? string.Empty,
+                        PatientSponsorId = row["PatientSponsorId"].toString() != string.Empty ? Convert.ToInt32(row["PatientSponsorId"]) : 0,
+                        PatientPayorId = row["PatientPayorId"].toString() != string.Empty ? Convert.ToInt32(row["PatientPayorId"]) : 0,
+                        PatientSponsorName = row["PatientSponsorName"]?.ToString() ?? string.Empty,
+                        PatientPayerName = row["PatientPayerName"]?.ToString() ?? string.Empty,
+                        PatientCompanyType = row["PatientCompanyType"]?.ToString() ?? string.Empty,
+                        PatientCard = row["PatientCard"]?.ToString() ?? string.Empty,
+                        ConsultantIncharge = row["ConsultantIncharge"]?.ToString() ?? string.Empty,
+                        ConsultingDoctorId = row["ConsultingDoctorId"].toString() != string.Empty ? Convert.ToInt32(row["ConsultingDoctorId"]) : 0,
+                        SpecialisationId = row["SpecialisationId"].toString() != string.Empty ? Convert.ToInt32(row["SpecialisationId"]) : 0,
+                        CurrentBedCategory = row["CurrentBedCategory"]?.ToString() ?? string.Empty,
+                        DischargeDate = row["DischargeDate"].toString() != string.Empty ? Convert.ToDateTime(row["DischargeDate"]) : (DateTime?)null,
+                        BedNo = row["BedNo"]?.ToString() ?? string.Empty,
+                        BillCategory = row["BillCategory"]?.ToString() ?? string.Empty,
+                        ExternalPatient = row["ExternalPatient"]?.ToString() ?? string.Empty,
+                        SponsorId = row["SponsorId"].toString() != string.Empty ? Convert.ToInt32(row["SponsorId"]) : 0,
+                        CurrentBillCategory = row["CurrentBillCategory"]?.ToString() ?? string.Empty,
+                        PatientAgeInYrs = row["PatientAgeInYrs"].toString() != string.Empty ? Convert.ToInt32(row["PatientAgeInYrs"]) : 0,
+                        TaggedEmpNo = row["TaggedEmpNo"]?.ToString() ?? string.Empty,
+                        TaggedEmpName = row["TaggedEmpName"]?.ToString() ?? string.Empty,
+                        PatadType = row["PatadType"]?.ToString() ?? string.Empty,
+                        MotherEncounterNo = row["MotherEncounterNo"]?.ToString() ?? string.Empty,
+                        MotherEncounterId = row["MotherEncounterId"].toString() != string.Empty ? row["MotherEncounterId"].toString() : null,
+                        BabyRegId = row["BabyRegId"].toString() != string.Empty ? row["BabyRegId"].toString() : null,
+                        AccountCategory = row["AccountCategory"]?.ToString() ?? string.Empty,
+                        AccountTypeName = row["AccountTypeName"]?.ToString() ?? string.Empty,
+                        PlanName = row["PlanName"]?.ToString() ?? string.Empty,
+                        IsInsuranceCompany = row["IsInsuranceCompany"].toString() != string.Empty ? row["IsInsuranceCompany"].toString() : null,
+                        RegCardId = row["RegCardId"]?.ToString() ?? string.Empty,
+                        CardValidDate = row["CardValidDate"].toString() != string.Empty ? Convert.ToDateTime(row["CardValidDate"]) : (DateTime?)null,
+                        ProviderId = row["ProviderId"].toString() != string.Empty ? Convert.ToInt32(row["ProviderId"]) : 0,
+                        PayorId = row["PayorId"].toString() != string.Empty ? Convert.ToInt32(row["PayorId"]) : 0,
+                        InsuranceCardId = row["InsuranceCardId"].toString() != string.Empty ? row["InsuranceCardId"].toString() : null,
+                        RegInsCompanyId = row["RegInsCompanyId"].toString() != string.Empty ? row["RegInsCompanyId"].toString() : null,
+                        RegInsSponsorId = row["RegInsSponsorId"].toString() != string.Empty ? row["RegInsSponsorId"].toString() : null,
+                        RegInsCardId = row["RegInsCardId"].toString() != string.Empty ? row["RegInsCardId"].toString() : null,
+                        Email = row["Email"]?.ToString() ?? string.Empty,
+                    OpCreditLimit = row["OpCreditLimit"].toString() != string.Empty ? row["OpCreditLimit"].toString() : null,
+                    CoPayMaxLimit = row["CoPayMaxLimit"].toString() != string.Empty ? row["CoPayMaxLimit"].toString() : null,
+                    OPPharmacyCoPayPercent = row["OPPharmacyCoPayPercent"].toString() != string.Empty ? row["OPPharmacyCoPayPercent"].toString() : null,
+                    RegistrationInsuranceId = row["RegistrationInsuranceId"].toString() != string.Empty ? row["RegistrationInsuranceId"].toString() : null,
+                        NotificationName = row["NotificationName"]?.ToString() ?? string.Empty,
+                        PackageName = row["PackageName"]?.ToString() ?? string.Empty,
+                        WardName = row["WardName"]?.ToString() ?? string.Empty,
+                        WardId = row["WardId"].toString() != string.Empty ? Convert.ToInt32(row["WardId"]) : 0,
+                        VIPPatient = row["VIPPatient"].toString() != string.Empty ? row["VIPPatient"].toString() : null,
+                        TitleName = row["TitleName"]?.ToString() ?? string.Empty,
+                        CurrentBedNo = row["CurrentBedNo"]?.ToString() ?? string.Empty,
+                        IsMedicalAlert = row["IsMedicalAlert"].toString() != string.Empty ? row["IsMedicalAlert"].toString() : null,
+                        AdmissionDate = row["AdmissionDate"].toString() != string.Empty ? Convert.ToDateTime(row["AdmissionDate"]) : (DateTime?)null,
+                        FatherName = row["FatherName"]?.ToString() ?? string.Empty,
+                        FatherGender = row["FatherGender"]?.ToString() ?? string.Empty,
+                        FatherRelationShipId = row["FatherRelationShipId"].toString() != string.Empty ? Convert.ToInt32(row["FatherRelationShipId"]) : 0,
+                        ReferralType = row["ReferralType"]?.ToString() ?? string.Empty,
+                        Remarks = row["Remarks"]?.ToString() ?? string.Empty,
+                        PANno = row["PANno"]?.ToString() ?? string.Empty,
+                        SponsorExpiryDate = row["SponsorExpiryDate"].toString() != string.Empty ? Convert.ToDateTime(row["SponsorExpiryDate"]).Date : (DateTime?)null,
+                        CurrencyId = row["CurrencyId"].toString() != string.Empty ? Convert.ToInt32(row["CurrencyId"]) : 0,
+                        CurrencyExchangeRateId = row["CurrencyExchangeRateId"].toString() != string.Empty ? Convert.ToInt32(row["CurrencyExchangeRateId"]) : 0,
+                    PatientCompanyStatus = row["PatientCompanyStatus"].ToString() != string.Empty ? row["PatientCompanyStatus"].ToString() : null,
+                        IVFId = row["IVFId"].toString() != string.Empty ? Convert.ToInt32(row["IVFId"]) : 0,
+                        IVFNo = row["IVFNo"]?.ToString() ?? string.Empty,
+                        IsHandleWithCare = row["IsHandleWithCare"].toString() != string.Empty ? row["IsHandleWithCare"].toString() : null,
+                        EstimatedAmount = row["EstimatedAmount"].toString() != string.Empty ? Convert.ToDecimal(row["EstimatedAmount"]) : 0,
+                        IsPatientExpired = row["IsPatientExpired"].toString() != string.Empty && Convert.ToBoolean(row["IsPatientExpired"]),
+                        CurrentBedId = row["CurrentBedId"].toString() != string.Empty ? Convert.ToInt32(row["CurrentBedId"]) : 0,
+                        MLC = row["MLC"]?.ToString() ?? string.Empty,
+                        Occupation = row["Occupation"]?.ToString() ?? string.Empty,
+                        Religion = row["Religion"]?.ToString() ?? string.Empty,
+                        MotherName = row["MotherName"]?.ToString() ?? string.Empty,
+                        PreviousName = row["PreviousName"]?.ToString() ?? string.Empty,
+
+                        EstimatedDate = row["EstimatedDate"].toString() != string.Empty ? Convert.ToDateTime(row["EstimatedDate"]) : (DateTime?)null,
+                        EmergencyKinRelationId = row["EmergencyKinRelationId"].toString() != string.Empty ? Convert.ToInt32(row["EmergencyKinRelationId"]) : 0,
+                        NotificationPhoneNo = row["NotificationPhoneNo"]?.ToString() ?? string.Empty,
+                        InsuranceCompanyMasterId = row["InsuranceCompanyMasterID"].toString() != string.Empty ? Convert.ToInt32(row["InsuranceCompanyMasterID"]) : 0,
+                        PreferredBedCategoryId = row["PreferredBedCategoryID"].toString() != string.Empty ? Convert.ToInt32(row["PreferredBedCategoryID"]) : 0,
+                        CounselingId = row["CounselingId"].toString() != string.Empty ? Convert.ToInt32(row["CounselingId"]) : 0,
+                        CounselingCount = row["CounselingCount"].toString() != string.Empty ? Convert.ToInt32(row["CounselingCount"]) : 0,
+                        IPNO = row["IPNO"]?.ToString() ?? string.Empty,
+                        ChkEncounterId = row["ChkEncounterId"].toString() != string.Empty ? Convert.ToInt32(row["ChkEncounterId"]) : 0,
+
+                        PatientOPCreditLimit = row["PatientOPCreditLimit"].toString() != string.Empty ? Convert.ToDecimal(row["PatientOPCreditLimit"]) : 0,
+                        PatientIPCreditLimit = row["PatientIPCreditLimit"].toString() != string.Empty ? Convert.ToDecimal(row["PatientIPCreditLimit"]) : 0,
+                        IsSendAlertEMail = row["IsSendAlertEMail"].toString() != string.Empty && Convert.ToBoolean(row["IsSendAlertEMail"]),
+                        IsShowDefaultCompanyInBilling = row["IsShowDefaultCompanyInBilling"].toString() != string.Empty ? Convert.ToChar(row["IsShowDefaultCompanyInBilling"]) : 'N',
+                        DefCompanyId = row["DefCompanyId"].toString() != string.Empty ? Convert.ToInt32(row["DefCompanyId"]) : 0,
+                        DefCompanyName = row["DefCompanyName"]?.ToString() ?? string.Empty,
+                        DefSponsorExpiryDate = row["DefSponsorExpiryDate"].toString() != string.Empty ? Convert.ToDateTime(row["DefSponsorExpiryDate"]) : (DateTime?)null,
+                        FacilityId = row["FacilityId"].toString() != string.Empty ? Convert.ToInt32(row["FacilityId"]) : 0,
+                        Payer = row["Payer"]?.ToString() ?? string.Empty,
+                        Sponser = row["Sponser"]?.ToString() ?? string.Empty,
+                        CompanyEmail = row["CompanyEmail"]?.ToString() ?? string.Empty,
+                        PatientEmail = row["PatientEmail"]?.ToString() ?? string.Empty,
+                        AdvanceAmount = row["AdvanceAmount"].toString() != string.Empty ? Convert.ToDecimal(row["AdvanceAmount"]) : 0,
+                        KinRelation = row["KinRelation"]?.ToString() ?? string.Empty,
+                        KinName = row["KinName"]?.ToString() ?? string.Empty,
+                        KinAddress = row["KinAddress"]?.ToString() ?? string.Empty,
+                        KinMobile = row["KinMobile"]?.ToString() ?? string.Empty,
+                        AdmissionDateForDtPkr = row["AdmissionDateForDtPkr"].toString() != string.Empty ? Convert.ToDateTime(row["AdmissionDateForDtPkr"]) : (DateTime?)null,
+                        DeliveryTypeId = row["DeliveryTypeId"].toString() != string.Empty ? Convert.ToInt32(row["DeliveryTypeId"]) : 0,
+                        Weight = row["Weight"].toString() != string.Empty ? Convert.ToDecimal(row["Weight"]) : 0,
+                        Height = row["Height"].toString() != string.Empty ? Convert.ToDecimal(row["Height"]) : 0,
+                        BirthSequence = row["BirthSequence"]?.ToString() ?? string.Empty,
+                        DeliveryDateTime = row["DeliveryDateTime"].toString() != string.Empty ? Convert.ToDateTime(row["DeliveryDateTime"]) : (DateTime?)null,
+                        KinHomePhone = row["KinHomePhone"]?.ToString() ?? string.Empty,
+                        TitleId = row["TitleId"].toString() != string.Empty ? Convert.ToInt32(row["TitleId"]) : 0,
+                        AgeYear = row["AgeYear"].toString() != string.Empty ? Convert.ToInt32(row["AgeYear"]) : 0,
+                        AgeMonth = row["AgeMonth"].toString() != string.Empty ? Convert.ToInt32(row["AgeMonth"]) : 0,
+                        AgeDays = row["AgeDays"].toString() != string.Empty ? Convert.ToInt32(row["AgeDays"]) : 0,
+                        CityAreaId = row["CityAreaID"].toString() != string.Empty ? Convert.ToInt32(row["CityAreaID"]) : 0,
+                        AreaName = row["AreaName"]?.ToString() ?? string.Empty,
+                        ReferName = row["ReferName"]?.ToString() ?? string.Empty,
+                        ReferredTypeId = row["ReferredTypeID"].toString() != string.Empty ? Convert.ToInt32(row["ReferredTypeID"]) : 0,
+                        ReferredById = row["ReferredByID"].toString() != string.Empty ? Convert.ToInt32(row["ReferredByID"]) : 0
+                    });
+            }
+        }
+        else
+        {
+            // // Show error message
+            // string errorMessage = dt.Rows.Count > 0 ? dt.Rows[0][1].ToString() : "Unknown error occurred.";
+            // // You can use a notification service or any other method to display the error
+            // Console.WriteLine($"Error: {errorMessage}");
+        }
+
+    }
+}

@@ -1,0 +1,274 @@
+﻿@inherits LayoutComponentBase
+@*@using DepositApp.Services*@
+@using Blazored.SessionStorage
+@using HMS_App.Data
+@using HMS_App.Services
+@using Login_App.Data
+@using Microsoft.AspNetCore.Http
+@using FBUtility
+@using System.Data
+@using FB_DB_Query
+@using TFEntity
+@using TFEntity.DMC.Hub
+@using TFEntity.DMC
+
+
+@inject IJSRuntime JsRuntime
+@inject fxSessionService sessionService
+@inject NavigationManager nav
+
+@implements IDisposable
+@inject ConnectedUser _ConnectedUser
+@inject ConnectedUserList _ConnectedUserList
+@inject FormSettings fSettings
+@inject ISessionStorageService _sessionStorage
+
+<div class="container-fluid row m-0 p-0">
+    <div class="col-sm-4 col-md-3 col-xl-3 col-xxl-2 m-0 p-0">
+        <div class="sidebar" style="background-color:#e3f2fd; overflow-y:auto; overflow-x:hidden">
+            <div class="row" style="height:52px; background-color: #0d99bb; padding-left:20px; padding-top: 1px; padding-bottom:7px; text-align:center;">
+                <img style="width: 180px;" src="/images/logo.png" @onclick="@GoToHome" />
+            </div>
+            <div class="" style="background-color:#e3f2fd; margin-top: 10px;">
+                <NavMenu />
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-8 col-md-9 col-xl-9 col-xxl-10 m-0 p-0">
+        <div class="main">
+            <div class="topDivContainerDiv pl-3" style="">
+                <div class="topDivTextDiv" style="">
+                    <strong>
+                        Trn Date :@TranDate
+                        Name : @UserName
+                        User Code : @UserCode
+                        Level : @UserLevel
+                        Branch Code : @UserBranchCode
+                    </strong>
+                </div>
+                <div style="width:20%; float: left; display:block; text-align:right; padding-top:4px;">
+                    <a class="logoutButtonTopRight" style="cursor: pointer; background-color: white; color: #0d99bb;" @onclick="LogOut">Logout</a>
+                </div>
+            </div>
+
+            <CascadingValue Value="this">
+                <div class="content contentExtra">
+                    @Body
+                </div>
+            </CascadingValue>
+
+            <Modal @ref="@ScreenLockModalRef" Closing="@ScreenLockClosing">
+                <ModalBackdrop />
+                <ModalContent IsCentered="true" Size="ModalSize.ExtraLarge" Scrollable="true">
+                    <ModalHeader>
+                        <ModalTitle>Screen Locked</ModalTitle>
+                    </ModalHeader>
+                    <ModalBody Style="min-height:50vh; margin: 15% auto auto auto;">
+
+                        <h1>Screen Locked</h1>
+
+                    </ModalBody>
+                </ModalContent>
+            </Modal>
+        </div>
+    </div>
+</div>
+
+@code {
+
+    [Inject] IHMS_Service hService { get; set; }
+
+    [Inject] public NavigationManager navigationManager { get; set; }
+    [Inject] IHttpContextAccessor httpContextAccessor { get; set; }
+    protected string TranDate { get; set; }
+    protected string UserName { get; set; }
+    protected string UserCode { get; set; }
+    protected string UserLevel { get; set; }
+    protected string UserBranchCode { get; set; }
+
+    public MySession mSession { get; set; }
+
+    private IJSObjectReference jsModule;
+
+    public int windowHeight, windowWidth;
+    WindowDimensions winSize { get; set; }
+
+    public class WindowDimensions
+    {
+        public int Width { get; set; }
+        public int Height { get; set; }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            mSession = await sessionService.GetSessionValueAsync();
+            if (mSession != null && mSession.CurrentUser.user_code > 0)
+            {
+                TranDate = DateTime.Now.Date.ToString("dd-MMM-yyyy");
+                UserName = mSession.CurrentUser.username;
+                UserCode = mSession.CurrentUser.user_code.toString();
+                UserLevel = "";
+                UserBranchCode = mSession.CurrentUser.branch_code;
+            }
+            else
+            {
+                nav.NavigateTo("/", true);
+            }
+
+            for (int i = 1; i <= 150; i++)
+            {
+                ServerInfo s = new ServerInfo();
+                string serverIp = $@"server{i}".toLower().getSettingsValue();
+                if (!serverIp.isNullOrEmpty())
+                {
+                    s.server_name = $@"server{i}";
+                    s.server_ip = serverIp;
+
+                    if (_ConnectedUserList.ServerList.Any(r => r.server_name == s.server_name))
+                    {
+                        continue;
+                    }
+                    else
+                    {
+                        _ConnectedUserList.ServerList.Add(s);
+                    }
+                }
+                else
+                {
+                    break;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            nav.NavigateTo("/", true);
+        }
+
+    }
+
+    public void Dispose()
+    {
+        try
+        {
+            _ConnectedUserList.Users.Remove(_ConnectedUser);
+            _ConnectedUserList.ServerList.FirstOrDefault(r => r.server_name == _ConnectedUser.Assign_Server).connection_count -= 1;
+        }
+        catch (Exception ex)
+        {
+
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            try
+            {
+                await doFirstRender();
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+            StateHasChanged();
+        }
+    }
+
+    public async Task doFirstRender()
+    {
+        try
+        {
+            mSession = await hService.GetSessionValueAsync();
+            fSettings.user_code = mSession.CurrentUser.user_code;
+        }
+        catch (Exception ex)
+        {
+
+        }
+        StateHasChanged();
+    }
+
+    private async Task<string> LogOut()
+    {
+        try
+        {
+            var encryptedUserBankIslamic = httpContextAccessor.HttpContext.Session.GetString("DepositEncrypted");
+
+            httpContextAccessor.HttpContext.Session.Remove("encryptedUserBankIslamic");
+            httpContextAccessor.HttpContext.Session.Remove("sesMenuuserId");
+            httpContextAccessor.HttpContext.Session.Remove("sesflorabankid");
+            httpContextAccessor.HttpContext.Session.Remove("sesislamicbankYN");
+            httpContextAccessor.HttpContext.Session.Remove("SesUserId");
+            httpContextAccessor.HttpContext.Session.Remove("SesClass");
+            httpContextAccessor.HttpContext.Session.Clear();
+
+            _sessionStorage.RemoveItemAsync("SesUserId");
+
+            StateHasChanged();
+            navigationManager.NavigateTo("/", true);
+        }
+        catch (Exception ex)
+        {
+            navigationManager.NavigateTo("/");
+        }
+
+        return await Task.FromResult("");
+    }
+
+    private async Task GoToHome()
+    {
+        navigationManager.NavigateTo("/Home");
+    }
+
+    private Modal ScreenLockModalRef;
+    private bool cancelClose;
+    string psw = "";
+    string msg = "";
+    private async Task ShowScreenLock()
+    {
+        ScreenLockModalRef.Show();
+    }
+
+    private void HideScreenLockModal()
+    {
+        cancelClose = false;
+        ScreenLockModalRef.Hide();
+    }
+    private void ScreenLockClosing(ModalClosingEventArgs e)
+    {
+        e.Cancel = cancelClose
+            || e.CloseReason != CloseReason.UserClosing;
+    }
+
+    async Task doUnlock(string password)
+    {
+        // try
+        // {
+        // 	msg = "";
+        // 	psw = "";
+        // 	string encripted_pass = (userInfo.UserCode.toString() + password + userInfo.BranchCode.toTrim()).ToEncrypt();
+        // 	//string aaa = "119,100,-64,18,-113,-39,198,-8,24,-67,46,-41,-11,-13,22,-28,-115,182,-188,131,-127,212,-135,-108".ToDecrypt();
+
+        // 	string sql = $@"SELECT * FROM user_login WHERE user_code = {userInfo.UserCode} AND userpass_net = '{encripted_pass}'";
+        // 	DataTable dt = sql.getDataTable("FLORABANK_ONLINE");
+        // 	if (dt.hasRow())
+        // 	{
+        // 		HideScreenLockModal();
+        // 	}
+        // 	else
+        // 	{
+        // 		//Do nothing
+        // 		msg = "Invalid password";
+        // 	}
+        // }
+        // catch (Exception ex)
+        // {
+        // 	msg = ex.Message;
+        // }
+        StateHasChanged();
+    }
+
+}

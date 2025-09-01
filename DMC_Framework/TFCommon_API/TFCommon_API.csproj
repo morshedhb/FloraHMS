@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+	<PropertyGroup>
+		<TargetFramework>net8.0</TargetFramework>
+		<UserSecretsId>728f1d85-5950-4b39-b28f-c48f8caa7f85</UserSecretsId>
+		<EnableUnsafeBinaryFormatterSerialization>true</EnableUnsafeBinaryFormatterSerialization>
+		<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+		<ErrorOnDuplicatePublishOutputFiles>false</ErrorOnDuplicatePublishOutputFiles>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="5.0.4" />
+		<PackageReference Include="Microsoft.Extensions.DependencyModel" Version="5.0.0" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\ModuleLogics\Administration_Logics\Administration_Logics.csproj" />
+		<ProjectReference Include="..\..\ModuleLogics\Admission_Logics\Admission_Logics.csproj" />
+		<ProjectReference Include="..\..\ModuleLogics\Appointment_Logics\Appointment_Logics.csproj" />
+		<ProjectReference Include="..\..\ModuleLogics\Billing_Logics\Billing_Logics.csproj" />
+		<ProjectReference Include="..\..\ModuleLogics\Blood_Bank_Logics\Blood_Bank_Logics.csproj" />
+		<ProjectReference Include="..\..\ModuleLogics\Clinical_Setup_Logics\Clinical_Setup_Logics.csproj" />
+		<ProjectReference Include="..\..\ModuleLogics\Common_Logics\Common_Logics.csproj" />
+		<ProjectReference Include="..\..\ModuleLogics\CSSD_Logics\CSSD_Logics.csproj" />
+		<ProjectReference Include="..\..\ModuleLogics\Dietary_Logics\Dietary_Logics.csproj" />
+		<ProjectReference Include="..\..\ModuleLogics\Doctor_Accounting_Logics\Doctor_Accounting_Logics.csproj" />
+		<ProjectReference Include="..\..\ModuleLogics\Equipment_Maintenance_Logics\Equipment_Maintenance_Logics.csproj" />
+		<ProjectReference Include="..\..\ModuleLogics\E_Prescription_Logics\E_Prescription_Logics.csproj" />
+		<ProjectReference Include="..\..\ModuleLogics\Insurance_Logics\Insurance_Logics.csproj" />
+		<ProjectReference Include="..\..\ModuleLogics\Inventory_Logics\Inventory_Logics.csproj" />
+		<ProjectReference Include="..\..\ModuleLogics\Inventory_Reports_Logics\Inventory_Reports_Logics.csproj" />
+		<ProjectReference Include="..\..\ModuleLogics\Inventory_Setup_Logics\Inventory_Setup_Logics.csproj" />
+		<ProjectReference Include="..\..\ModuleLogics\IPD_Patient_Logics\IPD_Patient_Logics.csproj" />
+		<ProjectReference Include="..\..\ModuleLogics\Linen_Laundry_Logics\Linen_Laundry_Logics.csproj" />
+		<ProjectReference Include="..\..\ModuleLogics\MIS_Dashboard_Logics\MIS_Dashboard_Logics.csproj" />
+		<ProjectReference Include="..\..\ModuleLogics\Nurse_Workbench_Logics\Nurse_Workbench_Logics.csproj" />
+		<ProjectReference Include="..\..\ModuleLogics\Operation_Theatre_Logics\Operation_Theatre_Logics.csproj" />
+		<ProjectReference Include="..\..\ModuleLogics\Pathology_Logics\Pathology_Logics.csproj" />
+		<ProjectReference Include="..\..\ModuleLogics\Pathology_Setup_Logics\Pathology_Setup_Logics.csproj" />
+		<ProjectReference Include="..\..\ModuleLogics\Patient_Medical_Records_Logics\Patient_Medical_Records_Logics.csproj" />
+		<ProjectReference Include="..\..\ModuleLogics\Patient_Registration_Logics\Patient_Registration_Logics.csproj" />
+		<ProjectReference Include="..\..\ModuleLogics\Patient_Tracking_Logics\Patient_Tracking_Logics.csproj" />
+		<ProjectReference Include="..\..\ModuleLogics\Phlebotomy_Logics\Phlebotomy_Logics.csproj" />
+		<ProjectReference Include="..\..\ModuleLogics\Radiology_Logics\Radiology_Logics.csproj" />
+		<ProjectReference Include="..\..\ModuleLogics\Reports_Logics\Reports_Logics.csproj" />
+		<ProjectReference Include="..\FBUtility\FBUtility.csproj" />
+		<ProjectReference Include="..\Local_Dev_Logics\Local_Dev_Logics.csproj" />
+		<ProjectReference Include="..\TFDataService\TFDataService.csproj" />
+		<ProjectReference Include="..\TFEntity\TFEntity.csproj" />
+	</ItemGroup>
+
+
+</Project>

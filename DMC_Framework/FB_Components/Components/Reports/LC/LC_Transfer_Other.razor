@@ -1,0 +1,50 @@
+﻿@using TFEntity.ReportEntity;
+
+
+<div style="margin-top: 16%;">
+    <div style="height: 18.05cm">
+        <table cellpadding="0" cellspacing="0" width="100%">
+            <tr>
+                <td width="55%">
+                    Date : @TransEntity.tDate <br />
+                    <span>@TransEntity.acname</span><br />
+                    <span>@TransEntity.acnameAdd</span>
+                </td>
+                <td width="45%" style="text-align:right;">
+                    <span style="font-weight:bold;">@TransEntity.Advice_type</span><br />
+                    <span style="font-weight:bold;">Quote In all Correspondence</span><br />
+                    <span>@TransEntity.ref_No</span><br />
+                    <span>@TransEntity.customer</span>
+                </td>
+            </tr>
+        </table>
+        <br />
+        <div style="font-size:18px;">
+            <p>Dear Sir,</p>
+            <p>@TransEntity.BreakDownRemarks</p>
+            <p>@TransEntity.BankName</p>
+            <p>@TransEntity.mBankName</p>
+            <p style="text-align:justify">@TransEntity.mDataInfo</p>
+            <p style="text-align:justify">@((MarkupString)TransEntity.mDataInfo1)</p>
+        </div>
+    </div>
+    <div>
+        <table>
+            <tr>
+                <td style="text-align: center; font-weight:bold;">Thank You.</td>
+            </tr>
+            <tr>
+                <td><hr style="width: 222px; float: left; border-top: 2px solid black; margin-top: 30%;" /></td>
+            </tr>
+            <tr>
+                <td style="text-align: center; font-weight:bold;">Authorized Signature</td>
+            </tr>
+        </table>
+    </div>
+</div>
+
+@code {
+
+    [Parameter]
+    public LC_Transfer_Other_Entity TransEntity { get; set; } = new LC_Transfer_Other_Entity();
+}

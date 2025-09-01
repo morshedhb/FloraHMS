@@ -1,0 +1,128 @@
+﻿@page "/DepartmentTypePage"
+@page "/DepartmentTypePage/{somevaue}"
+
+
+@using FBUtility
+@using FB_DB_Query
+@using Login_App.Data
+@using System.Data
+@using TFEntity
+@using TFEntity.DMC
+@using HMS_App.Pages.DTO
+
+@inject NavigationManager navigationManager
+@inject FormSettings formSettings
+@inject fxSessionService sessionService
+
+<PageTitle>Department Type</PageTitle>
+
+<div class="container py-4">
+    <div class="card shadow">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">Department Types</h5>
+        </div>
+        <div class="card-body p-0">
+            @if (pagedDepartmentTypes?.Count > 0)
+            {
+                <table class="table table-bordered table-hover table-striped mb-0">
+                    <thead class="table-light">
+                        <tr class="text-center">
+                            <th style="width: 100px;">ID</th>
+                            <th>Department Name</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var dept in pagedDepartmentTypes)
+                        {
+                            <tr class="text-center">
+                                <td>@dept.ID</td>
+                                <td>@dept.Name</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+
+                <!-- Pagination -->
+                <nav class="mt-2">
+                    <ul class="pagination justify-content-center mb-0">
+                        <li class="page-item @(currentPage == 1 ? "disabled" : "")">
+                            <button class="page-link" @onclick="() => ChangePage(currentPage - 1)">Previous</button>
+                        </li>
+                        @for (int i = 1; i <= totalPages; i++)
+                        {
+                            var pageIndex = i;  // 👈 Capture i in a local variable
+                            <li class="page-item @(pageIndex == currentPage ? "active" : "")">
+                                <button class="page-link" @onclick="() => ChangePage(pageIndex)">@pageIndex</button>
+                            </li>
+                        }
+                        <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
+                            <button class="page-link" @onclick="() => ChangePage(currentPage + 1)">Next</button>
+                        </li>
+                    </ul>
+                </nav>
+            }
+            else
+            {
+                <div class="p-3 text-center text-muted">
+                    Loading department types...
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+
+    [Parameter]
+    public string somevaue { get; set; }
+
+    List<HMS_App.Pages.DTO.DepartmentTypeDTO> departmentTypes = new();
+    List<HMS_App.Pages.DTO.DepartmentTypeDTO> pagedDepartmentTypes = new();
+
+    int currentPage = 1;
+    int pageSize = 5;
+    int totalPages = 1;
+
+    protected override void OnInitialized()
+    {
+        dBCalling();
+        UpdatePagedData();
+    }
+
+    void dBCalling()
+    {
+        string sql = $@"SELECT ID, Name FROM DepartmentType";
+        DataTable dt = sql.getDataTable();
+
+        departmentTypes.Clear();
+
+        foreach (DataRow row in dt.Rows)
+        {
+            departmentTypes.Add(new HMS_App.Pages.DTO.DepartmentTypeDTO
+                {
+                    ID = Convert.ToInt32(row["ID"]),
+                    Name = row["Name"].ToString()
+                });
+        }
+
+        totalPages = (int)Math.Ceiling((double)departmentTypes.Count / pageSize);
+    }
+
+    void UpdatePagedData()
+    {
+        pagedDepartmentTypes = departmentTypes
+            .Skip((currentPage - 1) * pageSize)
+            .Take(pageSize)
+            .ToList();
+    }
+
+    void ChangePage(int page)
+    {
+        if (page < 1 || page > totalPages)
+            return;
+
+        currentPage = page;
+        UpdatePagedData();
+    }
+}
+

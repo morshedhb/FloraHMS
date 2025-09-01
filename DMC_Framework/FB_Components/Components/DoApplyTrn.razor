@@ -1,0 +1,305 @@
+﻿@using System.Data
+@*@using DMC.Data*@
+@using FBUtility
+@using TFEntity.DMC.Voucher
+@using Login_App.Data
+@using TFEntity
+@using TFEntity.DMC
+@using TFEntity.DMC.Voucher
+@using TF_Common_Logics
+
+
+@inject DMC_Service dmcData
+@inject fxSessionService sessionService
+@inject NavigationManager NavManager
+
+
+
+<div class="row">
+    <div class="col-sm-12" style="text-align: center;">
+        <p style="@(trnStatus == "1"?"color: green":"color: red")">@msg</p>
+    </div>
+    <div class="col-sm-2">
+        @if (notAppliedBatch_dt.hasRow())
+        {
+            <p style="font-size:15px; color:blue;">Not Applied Batch List</p>
+            <table class="table table-sm">
+                <tbody>
+                    @if (notAppliedBatch_dt.hasRow())
+                    {
+                        foreach (DataRow dr in notAppliedBatch_dt.Rows)
+                        {
+                            <tr>
+                                <td style="cursor: pointer;" @onclick="@(args => getNotAppliedBatchInfo(dr["batchno"].toString()))">@(dr["batchno"].toString())</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+    <div class="col-sm-10">
+        @if (!BatchNumber.isNullOrEmpty())
+        {
+            @if (tempTrnDt.hasRow())
+            {
+                <div style="padding:10px; text-align:center">
+                    <span>Ref No. # @tempTrnDt.Rows[0]["Reference No"]</span> | <span>Bill No. # @tempTrnDt.Rows[0]["Bill No"]</span> | <span>Batch No. # @tempTrnDt.Rows[0]["Batch No"]</span>
+                </div>
+            }
+
+            <table class="table" style="font-size: 14px;">
+                <thead>
+                    <tr>
+                        @if (tempTrnDt.hasRow())
+                        {
+                            foreach (DataColumn dc in tempTrnDt.Columns)
+                            {
+                                if (dc.ColumnName.In("Reference No", "Bill No", "Batch No"))
+                                {
+
+                                }
+                                else
+                                {
+                                    <th>@(dc.ColumnName.toTitleCase().Replace("_", " "))</th>
+                                }
+                            }
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (tempTrnDt.hasRow())
+                    {
+                        foreach (DataRow dr in tempTrnDt.Rows)
+                        {
+                            <tr>
+                                @foreach (DataColumn dc in tempTrnDt.Columns)
+                                {
+                                    if (dc.ColumnName.In("Reference No", "Bill No", "Batch No"))
+                                    {
+
+                                    }
+                                    else
+                                    {
+                                        <td style="cursor: pointer;"> @(dr[dc.ColumnName].toString()) </td>
+                                    }
+                                }
+
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+
+        }
+    </div>
+    <div class="col-sm-6" style="text-align: center;">
+        @if (tempTrnDt.hasRow() && showApplyButton_YN == "Y")
+        {
+            <Button class="btn btn-primary" Clicked="@(() => doApplyTrn())" style="margin-top: 10px; margin-right: 15px;">Apply Transaction</Button>
+        }
+    </div>
+    <div class="col-sm-6" style="text-align: right;">
+        @if (showCancelTrnButton == "Y" && tempTrnDt.hasRow())
+        {
+            <Button class="btn btn-danger" Clicked="@(() => doCancelTrn())" style="margin-top: 10px; margin-right: 15px;">Cancel Transaction</Button>
+        }
+    </div>
+</div>
+
+@code {
+
+    [Parameter] public string msg { get; set; } = "";
+    [Parameter] public string BatchNumber { get; set; } = "";
+    [Parameter] public Voucher_Common_Entity vCom { get; set; } = new Voucher_Common_Entity();
+    [Parameter] public DataTable tempTrnDt { get; set; } = new DataTable();
+    [Parameter] public DataTable notAppliedBatch_dt { get; set; } = new DataTable();
+
+    [Parameter] public string showCancelTrnButton { get; set; } = "Y";
+    [Parameter] public string showApplyButton_YN { get; set; } = "Y";
+    [Parameter] public MySession mSession { get; set; } = new MySession();
+    [Parameter] public FormMaster fMaster { get; set; } = new FormMaster();
+
+    //string showCancelTrnButton = "Y";
+    //string showApplyButton_YN = "Y";
+
+
+    string trnStatus = "";
+
+
+
+
+
+
+    private async Task doApplyTrn()
+    {
+        msg = "";
+        trnStatus = "";
+        try
+        {
+            mSession = await sessionService.GetSessionValueAsync();
+            if (mSession != null && mSession.CurrentUser.user_code > 0)
+            {
+            }
+            else
+            {
+                //@inject NavigationManager NavManager
+                NavManager.NavigateTo("/UNAUTH", true);
+
+            }
+
+            DataTable dt = await dmcData.TrnApply(vCom, BatchNumber,fMaster);
+            if (dt.hasRow())
+            {
+                string rvMsg = dt.Rows[0]["Transaction_Msg"].toString().Trim();
+                trnStatus = dt.Rows[0]["Transaction_Status"].toString().Trim();
+
+                msg = rvMsg;
+
+                if (trnStatus == "1")
+                {
+                    showApplyButton_YN = "N";
+
+                    msg = $@"{msg}. Transaction Completed. New Batch Number {BatchNumber}";
+                    showCancelTrnButton = "N";
+
+                    DataTable tDt = await dmcData.getFullTransactionLegs(vCom, BatchNumber);
+                    if (tDt.hasRow())
+                    {
+                        /*
+                        tempTrnDt = new DataTable();
+                        tempTrnDt.Columns.Add("Account No");
+                        tempTrnDt.Columns.Add("Batch No");
+                        tempTrnDt.Columns.Add("Dr/Cr");
+                        tempTrnDt.Columns.Add("Amount FC");
+                        tempTrnDt.Columns.Add("FC Rate");
+                        tempTrnDt.Columns.Add("Amount");
+
+                        foreach (DataRow dr in tDt.Rows)
+                            {
+                            DataRow r = tempTrnDt.NewRow();
+                            r["Dr/Cr"] = dr["dr_cr"];
+                            r["Account No"] = dr["accountno"];
+                            r["Amount"] = dr["amount_tk"];
+                            r["Batch No"] = dr["batchno"];
+                            r["Amount FC"] = dr["amount_fc"];
+                            r["FC Rate"] = dr["fcrate"];
+
+                            tempTrnDt.Rows.Add(r);
+                        }
+
+                        */
+
+                        tempTrnDt = new DataTable();
+                        tempTrnDt = dmcData.getTempTrnTableForApply(tDt);
+                    }
+
+
+
+
+
+
+                    notAppliedBatch_dt = dmcData.getNotAppliedVoucherBatch(vCom);
+                }
+            }
+            else
+            {
+                msg = "No Transaction found to Apply.";
+            }
+        }
+        catch (Exception ex)
+        {
+            msg = ex.Message;
+        }
+        StateHasChanged();
+    }
+
+
+    private async Task doCancelTrn()
+    {
+        msg = "";
+        try
+        {
+            DataTable dt = dmcData.TrnCancel(vCom, BatchNumber);
+            if (dt.hasRow())
+            {
+                string vCode_rv = dt.Rows[0]["vCode"].toString();
+                string vMsg_rv = dt.Rows[0]["vMsg"].toString();
+
+                if (vCode_rv != "1")
+                {
+                    msg = vMsg_rv;
+                }
+                else
+                {
+                    msg = vMsg_rv;
+                    tempTrnDt = new DataTable();
+                    notAppliedBatch_dt = dmcData.getNotAppliedVoucherBatch(vCom);
+                    showApplyButton_YN = "N";
+                }
+            }
+            else
+            {
+                msg = "Opeartion does not return anything.";
+            }
+        }
+        catch (Exception ex)
+        {
+
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task getNotAppliedBatchInfo(string batchNo)
+    {
+        try
+        {
+            msg = "";
+            showCancelTrnButton = "Y";
+            showApplyButton_YN = "Y";
+
+            if (notAppliedBatch_dt.hasRow())
+            {
+                BatchNumber = batchNo;
+                //voucher_Step_2(Trn_BatchNo); // go to step 2 for showing Multi_trn popup
+                DataTable tDt = await dmcData.temporary_transaction_Status(BatchNumber, vCom.LC_Reference_No);
+                if (tDt.hasRow())
+                {
+                    /*
+                    tempTrnDt = new DataTable();
+                    tempTrnDt.Columns.Add("Dr/Cr");
+                    tempTrnDt.Columns.Add("Account No");
+                    tempTrnDt.Columns.Add("Amount");
+                    tempTrnDt.Columns.Add("Batch No");
+                    tempTrnDt.Columns.Add("Reference No");
+                    tempTrnDt.Columns.Add("Bill No");
+
+                    foreach (DataRow dr in tDt.Rows)
+                    {
+                        DataRow r = tempTrnDt.NewRow();
+                        r["Dr/Cr"] = dr["dr_cr"];
+                        r["Account No"] = dr["accountno"];
+                        r["Amount"] = dr["amount_tk"];
+                        r["Batch No"] = dr["batchno"];
+                        r["Reference No"] = dr["Reference_No"];
+                        r["Bill No"] = dr["bill_no"];
+
+                        tempTrnDt.Rows.Add(r);
+                    }
+                    */
+
+                    tempTrnDt = new DataTable();
+                    tempTrnDt = dmcData.getTempTrnTableForApply(tDt);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            msg = ex.Message;
+        }
+
+        StateHasChanged();
+    }
+
+}

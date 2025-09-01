@@ -1,0 +1,451 @@
+﻿
+@using Login_App.Data
+@using FBUtility
+@using Login_App.Data
+@using System.Data
+@using TFEntity
+@using TF_Common_Logics
+
+
+
+@inject DMC_Service dmcData
+@inject NavigationManager NavManager
+@inject fxSessionService SessionService
+
+<div>
+	<h4 style="text-align: center; background-color: #f7f7f7; padding: 1%;">BG Detail Information</h4>
+
+	<h5 style="text-align: center; @(vCode == "1" ? "color:green;" : "color:red;")">@vMsg</h5>
+
+	<div class="row" style="margin-left: 2%;">
+		<table class="table table-sm table-bordered" style="width:40%;">
+			<tr>
+				<td>BG Number:</td>
+				<td><input type="text" @bind="BgNo" /></td>
+				<td>
+					<button class="btn btn-primary btn-sm" @onclick="@getBGSummery">Search BG</button>
+				</td>
+			</tr>
+		</table>
+
+	</div>
+
+	<div class="row" style="margin-top:2%;margin-left: 2%;">
+		<div class="col-5" style="max-height:600px; overflow-x:auto">
+			@if (BG_Histories != null && BG_Histories.Count > 0)
+			{
+				<table class="table table-sm table-bordered table-hover table-responsive">
+					<thead>
+						<tr style="background-color: #A3BBE9; text-align: center;font-weight: bold;">
+							<td>Module</td>
+							<td>Number Of Account</td>
+							<td>Total Amount FC</td>
+							<td>Total Amount TK</td>
+							<td>User Action</td>
+						</tr>
+					</thead>
+					<tbody>
+						@foreach (var i in BG_Histories)
+						{
+							<tr style="@(i.Module == selectedModule? "background-color: silver":"")">
+								<td>@i.Module</td>
+								<td>@i.HowManyAccount</td>
+								<td>@i.TotalAmountFC.ToString("#,##0.0000")</td>
+								<td>@i.TotalAmountTK.ToString("#,##0.00")</td>
+								<td>
+									<i class="fas fa-eye" @onclick="(()=>LoadDetailGrid(i.Module))" style="cursor: pointer;"></i>
+								</td>
+							</tr>
+						}
+
+					</tbody>
+				</table>
+			}
+		</div>
+		<div class="col-7" style="max-height: 600px; overflow-x: auto">
+			@if (dtDetail.hasRow())
+			{
+				<table class="table table-sm table-bordered table-hover table-responsive">
+					<thead>
+						<tr style="background-color: #A3BBE9; text-align: center;font-weight: bold;">
+							@foreach (DataColumn column in dtDetail.Columns)
+							{
+								<td>@column.ColumnName.toTitleCase()</td>
+							}
+						</tr>
+					</thead>
+					<tbody>
+						@{
+							int sl = 1;
+						}
+						@foreach (DataRow row in dtDetail.Rows)
+						{
+							sl = 1;
+							<tr>
+								@foreach (DataColumn column in dtDetail.Columns)
+								{
+									string refNo = @row[column.ColumnName].toString();
+									<td>
+										@if (sl == 1)
+										{
+											<i class="fas fa-eye mr-1" @onclick="(()=>LoadTrnDetails(refNo))" style="cursor: pointer;"></i>
+										}
+
+										@row[column.ColumnName]
+									</td>
+									sl = sl + 1;
+
+
+								}
+							</tr>
+
+						}
+
+					</tbody>
+				</table>
+			}
+
+		</div>
+
+		<div class="col-12" style="max-height: 600px; overflow-x: auto">
+
+			@if (AdjustinDetails.hasRow())
+			{
+				<table class="table table-sm table-bordered table-hover table-responsive">
+					<h5 style="text-align: center; background-color:#a0e7e3;">Margin and Liability</h5>
+					<thead>
+						<tr style="background-color: #A3BBE9; text-align: center;font-weight: bold;">
+							@foreach (DataColumn column in AdjustinDetails.Columns)
+							{
+								<td>@column.ColumnName.toTitleCase()</td>
+							}
+						</tr>
+					</thead>
+					<tbody>
+						@foreach (DataRow row in AdjustinDetails.Rows)
+						{
+							<tr>
+								@foreach (DataColumn column in AdjustinDetails.Columns)
+								{
+									<td>@row[column.ColumnName]</td>
+								}
+							</tr>
+						}
+
+					</tbody>
+				</table>
+			}
+
+		</div>
+
+		<div class="col-3 mt-3" style="max-height: 600px; overflow-x: auto">
+			@if (opType.hasRow())
+			{
+				<table class="table table-sm table-bordered table-hover table-responsive">
+					<h5 style="text-align: center; background-color: #a0e7e3;">Transaction Info</h5>
+					<thead>
+						<tr style="background-color: #A3BBE9; text-align: center;font-weight: bold;">
+							@foreach (DataColumn column in opType.Columns)
+							{
+								<td>@column.ColumnName.toTitleCase()</td>
+								//<td>User Action</td>
+
+
+							}
+						</tr>
+					</thead>
+					<tbody>
+						@{
+							int sl = 1;
+						}
+
+						@foreach (DataRow row in opType.Rows)
+						{
+							sl = 1;
+							<tr>
+								@foreach (DataColumn column in opType.Columns)
+								{
+									string batchno = @row[column.ColumnName].ToString();
+
+									<td>
+										@if (sl == 1)
+										{
+
+											<i class="fas fa-eye mr-1" @onclick="(()=>getTrnDetails(batchno))" style="cursor: pointer;"></i>
+
+
+										}
+										@row[column.ColumnName]
+									</td>
+									sl = sl + 1;
+
+
+
+								}
+							</tr>
+						}
+
+					</tbody>
+				</table>
+			}
+
+		</div>
+
+		<div class="col-9 mt-3" style="max-height: 600px; overflow-x: auto ">
+			@if (trn.hasRow())
+			{
+				<table class="table table-sm table-bordered table-hover table-responsive">
+
+					<h5 style="text-align: center; background-color:#a0e7e3;">Transaction Info Details</h5>
+					<thead>
+						<tr style="background-color: #A3BBE9; text-align: right;font-weight: bold;">
+							@foreach (DataColumn column in trn.Columns)
+							{
+
+
+								<td>@column.ColumnName.toTitleCase()</td>
+
+
+							}
+						</tr>
+					</thead>
+					<tbody>
+
+						@foreach (DataRow row in trn.Rows)
+						{
+							<tr>
+								@foreach (DataColumn column in trn.Columns)
+								{
+
+									//string refNo = @row[column.ColumnName].ToString();
+									<td>@row[column.ColumnName]</td>
+
+								}
+							</tr>
+						}
+
+					</tbody>
+				</table>
+			}
+
+		</div>
+
+
+	</div>
+
+
+
+</div>
+
+
+
+@code {
+	string vCode = "";
+	string vMsg = "";
+	string BgNo = "";
+	string sql = "";
+	string selectedModule = "";
+
+
+
+
+	MySession mSession = new MySession();
+	DataTable dt = new DataTable();
+	DataTable dtDetail = new DataTable();
+	DataTable opType = new DataTable();
+	DataTable AdjustinDetails = new DataTable();
+	DataTable trn = new DataTable();
+
+	List<BG_history_summary> BG_Histories = new List<BG_history_summary>();
+
+	protected override async void OnInitialized()
+	{
+		try
+		{
+			mSession = await SessionService.GetSessionValueAsync();
+			if (mSession.CurrentUser.user_code > 0)
+			{
+
+			}
+			else
+			{
+				vCode = "-1";
+				vMsg = "Unauthorizes Access";
+				NavManager.NavigateTo("/", true);
+			}
+		}
+		catch (Exception ex)
+		{
+			vCode = "-1";
+			vMsg = ex.Message;
+			NavManager.NavigateTo("/", true);
+		}
+		StateHasChanged();
+	}
+
+	private void getBGSummery()
+	{
+		try
+		{
+			if (string.IsNullOrWhiteSpace(BgNo))
+			{
+				BG_Histories = new List<BG_history_summary>();
+				dtDetail = new DataTable();
+				opType = new DataTable();
+				AdjustinDetails = new DataTable();
+				trn = new DataTable();
+			}
+			else
+			{
+				BG_Histories = new List<BG_history_summary>();
+				dtDetail = new DataTable();
+				opType = new DataTable();
+				AdjustinDetails = new DataTable();
+				trn = new DataTable();
+			}
+
+
+
+			vMsg = "";
+			if (string.IsNullOrWhiteSpace(BgNo))
+			{
+				vCode = "0";
+				vMsg = "Please Input valid BG Number.";
+				StateHasChanged();
+				return;
+			}
+
+			sql = $@"EXEC wspr_BG_history_summary '{BgNo}'";
+			dt = new DataTable();
+			dt = dmcData.getDataTable_Ext(sql);
+			if (dt.hasRow())
+			{
+				BG_Histories = dt.ToConvetList<BG_history_summary>();
+			}
+			else
+			{
+				vCode = "0";
+				vMsg = "Invalid BG Number";
+				StateHasChanged();
+				return;
+			}
+		}
+		catch (Exception ex)
+		{
+			vCode = "-1";
+			vMsg = ex.Message;
+		}
+
+
+	}
+
+
+	private void LoadTrnDetails(string refNO)
+	{
+		try
+		{
+			AdjustinDetails = new DataTable();
+			opType = new DataTable();
+			trn = new DataTable();
+
+			LoadAdjustin();
+			OperationType(refNO);
+
+		}
+		catch (Exception ex)
+		{
+			vCode = "-1";
+			vMsg = ex.Message;
+		}
+
+	}
+
+	private void LoadAdjustin()
+	{
+		try
+		{
+			AdjustinDetails = new DataTable();
+			sql = $@"EXEC wspr_get_glyearly_adjusting '{BgNo}'";
+			AdjustinDetails = dmcData.getDataTable_Ext(sql);
+		}
+		catch (Exception ex)
+		{
+			vCode = "-1";
+			vMsg = ex.Message;
+		}
+
+
+	}
+
+	public void OperationType(string refNo)
+	{
+		try
+		{
+			opType = new DataTable();
+			sql = $@"EXEC wspr_get_operationType '{BgNo}','{refNo}'";
+			opType = dmcData.getDataTable_Ext(sql);
+		}
+		catch (Exception ex)
+		{
+			vCode = "-1";
+			vMsg = ex.Message;
+		}
+
+
+
+
+	}
+
+	private void getTrnDetails(string batchno)
+	{
+		try
+		{
+			trn = new DataTable();
+			sql = $@"EXEC wspr_get_transaction '{BgNo}', '{batchno}'";
+			trn = dmcData.getDataTable_Ext(sql);			
+		}
+		catch (Exception ex)
+		{
+			vCode = "-1";
+			vMsg = ex.Message;
+		}
+		
+
+
+	}
+
+
+
+	private void LoadDetailGrid(string Module)
+	{
+		try
+		{
+			AdjustinDetails = new DataTable();
+			opType = new DataTable();
+			trn = new DataTable();
+
+
+			selectedModule = Module;
+			dtDetail = new DataTable();
+			sql = $@"EXEC dwspr_BG_history_Detail '{BgNo}','{Module}'";
+			dtDetail = dmcData.getDataTable_Ext(sql);
+		}
+		catch (Exception ex)
+		{
+			vCode = "-1";
+			vMsg = ex.Message;
+		}
+	
+
+	}
+
+	private class BG_history_summary
+	{
+		public string Module { get; set; }
+		public int HowManyAccount { get; set; }
+		public decimal TotalAmountFC { get; set; }
+		public decimal TotalAmountTK { get; set; }
+	}
+
+}
+

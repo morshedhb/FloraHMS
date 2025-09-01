@@ -1,0 +1,334 @@
+﻿@using FB_DB_Query
+@using Login_App.Data
+@using TFEntity
+@using TFEntity.DMC
+@using FBUtility
+@using System.Data
+@using System.ComponentModel
+@using Blazorise.Components
+@using Microsoft.JSInterop
+@using System.IO
+@using TF_Common_Logics
+
+@inject DMC_Service dmcData
+@inject fxSessionService sessionService
+@inject IJSRuntime JSRuntime
+
+
+
+
+<span style=@(uCode == "1" ? "color:green;":"color:red;")>@uMsg</span>
+<Field Horizontal="true" Style="margin-bottom: 15px;">
+    <FieldBody ColumnSize="ColumnSize.Is8" Style="margin: 0px;">
+        <input @bind="@(documentTypeName)" class="form-control form-control-sm" placeholder="Document Type Name" />
+    </FieldBody>
+    <FieldBody ColumnSize="ColumnSize.Is4" Style="margin: 0px;">
+        <DMC_Upload @ref="upload" Filter=".pdf" Title="Upload" AllowMulitple="false" Uploaded="DoUpload"
+                    DocumentTypeName="@documentTypeName" vCode="@uCode" vMsg="@uMsg" />
+    </FieldBody>
+</Field>
+
+
+@if (existing_docs.hasRow())
+{
+            <span style="margin-bottom:10px;">Uploaded Document List</span>
+            <Field Horizontal="true" Style="margin-top: 15px;">
+                <FieldBody ColumnSize="ColumnSize.Is8" Style="margin: 0px;">
+                    <table class="table table-sm">
+                @*<thead>
+        <tr>
+        <th style="text-align:center;">File Name</th>
+        <th style="text-align:center;">Operation</th>
+        </tr>
+        </thead>*@
+                        <tbody>
+                    @foreach (DataRow dr in existing_docs.Rows)
+                    {
+                                        <tr>
+                                            <td>@dr["doc_type_name"].toString()</td>
+                                            <td><span style="cursor:pointer" @onclick="@(() => DownloadFile(dr["doc_id"].toString(),dr["doc_path"].toString(), dr["doc_type_name"].toString()))">Download</span></td>
+                                            <td><span style="cursor:pointer" @onclick="@(() => RemoveFile(dr["doc_path"].toString(), dr["doc_id"].toString(), dr["doc_type_name"].toString()))">Remove</span></td>
+                                        </tr>
+                    }
+                        </tbody>
+                    </table>
+                </FieldBody>
+                <FieldBody ColumnSize="ColumnSize.Is8" Style="margin: 0px;">
+
+                </FieldBody>
+            </Field>
+}
+else
+{
+    <span style="margin-bottom:10px;">No Documents Uploaded</span>
+}
+
+
+
+@code {
+
+    [Parameter] public FormMaster fMaster { get; set; } = new FormMaster();
+    [Parameter] public List<FormFields> fParameters { get; set; } = new List<FormFields>();
+    [Parameter] public List<FieldValues> ParamValuesList { get; set; } = new List<FieldValues>();
+    [Parameter] public string IslamicYN { get; set; } = "N";
+    [Parameter] public FormFields uploadRefField { get; set; }
+    [Parameter] public DataTable existing_docs { get; set; }
+
+
+
+
+    private Modal UploadModalRef;
+    //FormFields uploadRefField { get; set; } = new FormFields();
+    string documentTypeName { get; set; } = "";
+    public string uMsg { get; set; } = "";
+    public string uCode { get; set; } = "";
+
+
+    DMC_Upload upload;
+    void DoUpload()
+    {
+        try
+        {
+            uMsg = "";
+            uCode = "";
+            string sql = "";
+            bool isUploadSuccess = true;
+
+
+            if (upload.Files.Length < 1 || string.IsNullOrWhiteSpace(upload.Files[0].Base64))
+            {
+                return;
+            }
+            if (uploadRefField.FieldValue.isNullOrEmpty())
+            {
+                uMsg = "Invalid Reference Number";
+                uCode = "0";
+                StateHasChanged();
+                return;
+            }
+
+            if (documentTypeName.isNullOrEmpty())
+            {
+                uMsg = "Invalid Document Type Name";
+                uCode = "0";
+                StateHasChanged();
+                return;
+            }
+
+            string docString = upload.Files[0].Base64;
+
+            string uploadToDB_YN = "Y";
+            sql = $@"SELECT * FROM FX_Common_parameter WHERE para_id = 'BLZ_UPLOAD_DOC_DB_YN'";
+            DataTable upd_dt = dmcData.getDataTable_Ext(sql);
+            if (upd_dt.hasRow())
+            {
+                uploadToDB_YN = upd_dt.Rows[0]["para_value"].toString();
+            }
+
+            #region upload file into Database
+            /*
+            //play with upload.Files here...
+
+            string pic = upload.Files[0].Base64;
+
+            string sql = $@"exec sp_SaveMemberImage '{member_id}','{pic}'";
+            DataTable dt = dmcData.getDataTable(sql);
+                if (dt.hasRow())
+                {
+                vCode = dt.Rows[0]["vCode"].toString();
+                vMsg = dt.Rows[0]["vMsg"].toString();
+            }
+            */
+            #endregion
+
+            StateHasChanged();
+
+            string refNo = uploadRefField.FieldValue;
+            string fileExtention = "pdf";//upload.Files[0].MIMEType;
+            string filePath = "DocStoragePath".getApiUrl();
+            string fileFullName = $"{documentTypeName}.{fileExtention}";
+            string FullfilePath = $@"{filePath}\{refNo}\{fileFullName}";
+
+            string dirPath = $@"{filePath}\{refNo}";
+            bool Dir_exists = System.IO.Directory.Exists(dirPath);
+
+
+            if (uploadToDB_YN == "N")
+            {
+                isUploadSuccess = false;
+
+
+                #region  save image in local drive
+                /* this code will use for saving image in local drive */
+
+                //string filePath = @"D:\SaveCoFile\MyImage.png";
+
+
+
+                if (!Dir_exists)
+                {
+                    System.IO.Directory.CreateDirectory(dirPath);
+                }
+
+
+                if (!File.Exists(FullfilePath))
+                {
+                    File.WriteAllBytes(FullfilePath, Convert.FromBase64String(docString));
+                    uMsg = "File Uploded successfully";
+                    uCode = "1";
+                    isUploadSuccess = true;
+                    StateHasChanged();
+                }
+                else
+                {
+                    File.Delete(FullfilePath);
+                    File.WriteAllBytes(FullfilePath, Convert.FromBase64String(docString));
+                    uMsg = "File Uploded successfully and Relaced previous file.";
+                    uCode = "0";
+                    isUploadSuccess = true;
+                    StateHasChanged();
+                }
+
+                #endregion
+            }
+
+
+            if (isUploadSuccess)
+            {
+                //sql = $@"exec dwsp_Save_document '{refNo}','{documentTypeName}','{FullfilePath}',
+                //                        {fMaster.mSession.CurrentUser.user_code},'{fMaster.mSession.generalInfo.branch_code}',
+                //                        '{fMaster.mSession.ServerDate.ToString("dd-MMM-yyyy")}'";
+
+                //DataTable dt = dataService.getDataTable_Ext(sql);
+
+                DataTable dt = dmcData.dwsp_Save_document(refNo, documentTypeName, FullfilePath, fMaster, docString, uploadToDB_YN);
+
+
+                if (dt.hasRow())
+                {
+                    uMsg = dt.Rows[0]["vMsg"].toString();
+                    uCode = "1";
+                    documentTypeName = "";
+                    StateHasChanged();
+
+                }
+
+            }
+
+
+
+
+            //sql = $@"exec dwsp_get_doc_list_by_refNo '{uploadRefField.FieldValue}',{fMaster.mSession.CurrentUser.user_code},'{fMaster.mSession.generalInfo.branch_code}'";
+            //existing_docs = dataService.getDataTable_Ext(sql);
+
+            existing_docs = dmcData.dwsp_get_doc_list_by_refNo_2(uploadRefField.FieldValue, fMaster);
+
+        }
+        catch (Exception ex)
+        {
+            uMsg = ex.Message;
+            uCode = "-1";
+        }
+        StateHasChanged();
+
+    }// End DoUpload
+
+
+    private async Task DownloadFile(string doc_id, string filePath, string fileName)
+    {
+        try
+        {
+
+            string uploadToDB_YN = "Y";
+            string sql = $@"SELECT * FROM FX_Common_parameter WHERE para_id = 'BLZ_UPLOAD_DOC_DB_YN'";
+            DataTable upd_dt = dmcData.getDataTable_Ext(sql);
+            if (upd_dt.hasRow())
+            {
+                uploadToDB_YN = upd_dt.Rows[0]["para_value"].toString();
+            }
+
+            if (uploadToDB_YN == "N")
+            {
+                Byte[] bytes = File.ReadAllBytes(filePath);
+                //String file = Convert.ToBase64String(bytes);
+                JSRuntime.InvokeVoidAsync("saveAsFile", $"{fileName}.pdf", Convert.ToBase64String(bytes));
+            }
+            else
+            {
+                sql = $@"exec dwsp_get_doc_by_doc_id '{doc_id}'";
+                DataTable doc_dt = dmcData.getDataTable_Ext(sql);
+                if (doc_dt.hasRow())
+                {
+                    String file = doc_dt.Rows[0]["doc_file"].toString();
+                    JSRuntime.InvokeVoidAsync("saveAsFile", $"{fileName}.pdf", file);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            uMsg = ex.Message;
+            uCode = "-1";
+        }
+
+        StateHasChanged();
+    }
+
+
+    private async Task RemoveFile(string filePath, string doc_id, string doc_type_name)
+    {
+        try
+        {
+            string del_vCode = "";
+            string del_vMsg = "";
+            string sql = "";
+
+            bool confirmed = await JSRuntime.InvokeAsync<bool>("confirm", $@"The Document ({doc_type_name}) will be deleted. Are you sure?");
+            if (confirmed)
+            {
+                //string sql = $@"exec dwsp_Delete_document {doc_id},{fMaster.mSession.CurrentUser.user_code}";
+                //DataTable del_dt = dataService.getDataTable_Ext(sql);
+
+                DataTable del_dt = dmcData.dwsp_Delete_document(doc_id, fMaster);
+
+
+                if (del_dt.hasRow())
+                {
+                    del_vCode = del_dt.Rows[0]["vCode"].toString();
+                    del_vMsg = del_dt.Rows[0]["vMsg"].toString();
+                }
+
+                if (del_vCode == "1")
+                {
+                    //File.Delete(filePath);
+
+                    uMsg = "File Removed successfully.";
+                    uCode = "0";
+
+                    //sql = $@"exec dwsp_get_doc_list_by_refNo '{uploadRefField.FieldValue}',{fMaster.mSession.CurrentUser.user_code},'{fMaster.mSession.generalInfo.branch_code}'";
+                    //existing_docs = dataService.getDataTable_Ext(sql);
+
+                    existing_docs = dmcData.dwsp_get_doc_list_by_refNo_2(uploadRefField.FieldValue, fMaster);
+
+                }
+                else
+                {
+                    uMsg = del_vMsg;
+                    uCode = "0";
+                }
+            }
+
+
+
+
+        }
+        catch (Exception ex)
+        {
+            uMsg = ex.Message;
+            uCode = "-1";
+        }
+
+        StateHasChanged();
+    }
+
+
+}

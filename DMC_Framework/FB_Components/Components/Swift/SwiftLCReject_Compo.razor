@@ -1,0 +1,124 @@
+﻿
+@using System.Data
+@using FBUtility
+@using Login_App.Data
+@using TFEntity
+@using TF_Common_Logics
+
+
+@inject DMC_Service dmcData
+@inject fxSessionService SessionService
+
+@inject NavigationManager navigationManager
+
+
+@if (dt.hasRow())
+{
+	<div class="container col-10">
+		
+	<table class="table table-md table-bordered table-hover table-responsive">
+			<h5 style="text-align: center; background-color:darkgrey;">Swift LC Reject List</h5>
+		<thead>
+			<tr style="background-color:darkgrey ; text-align: center;font-weight: bold;">
+				@foreach (DataColumn column in dt.Columns)
+				{
+					<td>@column.ColumnName.toTitleCase()</td>
+				}
+			</tr>
+		</thead>
+		<tbody>
+			@foreach (DataRow row in dt.Rows)
+			{
+				<tr>
+					@foreach (DataColumn column in dt.Columns)
+					{
+						<td>@row[column.ColumnName]</td>
+					}
+				</tr>
+			}
+
+		</tbody>
+	</table>
+	</div>
+}
+else
+{
+
+	<h5 style="text-align: center; @(vCode == "1" ? "color:green;" : "color:red;")">@vMsg</h5>
+}
+
+
+@code {
+
+
+	string sql;
+	DataTable dt = new DataTable();
+	MySession mSession = new MySession();
+
+	string tDate = "";
+	string branchCode = "";
+	string UserCode = "";
+
+
+	string vCode = "";
+	string vMsg = "";
+
+
+	protected override async Task OnInitializedAsync()
+	{
+		try
+		{
+
+			mSession = await SessionService.GetSessionValueAsync();
+			if (mSession.CurrentUser.user_code > 0)
+			{
+				tDate = mSession.ServerDate.ToString("dd-MMM-yyyy");
+				branchCode = mSession.generalInfo.branch_code;
+				UserCode = mSession.CurrentUser.user_code.toString();
+			}
+
+		}
+		catch (Exception ex)
+		{
+			vCode = "-1";
+			vMsg = ex.Message;
+
+		}
+
+		GetSwift_LC_Reject();
+
+
+	}
+
+
+	private void GetSwift_LC_Reject()
+	{
+		try
+		{
+
+			sql = $@"EXEC dwsp_Swift_LC_Reject_info {UserCode},'{branchCode}','{tDate}'";
+			dt = dmcData.getDataTable_Ext(sql);		
+			if (dt.hasRow())
+			{
+
+			}
+			else
+			{
+				vCode = "0";
+				vMsg = "Data Not Found";
+			}
+		}
+		catch (Exception ex)
+		{
+			vCode = "-1";
+			vMsg = ex.Message;
+		}
+
+		StateHasChanged();
+	}
+
+
+
+
+
+}

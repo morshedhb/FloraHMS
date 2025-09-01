@@ -1,0 +1,127 @@
+﻿@layout Login_Layout
+
+@page "/"
+
+@using System.Data
+@using Blazored.SessionStorage
+@using FBUtility
+@using FB_DB_Query
+@using Login_App.Data
+@using TFEntity
+
+@inject fxSessionService sessionService
+@inject IJSRuntime js
+@inject NavigationManager nav
+@inject ISessionStorageService _sessionStorage
+
+<style>
+	body {
+		/* Option 1: Use gradient background */
+		/* background: linear-gradient(135deg, #74ebd5, #ACB6E5); */
+
+		/* Option 2: Use background image */
+		background-image: url('images/login-back.jpg');
+		background-size: cover;
+		background-position: center;
+		background-attachment: fixed;
+		background-repeat: no-repeat;
+	}
+
+	.text-navy {
+		color: #0d99bb;
+	}
+</style>
+
+<PageTitle>User Login</PageTitle>
+
+<div class="d-flex flex-column justify-content-center align-items-center vh-100">
+	<!-- Login Card -->
+	<div class="card shadow p-4 mb-4" style="min-width: 400px; background-color: #e3f2fd;">
+		<div class="text-center mb-4">
+			<h3 class="text-navy">HMS Login</h3>
+		</div>
+
+		<div class="form-group row">
+			<label class="col-sm-4 col-form-label text-sm-right text-navy">Login ID</label>
+			<div class="col-sm-8">
+				<input type="text" @bind="@login_id" class="form-control form-control-sm" />
+			</div>
+		</div>
+
+		<div class="form-group row">
+			<label class="col-sm-4 col-form-label text-sm-right text-navy">Password</label>
+			<div class="col-sm-8">
+				<input type="password" @bind="@user_password" class="form-control form-control-sm" />
+			</div>
+		</div>
+
+		<div class="text-center mb-3">
+			<span style="@(vCode == "1" ? "color:green;" : "color:red;")">@vMsg</span>
+		</div>
+
+		<div class="text-center">
+			<button class="btn btn-navy btn-sm px-4" @onclick="@DoLogin">Login</button>
+		</div>
+	</div>
+
+	<!-- Footer -->
+	<div class="text-center">
+		<a href="https://www.floratelbd.com/" target="_blank" class="text-navy">
+			Powered by Flora Systems Limited
+		</a>
+	</div>
+</div>
+
+@code {
+
+	public string login_id { get; set; } = "";
+	public string user_password { get; set; }
+
+	string vCode = "";
+	string vMsg = "";
+	MySession mSession = new MySession();
+
+	async Task DoLogin()
+	{
+		try
+		{
+			if(login_id.isNullOrEmpty())
+			{
+				vCode = "0";
+				vMsg = "Invalid login id";
+				StateHasChanged();
+				return;
+			}
+
+			string tabId = await js.InvokeAsync<string>("getBrowserTabId");
+			mSession.tabId = tabId;
+
+			mSession.ServerDate = DateTime.Now.toDateTime();
+			mSession.SES_KEY = tabId;
+
+			string sql = $@"exec sp_doLogin '{login_id}','{user_password}'";
+			DataTable dt = sql.getDataTable();
+			if (dt.hasRow())
+			{
+				await _sessionStorage.SetItemAsync("tid", tabId);
+				await _sessionStorage.SetItemAsync("SesUserId", login_id);
+
+				mSession.CurrentUser = dt.ToConvetList<Users>()[0];
+
+				//mSession.CurrentUser.user_code = dt.Rows[0]["user_code"].toInt32();
+				//mSession.CurrentUser.username = dt.Rows[0]["username"].toString();
+				//mSession.CurrentUser.branch_code = dt.Rows[0]["branch_code"].toString();
+			}
+
+			sessionService.SetDistributedSession(login_id, mSession);
+
+			nav.NavigateTo("/Home");
+
+		}
+		catch (Exception ex)
+		{
+			vCode = "-1";
+			vMsg = ex.Message;
+		}
+	}
+}

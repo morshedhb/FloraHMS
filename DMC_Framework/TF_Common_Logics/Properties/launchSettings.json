@@ -1,0 +1,12 @@
+{
+  "profiles": {
+    "TF_Common_Logics": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      },
+      "applicationUrl": "https://localhost:39595;http://localhost:39596"
+    }
+  }
+}

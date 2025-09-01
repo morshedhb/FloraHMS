@@ -1,0 +1,659 @@
+﻿@*@page "/FWF_Com"*@
+
+
+
+@using Blazorise
+@using FBUtility
+@using HMS_App.Services
+@using Microsoft.AspNetCore.Components
+@using DMC.Components
+@using DMC.Data
+@using Microsoft.AspNetCore.SignalR.Client
+@using TFEntity
+@using Login_App.Data
+@using System.Data
+@using System.Reflection
+@using TFEntity.DMC
+@* @using TFEntity.DMC.Hub *@
+@using FB_DB_Query
+
+
+
+@inject NavigationManager navigationManager
+@inject fxSessionService SessionService
+@inject DMC_DataService dmcData
+@inject FormSettings formSettings
+@* @inject HubService hubAgent *@
+
+
+<div>
+	@if (!errorMsg.isNullOrEmpty())
+	{
+		<span style="color:red; font-size: 14px;">@errorMsg</span>
+	}
+</div>
+
+<div class="row">
+	<div class="col-sm-2" style="padding-right:0px;">
+		<table class="table table-sm table-bordered table-striped">
+
+			<thead style="font-size:13px;">
+				<tr>
+					@*@if (TaskListDt.hasRow())*@
+					@if (TaskList.Count > 0)
+					{
+						<th style="">
+							Task List
+						</th>
+					}
+				</tr>
+			</thead>
+			<tbody style="font-size:12px;">
+				@foreach (form_workflow_task t in TaskList)
+				{
+					<tr>
+						<td style="text-align:left; cursor:pointer; @(windowList.Any(r=>r.task.task_id == t.task_id) ? "color:blueviolet;":"")" onclick="@(()=>TaskClicked(t))">@(t.task_name)</td>
+					</tr>
+				}
+
+			</tbody>
+		</table>
+
+	</div>
+	<div class="col-sm-10">
+		<div class="row">
+			<div class="col-sm-12">
+				@if (windowList.Count > 0)
+				{
+					<div class="row">
+						<div class="col-sm-10">
+							<button class="btn btn-primary" onclick="@(()=>CloseAll())">Close All</button>
+							<button class="btn btn-primary" onclick="@(()=>CollapseAll())">Collapse All</button>
+						</div>
+					</div>
+					<Accordion>
+						@foreach (workflow_Window w in windowList)
+						{
+
+							<Collapse Visible="@w.collapseVisible">
+								<CollapseHeader>
+									<Heading Size="HeadingSize.Is5">
+										<div class="row">
+											<div class="col-sm-1" style="text-align:left; color:green;font-weight: bolder;">
+												@if (w.collapseVisible)
+												{
+													<h5 style="cursor: pointer;" onclick="@(()=>DoCollapse(w))" title="Collapse">-</h5>
+												}
+												else
+												{
+													<h5 style="cursor: pointer;" onclick="@(()=>DoCollapse(w))" title="Expand">+</h5>
+												}
+											</div>
+
+											<div class="col-sm-10" style="text-align:center;">
+												@*<span style="cursor: pointer;" @onclick="@(()=>DoCollapse(w))" Block>@w.task.task_name</span>*@
+												<span style="cursor: pointer; font-weight:bold;" @onclick="@(()=>DoCollapse(w))">@w.task.task_name</span>
+											</div>
+											<div class="col-sm-1" style="text-align:right; color:red;">
+												<h5 style="cursor: pointer;" onclick="@(()=>CloseWindow(w))" title="Close Task Window">X</h5>
+											</div>
+										</div>
+									</Heading>
+								</CollapseHeader>
+								<CollapseBody>
+									@*<div>
+							<button onclick="@(()=>CloseWindow(w))">Close Task</button>
+							</div>*@
+
+									@if (w.DMC_YN == "Y")
+									{
+										<DMC_Bot @ref="@w.dmcRef" FormID="@w.FormID" AuditLogYN="N" IslamicYN="N" mSession="@mSession" QueryStringValue="@w.QueryStringValue" ShowCommandYN="N">
+										</DMC_Bot>
+									}
+									else
+									{
+										if (w.selectedType != null)
+										{
+											<DynamicComponent Type="@w.selectedType" />
+										}
+									}
+
+								</CollapseBody>
+							</Collapse>
+						}
+					</Accordion>
+				}
+				else
+				{
+					<span>Select a task to Start</span>
+				}
+			</div>
+		</div>
+	</div>
+</div>
+
+
+
+
+@* <Modal @ref="@hubModal" Closing="@hubModalClosing">
+	<ModalBackdrop />
+	<ModalContent IsCentered="true" Size="ModalSize.ExtraLarge" Scrollable="true">
+		<ModalHeader>
+			<ModalTitle>Inner Form</ModalTitle>
+			<CloseButton Clicked="@HidehubModal" />
+		</ModalHeader>
+		<ModalBody>
+			<div>
+				<input />
+				<input />
+			</div>
+		</ModalBody>
+	</ModalContent>
+</Modal>
+ *@
+
+
+
+
+@code {
+
+
+	//DMC_Bot dmcRef;
+	//string FormID = "NEWLC";
+	//string MenuName = "";
+	//string QueryStringValue = "";
+
+	//string selectedTab = "";
+	//bool ReloadCurrentForm = false;
+	//string DMC_YN = "N";
+
+
+
+	//private Type? selectedType;
+	//public Dictionary<string, object> parameters = new Dictionary<string, object>();
+
+
+
+
+	class form_workflow_task
+	{
+		public string task_id { get; set; }
+		public string wf_id { get; set; }
+		public string task_name { get; set; }
+		public string task_order { get; set; }
+		public string task_menu_id { get; set; }
+		public int status { get; set; }
+		public int user_code { get; set; }
+		public DateTime tsys_date { get; set; }
+	}
+
+	class workflow_Window
+	{
+		public string wf_window_id { get; set; }
+		public DMC_Bot dmcRef { get; set; }
+		public string FormID { get; set; }
+		public string MenuName { get; set; }
+		public string QueryStringValue { get; set; }
+		public string selectedTab { get; set; }
+		public bool ReloadCurrentForm { get; set; }
+		public string DMC_YN { get; set; } = "N";
+
+		public Type? selectedType { get; set; }
+		public Dictionary<string, object> parameters { get; set; } = new Dictionary<string, object>();
+
+		public form_workflow_task task { get; set; } = new form_workflow_task();
+
+		public bool collapseVisible { get; set; } = false;
+
+	}
+
+
+
+	#region for HUB
+	/*
+	List<dmc_hub_data> hubdata = new List<dmc_hub_data>();
+	private HubConnection hubConnection;
+
+
+	private Modal hubModal;
+	private bool cancelClose;
+	private async Task ShowhubModal()
+	{
+		hubModal.Show();
+	}
+
+	private void HidehubModal()
+	{
+		cancelClose = false;
+		hubModal.Hide();
+	}
+	private void hubModalClosing(ModalClosingEventArgs e)
+	{
+		e.Cancel = cancelClose
+			|| e.CloseReason != CloseReason.UserClosing;
+	}
+	*/
+	#endregion
+
+
+	[Parameter]
+	public string WF_ID { get; set; } = "WF1";
+
+	DataTable TaskListDt { get; set; } = new DataTable();
+	List<form_workflow_task> TaskList = new List<form_workflow_task>();
+
+	List<workflow_Window> windowList = new List<workflow_Window>();
+
+
+	string vMsg = "";
+	string errorMsg = "";
+
+
+
+	public MySession mSession { get; set; } = new MySession();
+
+
+	protected override async Task OnInitializedAsync()
+	{
+		try
+		{
+			string DMC_DB = "DMC_DB".getSettingsValue();
+			string APP_DB = "APP_DB".getSettingsValue();
+			string LOG_DB = "LOG_DB".getSettingsValue();
+			if (DMC_DB.isNullOrEmpty())
+			{
+				DMC_DB = "HMS_App";
+			}
+
+			string sql = $@"select * from FX_form_workflow_task where wf_id = '{WF_ID}'";
+			TaskListDt = sql.getDataTable(DMC_DB);
+			if (TaskListDt.hasRow())
+			{
+				TaskList = TaskListDt.ToConvetList<form_workflow_task>();
+			}
+			else
+			{
+				TaskList = new List<form_workflow_task>();
+			}
+		}
+		catch (Exception ex)
+		{
+
+		}
+
+	}
+
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		try
+		{
+			errorMsg = "";
+
+			mSession = await SessionService.GetSessionValueAsync();
+			if (mSession == null || mSession.CurrentUser.user_code <= 0)
+			{
+				navigationManager.NavigateTo("/UNAUTH");
+			}
+
+			if (windowList.Any(r => r.ReloadCurrentForm == true))
+			{
+				foreach (workflow_Window w in windowList)
+				{
+					if (w.ReloadCurrentForm)
+					{
+						w.ReloadCurrentForm = false;
+						if (w.DMC_YN == "Y")
+						{
+							w.dmcRef.Refresh(w.FormID, mSession, w.QueryStringValue);
+						}
+					}
+				}
+			}
+
+			#region for HUB
+			/*
+			if (firstRender)
+			{
+
+				string DatabaseType = "DatabaseType".getSettingsValue();
+				if (DatabaseType == "SQL")
+				{
+					try
+					{
+						hubdata = await hubAgent.GetAlldmc_hub_data();
+
+						hubConnection = new HubConnectionBuilder()
+						.WithUrl(navigationManager.ToAbsoluteUri("/fbhub"))
+						.Build();
+
+						hubConnection.On<List<dmc_hub_data>>("RefreshHub", fbhub =>
+						{
+							hubdata = fbhub;
+							InvokeAsync(StateHasChanged);
+						});
+
+						await hubConnection.StartAsync();
+					}
+					catch (Exception ex)
+					{
+
+					}
+				}
+
+			}
+
+
+			if (hubdata.Any(r => r.to_user_code == mSession.CurrentUser.user_code.toString() && r.col_name == "COMMAND" && r.col_value == "SHOW_MODAL"))
+			{
+				ShowhubModal();
+			}
+			else
+			{
+				HidehubModal();
+			}
+			*/
+			#endregion for HUB
+
+		}
+		catch (Exception ex)
+		{
+			errorMsg = "Session has been expired.";
+		}
+	}
+
+	async Task TaskClicked(form_workflow_task task)
+	{
+		errorMsg = "";
+		string form_id = "";
+		string NavigateUrlCore = "";
+		string module = "";
+		workflow_Window win = new workflow_Window();
+		win.collapseVisible = true;
+		try
+		{
+			string DMC_DB = "DMC_DB".getSettingsValue();
+			string APP_DB = "APP_DB".getSettingsValue();
+			string LOG_DB = "LOG_DB".getSettingsValue();
+			if (DMC_DB.isNullOrEmpty())
+			{
+				//DMC_DB = "SeegmaHMS";
+			}
+
+			//form_workflow_task task = TaskList.FirstOrDefault(r => r.task_id == taskid);
+			if (task != null)
+			{
+				string sql = $@"SELECT * FROM MenuWeb WHERE MenuID = '{task.task_menu_id}'";
+				DataTable dt = sql.getDataTable(DMC_DB);
+				if (dt.hasRow())
+				{
+					form_id = dt.Rows[0]["FormID"].toString();
+					NavigateUrlCore = dt.Rows[0]["NavigateUrlCore"].toString();
+					module = dt.Rows[0]["ModuleCode"].toString();
+
+					Random rnd = new Random();
+					win.wf_window_id = $@"{task.task_id}-{rnd.Next(100, 999).toString()}";
+
+					if (form_id.isNullOrEmpty())
+					{
+						//Manual Form
+
+						win.DMC_YN = "N";
+						win.selectedType = getComponentType(module, NavigateUrlCore);
+					}
+					else
+					{
+						//Dynamic Form
+
+						win.DMC_YN = "Y";
+						win.ReloadCurrentForm = true;
+
+						string[] formId_Array = form_id.Split("~");
+
+						win.FormID = formId_Array[0];
+						if (formId_Array.Length > 1)
+						{
+							win.QueryStringValue = formId_Array[1];
+						}
+
+						//dmcRef.Refresh(FormID, mSession, QueryStringValue);
+					}
+
+				}
+				win.task = task;
+				foreach (workflow_Window w in windowList)
+				{
+					w.collapseVisible = false;
+				}
+				windowList.Add(win);
+			}
+		}
+		catch (Exception ex)
+		{
+			errorMsg = ex.Message;
+		}
+		StateHasChanged();
+
+	}
+
+	private Type getComponentType(string module, string FormId)
+	{
+		Type rvType;
+		List<Type> types = new List<Type>();
+
+
+		string path = "";
+		string codeBase = Assembly.GetExecutingAssembly().CodeBase;
+		UriBuilder uri = new UriBuilder(codeBase);
+		string currntPath = Uri.UnescapeDataString(uri.Path);
+		currntPath = Path.GetDirectoryName(currntPath);
+
+
+
+		if (module == "DP")
+		{
+			//types = AppDomain.CurrentDomain.GetAssemblies()
+			//            .SelectMany(a => a.GetTypes())
+			//            .Where(a => !string.IsNullOrEmpty(a.Namespace) &&
+			//            a.Namespace.StartsWith("DepositApp")).ToList();
+
+			string dllPath = currntPath.Replace("HMS_App.dll", "");
+			path = Path.Combine(dllPath, "DepositApp.dll");
+
+			var assembly = Assembly.LoadFrom(path);
+			types = assembly.GetTypes().ToList();
+
+		}
+		else if (module == "CHQ")
+		{
+			//types = AppDomain.CurrentDomain.GetAssemblies()
+			//            .SelectMany(a => a.GetTypes())
+			//            .Where(a => !string.IsNullOrEmpty(a.Namespace) &&
+			//            a.Namespace.StartsWith("ChequeBookApp")).ToList();
+
+			string dllPath = currntPath.Replace("HMS_App.dll", "");
+			path = Path.Combine(dllPath, "ChequeBookApp.dll");
+
+			var assembly = Assembly.LoadFrom(path);
+			types = assembly.GetTypes().ToList();
+
+		}
+		else if (module.In("ADM", "OPADM"))
+		{
+			//types = AppDomain.CurrentDomain.GetAssemblies()
+			//            .SelectMany(a => a.GetTypes())
+			//            .Where(a => !string.IsNullOrEmpty(a.Namespace) &&
+			//            a.Namespace.StartsWith("AdminApp")).ToList();
+
+			string dllPath = currntPath.Replace("HMS_App.dll", "");
+			path = Path.Combine(dllPath, "AdminApp.dll");
+
+			var assembly = Assembly.LoadFrom(path);
+			types = assembly.GetTypes().ToList();
+
+
+		}
+		else if (module == "CRM")
+		{
+			//types = AppDomain.CurrentDomain.GetAssemblies()
+			//            .SelectMany(a => a.GetTypes())
+			//            .Where(a => !string.IsNullOrEmpty(a.Namespace) &&
+			//            a.Namespace.StartsWith("CIFApp")).ToList();
+
+
+
+			string dllPath = currntPath.Replace("HMS_App.dll", "");
+			path = Path.Combine(dllPath, "CIFApp.dll");
+
+			var assembly = Assembly.LoadFrom(path);
+			types = assembly.GetTypes().ToList();
+
+		}
+		else if (module == "LN")
+		{
+			//types = AppDomain.CurrentDomain.GetAssemblies()
+			//            .SelectMany(a => a.GetTypes())
+			//            .Where(a => !string.IsNullOrEmpty(a.Namespace) &&
+			//            a.Namespace.StartsWith("LoanApp")).ToList();
+
+			string dllPath = currntPath.Replace("HMS_App.dll", "");
+			path = Path.Combine(dllPath, "LoanApp.dll");
+
+			var assembly = Assembly.LoadFrom(path);
+			types = assembly.GetTypes().ToList();
+
+		}
+		else if (module == "CCM")
+		{
+			string dllPath = currntPath.Replace("HMS_App.dll", "");
+			path = Path.Combine(dllPath, "LoanApp.dll");
+
+			var assembly = Assembly.LoadFrom(path);
+			types = assembly.GetTypes().ToList();
+
+		}
+		else if (module == "WCFTS")
+		{
+			//types = AppDomain.CurrentDomain.GetAssemblies()
+			//            .SelectMany(a => a.GetTypes())
+			//            .Where(a => !string.IsNullOrEmpty(a.Namespace) &&
+			//            a.Namespace.StartsWith("TransactionApp")).ToList();
+
+			string dllPath = currntPath.Replace("HMS_App.dll", "");
+			path = Path.Combine(dllPath, "TransactionApp.dll");
+
+			var assembly = Assembly.LoadFrom(path);
+			types = assembly.GetTypes().ToList();
+
+		}
+		else if (module == "RT")
+		{
+			//types = AppDomain.CurrentDomain.GetAssemblies()
+			//            .SelectMany(a => a.GetTypes())
+			//            .Where(a => !string.IsNullOrEmpty(a.Namespace) &&
+			//            a.Namespace.StartsWith("RemittanceApp")).ToList();
+
+			string dllPath = currntPath.Replace("HMS_App.dll", "");
+			path = Path.Combine(dllPath, "RemittanceApp.dll");
+
+			var assembly = Assembly.LoadFrom(path);
+			types = assembly.GetTypes().ToList();
+
+
+		}
+		else if (module == "VM")
+		{
+			//types = AppDomain.CurrentDomain.GetAssemblies()
+			//            .SelectMany(a => a.GetTypes())
+			//            .Where(a => !string.IsNullOrEmpty(a.Namespace) &&
+			//            a.Namespace.StartsWith("VaultApp")).ToList();
+
+			string dllPath = currntPath.Replace("HMS_App.dll", "");
+			path = Path.Combine(dllPath, "VaultApp.dll");
+
+			var assembly = Assembly.LoadFrom(path);
+			types = assembly.GetTypes().ToList();
+
+		}
+
+		else if (module == "AML")
+		{
+			string dllPath = currntPath.Replace("HMS_App.dll", "");
+			path = Path.Combine(dllPath, "AmlApp.dll");
+
+			var assembly = Assembly.LoadFrom(path);
+			types = assembly.GetTypes().ToList();
+		}
+
+		rvType = types.FirstOrDefault(r => r.Name == FormId);
+		if (rvType == null)
+		{
+			string dllPath = currntPath.Replace("HMS_App.dll", "");
+			path = Path.Combine(dllPath, "HMS_App.dll");
+
+			var assembly = Assembly.LoadFrom(path);
+			types = assembly.GetTypes().ToList();
+			rvType = types.FirstOrDefault(r => r.Name == FormId);
+
+		}
+
+		return rvType;
+	}
+
+
+	async Task CloseWindow(workflow_Window w)
+	{
+		try
+		{
+			var itemToRemove = windowList.Single(r => r.wf_window_id == w.wf_window_id);
+			windowList.Remove(itemToRemove);
+		}
+		catch (Exception ex)
+		{
+
+		}
+		StateHasChanged();
+	}
+	async Task DoCollapse(workflow_Window w)
+	{
+		try
+		{
+			w.collapseVisible = !w.collapseVisible;
+		}
+		catch (Exception ex)
+		{
+
+		}
+		StateHasChanged();
+	}
+
+	async Task CloseAll()
+	{
+		try
+		{
+			windowList = new List<workflow_Window>();
+		}
+		catch (Exception ex)
+		{
+
+		}
+		StateHasChanged();
+	}
+
+	async Task CollapseAll()
+	{
+		try
+		{
+			foreach (workflow_Window w in windowList)
+			{
+				w.collapseVisible = false;
+			}
+		}
+		catch (Exception ex)
+		{
+
+		}
+		StateHasChanged();
+	}
+
+
+}

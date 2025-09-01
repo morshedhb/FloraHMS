@@ -1,0 +1,44 @@
+﻿@using TFEntity.ReportEntity;
+
+<div style="margin-top: 16%;">
+    <div style="height: 18.05cm">
+        <table cellpadding="0" cellspacing="0" width="100%">
+            <tr>
+                <td width="55%" style="font-size:12px">
+                    Date : @TransEntity.tDate <br />
+                    <br />
+                    <span style="font-weight:bold;">@TransEntity.transfer_party</span>
+                </td>
+                <td width="45%" style="font-size:12px">
+                    <div style="text-align:right; margin-right:-1%;">
+                        <span style="font-weight:bold; font-size:12px">@TransEntity.Advice_type</span> <br />
+                        <span style="font-weight:bold; font-size:12px">Quote In all Correspondence</span><br />
+                        <span style="font-size:12px">@TransEntity.ref_No</span>
+                    </div>
+                </td>
+            </tr>
+        </table>
+        <br />
+        <div style="font-size:12px;">
+            <p>Dear Sir,</p>
+            <p>@TransEntity.BreakDownRemarks</p>
+            <p>@TransEntity.BankName</p>
+            <p>@TransEntity.mBankName</p>
+            <p style="text-align:justify;">@TransEntity.mDataInfo</p>
+            <p style="text-align:justify;">@((MarkupString)TransEntity.mDataInfo1)</p>
+        </div>
+    </div>
+    <div style="font-size: 12px; margin: auto; width: 30%;  padding: 10px;">
+        Midland Bank Limited<br />
+        Trade and Supply Chain<br />
+        Head Office Annex<br />
+        Zahid Plaza, 30 Gulsan Avenue, Circle-2, Dhaka-121<br />
+        Swift: MDBLBDDH355<br />
+    </div>
+</div>
+
+
+@code {
+    [Parameter]
+    public LC_Transfer_Other_Entity TransEntity { get; set; } = new LC_Transfer_Other_Entity();
+}

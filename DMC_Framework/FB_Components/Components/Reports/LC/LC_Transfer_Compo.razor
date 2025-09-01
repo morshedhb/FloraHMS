@@ -1,0 +1,399 @@
+﻿@*@page "/LC_Transfer"*@
+
+@*@using DMC.Data*@
+@using Login_App.Data
+@using System.Data
+@using FBUtility
+@using TFEntity
+@using TFEntity.ReportEntity
+@using TF_Common_Logics
+
+
+
+@*@inject DMC_DataService dmcData*@
+@inject DMC_Service dmcData
+@inject NavigationManager NavManager
+@inject fxSessionService SessionService
+@inject IJSRuntime Js
+
+
+
+<div style="padding-top: 10px; padding-left: 10px; background-color: #f7f7f7; text-align: center; height:50px;">
+    <h3>LC Transfer Notification</h3>
+</div>
+
+<div class="col" style="margin: 1%; max-width: 28%;">
+    <table class="table table-sm border">
+        <tr>
+            <td>Transfer No:</td>
+            <td><input type="text" @bind="ref_No" class="form-control form-control-sm" /></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td><button @onclick="GetReport" class="btn btn-primary btn-sm">Get Report</button></td>
+        </tr>
+    </table>
+</div>
+
+@if (!string.IsNullOrEmpty(vMsg))
+{
+    <span style="@(vCode == " 1" ? "color:green;" : "color:red;" ); margin-left: 28px;">@vMsg</span>
+}
+else
+{
+    if (IsVisable)
+    {
+        <button class="btn btn-primary m-1" @onclick="Print" id="btnprint">Print</button>
+        <div id="PrintDiv" style="margin: 2%; width: 80%;" @ref="divContents" class="divContents">
+            @if (floraId == 2)
+            {
+                <LC_Transfer_MDBL TransEntity="@TransEntity"></LC_Transfer_MDBL>
+            }
+            else
+            {
+                <LC_Transfer_Other TransEntity="@TransEntity"></LC_Transfer_Other>
+            }
+        </div>
+    }
+}
+
+@code {
+
+    string vCode = "";
+    string vMsg = "";
+    string branchCode = "";
+    string tDate = "";
+    string ref_No = "";
+    string BankName = "";
+    int floraId = 0;
+    bool IsVisable = false;
+    string Advice_type = "";
+    string BreakDownRemarks = "";
+    string mBankName = "";
+    string mDataInfo = "";
+    string mDataInfo1 = "";
+    string transfer_party = "";
+    string customer = "";
+    string acname = "";
+    string acnameAdd = "";
+
+    MySession mSession = new MySession();
+    LC_Transfer_Other_Entity TransEntity = new LC_Transfer_Other_Entity();
+    private ElementReference divContents;
+
+    protected override async void OnInitialized()
+    {
+        try
+        {
+            mSession = await SessionService.GetSessionValueAsync();
+            if (mSession.CurrentUser.user_code > 0)
+            {
+                BankName = mSession.generalInfo.Pub_bank_name;
+                tDate = mSession.ServerDate.ToString("dd-MMM-yyyy");
+                branchCode = mSession.generalInfo.branch_code;
+                floraId = mSession.generalInfo.florabank_ID;
+            }
+        }
+        catch (Exception ex)
+        {
+            vCode = "-1";
+            vMsg = ex.Message;
+            NavManager.NavigateTo("/", true);
+        }
+        StateHasChanged();
+    }
+
+    protected void GetReport()
+    {
+        try
+        {
+            string sql = "";
+            DataTable dt = new DataTable();
+            if (!string.IsNullOrEmpty(ref_No))
+            {
+                string MasterLcNo = "";
+                string lcBill_Type = "98";
+                string lbill_no = "";
+                string mAdvice_to = "";
+                string OperationType = "";
+                string mMstr_LC_Iss_DT = "";
+                string amount = "";
+
+
+
+                sql = $@"SELECT sl_no,master_lc_no, OperationType,transfer_val_fc,transfer_party, customer
+                        FROM fe_master_lc_transfer
+                        WHERE transfer_no ='{ref_No}'";
+                dt = getDataTable(sql);
+                if (dt.hasRow())
+                {
+                    MasterLcNo = dt.Rows[0]["master_lc_no"].toString();
+                    lbill_no = dt.Rows[0]["sl_no"].toString();
+                    OperationType = dt.Rows[0]["OperationType"].toString();
+                    amount = dt.Rows[0]["transfer_val_fc"].toString();
+                    transfer_party = dt.Rows[0]["transfer_party"].toString();
+                    customer = dt.Rows[0]["customer"].toString();
+
+                    sql = $@"SELECT sub_head_name,Per_add FROM gl_sub_head_mstr WHERE customer ='{customer}'";
+                    dt = getDataTable(sql);
+                    if (dt.hasRow())
+                    {
+                        acname = dt.Rows[0]["sub_head_name"].toString();
+                        acnameAdd = dt.Rows[0]["Per_add"].toString();
+                    }
+
+
+
+                    if (OperationType == "O")
+                    {
+                        mAdvice_to = "Opening";
+                    }
+                    else if (OperationType == "A")
+                    {
+                        mAdvice_to = "Amendment";
+                    }
+                    else if (OperationType == "I")
+                    {
+                        mAdvice_to = "Increase";
+                    }
+                    else
+                    {
+                        mAdvice_to = "Decrease";
+                    }
+
+                    /*newcode*/
+                    sql = $@"select batchno AppliedBatchNo,tdate from Fe_lc_batchno_tracking where TmpAppYN ='Y' and Lc_No='{MasterLcNo}' and Sub_Module_Code='{lcBill_Type}' and Operation_Type in('CH','CHOBR') and bill_no='{ref_No}' and Branch_code='{branchCode}' order by batchno DESC";
+
+                    dt = getDataTable(sql);
+                    if (dt.hasRow())
+                    {
+
+                        sql = $@"SELECT a.sl_no ,a.tdate ,a.master_lc_no ,a.curr_code ,a.lc_amount_fc ,a.customer ,a.accountno ,
+                        a.issuing_bank_address ,a.Bc_selling_rate ,a.transfer_val_fc , a.transfer_party ,a.user_code ,a.branch_code ,
+                        a.remarks ,a.CH_BatchNo , a.CH_BatchNoYN ,a.status ,a.OperationType ,a.ag_sl_no ,a.advice_no ,a.commission , a.transfer_no ,
+                        a.customer_type , a.transfer_cus ,a.trn_master_lc ,a.Doc_Credit_NO ,a.trn_Assign_Branch ,a.non_ad_YN ,b.lc_issueDT
+                        FROM fe_master_lc_transfer a,fe_lc_advise b
+                        WHERE a.advice_no=b.tracking_advice_no AND a.transfer_no='{ref_No}' AND a.master_lc_no='{MasterLcNo}'";
+
+                        dt = getDataTable(sql);
+                        if (dt.hasRow())
+                        {
+                            mMstr_LC_Iss_DT = dt.Rows[0]["lc_issueDT"].toDateTime().ToString("dd-MMM-yyyy");
+                        }
+
+                        Advice_type = "Transfer of Documentary Credit " + mAdvice_to;
+                        BreakDownRemarks = "Transfer of DC / Amendment of DC No. " + MasterLcNo + " dated " + mMstr_LC_Iss_DT + " for USD " + amount;
+                        BankName = "Please take best compliments from " + BankName.Trim();
+                        mBankName = "At the request of the first beneficiary i.e. " + acname + " the subjected DC is hereby transferred to "
+                        + transfer_party.Trim() + " . for value of USD " + amount + " Please advise the attached transferred DC to the second beneficiary.";
+
+                        mDataInfo = "This transfer is subject to UCP 600 (2007 Rev) and conveys no undertaking from our part and we shall henceforth " +
+                                "incur no liability whatsoever for any matter arising out of the terms and conditions of the subject DC or any drafts/documents drawn there under.";
+
+                        mDataInfo1 = "Please note that:" + "<br/> <br/>" +
+                                    "# The first beneficiary has retained their rights to allow us to advise future Amendments to the second beneficiary(ies).and " + "<br/> <br/>" +
+                                    "# This transfer in not subject to the substitution of the first beneficiarys invoice and draft.";
+
+                        TransEntity = new LC_Transfer_Other_Entity();
+                        TransEntity.ref_No = ref_No;
+                        TransEntity.tDate = tDate;
+                        TransEntity.transfer_party = transfer_party;
+                        TransEntity.Advice_type = Advice_type;
+                        TransEntity.customer = customer;
+                        TransEntity.acname = acname;
+                        TransEntity.acnameAdd = acnameAdd;
+                        TransEntity.BreakDownRemarks = BreakDownRemarks;
+                        TransEntity.BankName = BankName;
+                        TransEntity.mBankName = mBankName;
+                        TransEntity.mDataInfo = mDataInfo;
+                        TransEntity.mDataInfo1 = mDataInfo1;
+
+                        vCode = "1";
+                        vMsg = "";
+                        IsVisable = true;
+                    }
+                    else
+                    {
+                        sql = $@"select batchno AppliedBatchNo,tdate from Fe_lc_batchno_tracking where TmpAppYN ='Y' and Lc_No='{MasterLcNo}' and Sub_Module_Code='{lcBill_Type}' and Operation_Type in('CH','CHOBR') and bill_no='{lbill_no}' and Branch_code='{branchCode}' order by batchno DESC";
+
+                        dt = getDataTable(sql);
+                        if (dt.hasRow())
+                        {
+
+                            sql = $@"SELECT a.sl_no ,a.tdate ,a.master_lc_no ,a.curr_code ,a.lc_amount_fc ,a.customer ,a.accountno ,
+                        a.issuing_bank_address ,a.Bc_selling_rate ,a.transfer_val_fc , a.transfer_party ,a.user_code ,a.branch_code ,
+                        a.remarks ,a.CH_BatchNo , a.CH_BatchNoYN ,a.status ,a.OperationType ,a.ag_sl_no ,a.advice_no ,a.commission , a.transfer_no ,
+                        a.customer_type , a.transfer_cus ,a.trn_master_lc ,a.Doc_Credit_NO ,a.trn_Assign_Branch ,a.non_ad_YN ,b.lc_issueDT
+                        FROM fe_master_lc_transfer a,fe_lc_advise b
+                        WHERE a.advice_no=b.tracking_advice_no AND a.transfer_no='{ref_No}' AND a.master_lc_no='{MasterLcNo}'";
+
+                            dt = getDataTable(sql);
+                            if (dt.hasRow())
+                            {
+                                mMstr_LC_Iss_DT = dt.Rows[0]["lc_issueDT"].toDateTime().ToString("dd-MMM-yyyy");
+                            }
+
+                            Advice_type = "Transfer of Documentary Credit " + mAdvice_to;
+                            BreakDownRemarks = "Transfer of DC / Amendment of DC No. " + MasterLcNo + " dated " + mMstr_LC_Iss_DT + " for USD " + amount;
+                            BankName = "Please take best compliments from " + BankName.Trim();
+                            mBankName = "At the request of the first beneficiary i.e. " + acname + " the subjected DC is hereby transferred to "
+                            + transfer_party.Trim() + " . for value of USD " + amount + " Please advise the attached transferred DC to the second beneficiary.";
+
+                            mDataInfo = "This transfer is subject to UCP 600 (2007 Rev) and conveys no undertaking from our part and we shall henceforth " +
+                                    "incur no liability whatsoever for any matter arising out of the terms and conditions of the subject DC or any drafts/documents drawn there under.";
+
+                            mDataInfo1 = "Please note that:" + "<br/> <br/>" +
+                                        "# The first beneficiary has retained their rights to allow us to advise future Amendments to the second beneficiary(ies).and " + "<br/> <br/>" +
+                                        "# This transfer in not subject to the substitution of the first beneficiarys invoice and draft.";
+
+                            TransEntity = new LC_Transfer_Other_Entity();
+                            TransEntity.ref_No = ref_No;
+                            TransEntity.tDate = tDate;
+                            TransEntity.transfer_party = transfer_party;
+                            TransEntity.Advice_type = Advice_type;
+                            TransEntity.customer = customer;
+                            TransEntity.acname = acname;
+                            TransEntity.acnameAdd = acnameAdd;
+                            TransEntity.BreakDownRemarks = BreakDownRemarks;
+                            TransEntity.BankName = BankName;
+                            TransEntity.mBankName = mBankName;
+                            TransEntity.mDataInfo = mDataInfo;
+                            TransEntity.mDataInfo1 = mDataInfo1;
+
+                            vCode = "1";
+                            vMsg = "";
+                            IsVisable = true;
+                        }
+                        else
+                        {
+                            IsVisable = false;
+                            vCode = "0";
+                            vMsg = "Data Not Found";
+                        }
+
+
+
+                        
+                    }
+
+                }
+                else
+                {
+                    IsVisable = false;
+                    vCode = "0";
+                    vMsg = "Invalid Transfer Number";
+                }
+               
+                /*end*/
+
+
+
+                  /* sql = $@"select batchno AppliedBatchNo,tdate from Fe_lc_batchno_tracking where TmpAppYN ='Y' and Lc_No='{MasterLcNo}' and Sub_Module_Code='{lcBill_Type}' and Operation_Type in('CH','CHOBR') and bill_no='{lbill_no}' and Branch_code='{branchCode}' order by batchno DESC";
+
+
+
+
+
+                    dt = getDataTable(sql);
+                    if (dt.hasRow())
+                    {
+
+                        sql = $@"SELECT a.sl_no ,a.tdate ,a.master_lc_no ,a.curr_code ,a.lc_amount_fc ,a.customer ,a.accountno ,
+a.issuing_bank_address ,a.Bc_selling_rate ,a.transfer_val_fc , a.transfer_party ,a.user_code ,a.branch_code ,
+a.remarks ,a.CH_BatchNo , a.CH_BatchNoYN ,a.status ,a.OperationType ,a.ag_sl_no ,a.advice_no ,a.commission , a.transfer_no ,
+a.customer_type , a.transfer_cus ,a.trn_master_lc ,a.Doc_Credit_NO ,a.trn_Assign_Branch ,a.non_ad_YN ,b.lc_issueDT
+FROM fe_master_lc_transfer a,fe_lc_advise b
+WHERE a.advice_no=b.tracking_advice_no AND a.transfer_no='{ref_No}' AND a.master_lc_no='{MasterLcNo}'";
+
+                        dt = getDataTable(sql);
+                        if (dt.hasRow())
+                        {
+                            mMstr_LC_Iss_DT = dt.Rows[0]["lc_issueDT"].toDateTime().ToString("dd-MMM-yyyy");
+                        }
+
+                        Advice_type = "Transfer of Documentary Credit " + mAdvice_to;
+                        BreakDownRemarks = "Transfer of DC / Amendment of DC No. " + MasterLcNo + " dated " + mMstr_LC_Iss_DT + " for USD " + amount;
+                        BankName = "Please take best compliments from " + BankName.Trim();
+                        mBankName = "At the request of the first beneficiary i.e. " + acname + " the subjected DC is hereby transferred to "
+                        + transfer_party.Trim() + " . for value of USD " + amount + " Please advise the attached transferred DC to the second beneficiary.";
+
+                        mDataInfo = "This transfer is subject to UCP 600 (2007 Rev) and conveys no undertaking from our part and we shall henceforth " +
+                                "incur no liability whatsoever for any matter arising out of the terms and conditions of the subject DC or any drafts/documents drawn there under.";
+
+                        mDataInfo1 = "Please note that:" + "<br/> <br/>" +
+                                    "# The first beneficiary has retained their rights to allow us to advise future Amendments to the second beneficiary(ies).and " + "<br/> <br/>" +
+                                    "# This transfer in not subject to the substitution of the first beneficiarys invoice and draft.";
+
+                        TransEntity = new LC_Transfer_Other_Entity();
+                        TransEntity.ref_No = ref_No;
+                        TransEntity.tDate = tDate;
+                        TransEntity.transfer_party = transfer_party;
+                        TransEntity.Advice_type = Advice_type;
+                        TransEntity.customer = customer;
+                        TransEntity.acname = acname;
+                        TransEntity.acnameAdd = acnameAdd;
+                        TransEntity.BreakDownRemarks = BreakDownRemarks;
+                        TransEntity.BankName = BankName;
+                        TransEntity.mBankName = mBankName;
+                        TransEntity.mDataInfo = mDataInfo;
+                        TransEntity.mDataInfo1 = mDataInfo1;
+
+                        vCode = "1";
+                        vMsg = "";
+                        IsVisable = true;
+                    }
+                    else
+                    {
+                        IsVisable = false;
+                        vCode = "0";
+                        vMsg = "Data Not Found";
+                    }
+
+                }
+                else
+                {
+                    IsVisable = false;
+                    vCode = "0";
+                    vMsg = "Invalid Transfer Number";
+                }*/
+            }
+            else
+            {
+                IsVisable = false;
+                vCode = "0";
+                vMsg = "Please Input Transfer No";
+            }
+        }
+        catch (Exception ex)
+        {
+            IsVisable = false;
+            vCode = "0";
+            vMsg = ex.Message;
+        }
+        StateHasChanged();
+    }
+
+    private async Task Print()
+    {
+        //await Js.InvokeVoidAsync("printDiv");
+        await Js.InvokeVoidAsync("printVoucherDiv", divContents);
+    }
+
+    protected DataTable getDataTable(string sql)
+    {
+        DataTable dt = new DataTable();
+
+        try
+        {
+            dt = dmcData.getDataTable_Ext(sql);
+        }
+        catch (Exception ex)
+        {
+            dt = new DataTable();
+            vCode = "-1";
+            vMsg = ex.Message;
+        }
+        return dt;
+    }
+
+}

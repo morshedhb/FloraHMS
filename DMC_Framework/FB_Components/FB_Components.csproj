@@ -1,0 +1,63 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+	  <TargetFramework>net8.0</TargetFramework>
+	  <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Content Remove="Components\GB\Doc_Viewer_Compo.razor" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="EPPlus" Version="5.6.4" />
+    <PackageReference Include="Microsoft.AspNetCore.Components" Version="5.0.2" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="5.0.1" />
+    <PackageReference Include="Microsoft.Extensions.DependencyModel" Version="5.0.0" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.1" />
+    <PackageReference Include="System.ComponentModel" Version="4.3.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FBUtility\FBUtility.csproj" />
+    <ProjectReference Include="..\FB_DB_Query\FB_DB_Query.csproj" />
+    <ProjectReference Include="..\Login_App\Login_App.csproj" />
+    <ProjectReference Include="..\MatBlazor\MatBlazor.csproj" />
+    <ProjectReference Include="..\TFEntity\TFEntity.csproj" />
+    <ProjectReference Include="..\TF_Common_Logics\TF_Common_Logics.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Blazorise">
+      <HintPath>ExtraDLL\Blazorise.dll</HintPath>
+    </Reference>
+    <Reference Include="Blazorise.Bootstrap">
+      <HintPath>ExtraDLL\Blazorise.Bootstrap.dll</HintPath>
+    </Reference>
+    <Reference Include="Blazorise.Components">
+      <HintPath>ExtraDLL\Blazorise.Components.dll</HintPath>
+    </Reference>
+    <Reference Include="Blazorise.Icons.FontAwesome">
+      <HintPath>ExtraDLL\Blazorise.Icons.FontAwesome.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <UpToDateCheckInput Remove="Components\GB\Doc_Viewer_Compo.razor" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <_ContentIncludedByDefault Remove="Components\GB\Doc_Viewer_Compo.razor" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Components\GB\Doc_Viewer_Compo.razor" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Components\AML\" />
+    <Folder Include="Components\TR\" />
+  </ItemGroup>
+
+</Project>

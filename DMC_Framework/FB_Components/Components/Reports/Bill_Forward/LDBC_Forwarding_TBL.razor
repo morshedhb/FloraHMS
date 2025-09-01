@@ -1,0 +1,188 @@
+﻿
+@using Login_App.Data
+@using System.Data
+@using FBUtility
+@using TFEntity
+@using TFEntity.ReportEntity
+
+<div>
+    <span style="float: right; text-decoration: underline; font-weight:bold;">Swift:@mSwiftCode </span>
+
+    <table cellpadding="0" cellspacing="0" width="100%">
+        <tr>
+            <td width="60%">
+                <span>To,</span><br />
+                <span>@to_bank_name</span><br />
+                <span>@to_bank_Add</span>
+            </td>
+            <td width="40%">
+                <span style="font-weight:bold;">Please always quote our</span><br />
+                <span style="font-weight:bold;">Ref No. @ref_No</span><br /><br />
+                <span>Date : @mSession.ServerDate.ToString("dd-MMM-yyyy")</span>
+            </td>
+        </tr>
+    </table>
+    <br />
+    <span>
+        @((MarkupString)mDocument)
+    </span>
+    <br />
+    <br />
+
+    <table cellpadding="0" cellspacing="0" width="100%" border="1">
+        <thead style="text-align:center; font-weight:bold;">
+            <tr>
+                <td>AMOUNT OF DRAFT(S)</td>
+                <td>TENOR</td>
+                <td>DRAWEE</td>
+                <td>DRAWER</td>
+            </tr>
+        </thead>
+        <tbody style="text-align:center;">
+            <tr>
+                <td>@list.Select(x => x.amount_fc).FirstOrDefault()</td>
+                <td>
+                    <span>@list.Select(x => x.tenor).FirstOrDefault() SIGHT</span>
+                </td>
+                <td style="max-width:170px;word-wrap:break-word;">
+                    <span style="font-weight:bold;">YOURSELVES</span><br />
+                    <span>@list.Select(x => x.beneficiary_name).FirstOrDefault()</span><br />
+                    <span>@list.Select(x => x.beneficiary_add).FirstOrDefault()</span>
+                </td>
+                <td>
+                    <span style="font-weight:bold;">@list.Select(x => x.applicant_name).FirstOrDefault()</span><br />
+                    <span>@list.Select(x => x.applicant_add).FirstOrDefault()</span>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <span>PLEASE fOLLOW INSTRUCTION MARKED (X) IN REIMBURSEMENT OF THE DRAFT AMOUNT AND CHARGES</span>
+    <br />
+    <table cellpadding="0" cellspacing="0" width="100%" border="1">
+        <tbody>
+            <tr>
+                <td width="5%"></td>
+                <td width="95%">
+                    <span>
+                        Unless otherwise stated the documents are drawn strictly in terms of the above letter of credit and have been deposed of as
+                        desired there in, we further confirm that amount of the negotiation been endorsed. therein.
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td width="5%">X</td>
+                <td width="95%">
+                    <span>We confirm having endorsed the amount of the utilization on the reverse of the orginal credit.</span>
+                </td>
+            </tr>
+            <tr>
+                <td width="5%"></td>
+                <td width="95%">
+                    <span>Please authorize us to release the guarantee. Delivery of Documents is contingent upon you authorized us to do so.</span>
+                </td>
+            </tr>
+            <tr>
+                <td width="5%">X</td>
+                <td width="95%">
+                    <span style="font-weight:bold;">
+                        @((MarkupString)mInstructions)
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td width="5%">X</td>
+                <td width="95%">
+                    <span> Please deliver the documents against Payment.</span>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <br />
+    <table cellpadding="0" cellspacing="0" width="100%" border="1">
+        <thead style="text-align:center;">
+            <tr>
+                <td>DRAFT</td>
+                <td>INVOICE</td>
+                <td>
+                    HAWB/<br />
+                    AWB/<br />
+                    BL/FCR
+                </td>
+                <td>
+                    PACKING<br />
+                    LIST
+                </td>
+                <td>
+                    CERT OF<br />
+                    ORIGIN
+                </td>
+                <td>INS CERT</td>
+                <td>GSP CERT</td>
+                <td>OTHERS</td>
+            </tr>
+        </thead>
+        <tbody style="text-align:center;">
+            <tr>
+                <td>
+                    @list.Select(x => x.DrfOri).FirstOrDefault() / @list.Select(x => x.DrfCopy).FirstOrDefault()
+                </td>
+                <td>
+                    @list.Select(x => x.InvOri).FirstOrDefault() / @list.Select(x => x.InvCopy).FirstOrDefault()
+                </td>
+                <td>
+                    @list.Select(x => x.AWBOri).FirstOrDefault() / @list.Select(x => x.AWBCopy).FirstOrDefault()
+                </td>
+                <td>
+                    @list.Select(x => x.OtherOri1).FirstOrDefault()
+                </td>
+                <td>
+                    @list.Select(x => x.BeneOri).FirstOrDefault()
+                </td>
+                <td>
+                    @list.Select(x => x.InsOri).FirstOrDefault()
+                </td>
+                <td>
+                    @list.Select(x => x.OtherOri2).FirstOrDefault()
+                </td>
+                <td>
+                    @list.Select(x => x.OtherOri6).FirstOrDefault()
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <br />
+    <span>
+        We do not assume any responsibility for the corectness, validity or genuineness of the enclosed documents nor description,
+        quality,quantity or delivery of the goods purporting to be represented hereby
+    </span><br /><br />
+    <span style="font-weight:bold;">
+        @((MarkupString)mNote)
+    </span>
+    <br />
+    <br />
+    <br />
+    <br />
+    <span>Yours faithfully</span>
+    <br />
+    <br />
+    <hr style="width: 222px; float: left; border-top: 2px solid black;" />
+    <br />
+    <span style="font-weight: bold; float: left; margin-left: -187px;">
+        Authorized Signature
+    </span>
+</div>
+
+@code {
+
+    [Parameter] public MySession mSession { get; set; } = new MySession();
+    [Parameter] public List<fe_bill_forwarding_mtbl_mdbl_Entity> list { get; set; } = new List<fe_bill_forwarding_mtbl_mdbl_Entity>();
+
+    [Parameter] public string to_bank_name { get; set; } = "";
+    [Parameter] public string to_bank_Add { get; set; } = "";
+    [Parameter] public string ref_No { get; set; } = "";
+    [Parameter] public string mInstructions { get; set; } = "";
+    [Parameter] public string mNote { get; set; } = "";
+    [Parameter] public string mSwiftCode { get; set; } = "";
+    [Parameter] public string mDocument { get; set; } = "";
+
+}

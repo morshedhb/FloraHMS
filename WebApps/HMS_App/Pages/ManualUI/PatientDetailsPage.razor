@@ -1,0 +1,260 @@
+﻿@page "/PatientDetailsPage"
+
+@using Microsoft.AspNetCore.Components.Forms
+@using FBUtility
+@using FB_DB_Query
+@using Login_App.Data
+@using System.Data
+@using TFEntity
+@using TFEntity.DMC
+@using HMS_App.Pages.DTO
+@using HMS_App.Services
+@using Blazorise
+
+@inject IJSRuntime JS
+@inject NavigationManager navigationManager
+@inject FormSettings formSettings
+@inject fxSessionService sessionService
+
+
+<div class="card shadow-sm">
+    <div class="card-header bg-light d-flex justify-content-between align-items-center">
+        <h6 class="mb-0">Patient Details</h6>
+        <div>
+            <button class="btn btn-warning btn-sm me-2" @onclick="ApplyFilter">Filter</button>
+            <button class="btn btn-info btn-sm me-2" @onclick="ClearFilter">Clear Filter</button>
+            <button class="btn btn-primary btn-sm" @onclick="ClosePage">Close</button>
+        </div>
+    </div>
+
+    <div class="card-body">
+        <div class="row mb-3">
+            <div class="col-md-2">
+                <label >Facility</label>
+            </div>
+            <div class="col-md-4">
+                <InputSelect @bind-Value="patient.Facility" class="form-control form-control-sm">
+                    <option value="">Select All</option>
+                    <option value="2">ABC HOSPITAL Ltd</option>
+                </InputSelect>
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-2">
+                <label >UHID</label>
+                <InputText @bind-Value="patient.UHID" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-4">
+                <label >Patient Name</label>
+                <InputText @bind-Value="patient.PatientName" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-4">
+                <label >Company</label>
+                <InputSelect @bind-Value="patient.Company" class="form-control form-control-sm">
+                    <option value="">[ Select ]</option>
+                    @foreach(var comp in companyList)
+                    {
+                        <option value="@comp.CompanyId">@comp.CompanyName</option>
+                    }
+
+                </InputSelect>
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-2">
+                <label>Mobile #</label>
+                <InputText @bind-Value="patient.Mobile" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-4">
+                <label >Address</label>
+                <InputText @bind-Value="patient.Address" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-4">
+                <label >Old Reg No</label>
+                <InputText @bind-Value="patient.OldRegNo" class="form-control form-control-sm" />
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-2">
+                <label >DOB</label>
+                <InputDate @bind-Value="patient.DOB"/>
+            </div>
+            <div class="col-md-4">
+                <label >Guardian Name</label>
+                <InputText @bind-Value="patient.GuardianName" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-4">
+                <label >EMP #</label>
+                <InputText @bind-Value="patient.EMPNo" class="form-control form-control-sm" />
+            </div>
+        </div>
+        <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+            <table class="table table-bordered table-hover">
+                <thead class="table-primary">
+                    <tr >
+                     
+                        <th>UHID</th>
+                        <th>Patient Name</th>
+                        <th>DOB</th>
+                        <th>Age/Gender</th>
+                        <th>Company</th>
+                        <th>Mobile #</th>
+                        <th>Patient Address</th>
+                        <th>Guardian Name</th>
+                        <th>EMP #</th>
+                        <th>Old Reg</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var patient in patientList)
+                    {
+                        <tr @onclick="() => SelectRegId(patient.RegId)">
+
+                            <td>@patient.UHID</td>
+                            <td>@patient.PatientName</td>
+                            <td>@(patient.DOB?.ToString("dd/MM/yyyy"))</td>
+                            <td>@patient.Age_Gender</td>
+                            <td>@patient.Company</td>
+                            <td>@patient.Mobile</td>
+                            <td>@patient.Address</td>
+                            <td>@patient.GuardianName</td>
+                            <td>@patient.EMPNo</td>
+                            <td>@patient.OldRegNo</td>
+                        </tr>
+                    }
+
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@code {
+    MySession mSession = new MySession();
+    private PatientDetailsDTO patient = new();
+    private CompanyDTO company = new();
+
+
+    [Parameter]
+    [SupplyParameterFromQuery]
+    public string? returnUrl { get; set; }
+
+    List<PatientDetailsDTO> patientList = new();
+    List<CompanyDTO> companyList = new();
+
+    private string? branchcode { get; set; }
+    private string? usercode { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+
+        mSession = await sessionService.GetSessionValueAsync();
+        usercode = mSession.CurrentUser.user_code.ToString();
+        branchcode = mSession.CurrentUser.branch_code.ToString();
+        dbCalling();
+        // await base.OnInitializedAsync();
+
+    }
+
+    private void ApplyFilter()
+    {
+
+        string sql = string.Empty;
+        DataTable dt = new DataTable();
+
+        var uhid = patient.UHID.toInt32() == 0 ? 0 : patient.UHID.toInt32();
+        var companyId = company.CompanyId == 0 ? 0 : company.CompanyId;
+        var patientName = patient.PatientName.isNullOrEmpty() ? " " : patient.PatientName;
+        var mobile = patient.Mobile.isNullOrEmpty() ? " " : patient.Mobile;
+        var address = patient.Address.isNullOrEmpty() ? " " : patient.Address;
+        var oldRegNo = patient.OldRegNo.isNullOrEmpty() ? " " : patient.OldRegNo;
+        var eMPNo = patient.EMPNo.isNullOrEmpty() ? " " : patient.EMPNo;
+        var guardianName = patient.GuardianName.isNullOrEmpty() ? " " : patient.GuardianName;
+
+        sql = $@"exec SP_SG_GetRegistrationList_DY {uhid},'{patientName}','{mobile}',' ','{address}','{companyId}','{oldRegNo}',NULL,'{eMPNo}','{guardianName}','{patient.Facility}'";
+        dt = sql.getDataTable();
+
+        patientList.Clear();
+        foreach (DataRow row in dt.Rows)
+        {
+            patientList.Add(new PatientDetailsDTO
+                    {
+                        RegId = row["RegistrationId"] != DBNull.Value ? Convert.ToInt32(row["RegistrationId"]) : 0,
+                        UHID = row["RegistrationNo"]?.ToString() ?? string.Empty,
+                        PatientName = row["Name"]?.ToString() ?? string.Empty,
+                        DOB = row["DOB"] != DBNull.Value ? Convert.ToDateTime(row["DOB"]) : null,
+                        Age_Gender = row["GenderAge"]?.ToString() ?? string.Empty,
+                        Company = row["CompanyName"]?.ToString() ?? string.Empty,
+                        Mobile = row["MobileNo"]?.ToString() ?? string.Empty,
+                        Address = row["PatientAddress"]?.ToString() ?? string.Empty,
+                        GuardianName = row["GuardianName"]?.ToString() ?? string.Empty,
+                        EMPNo = row["TaggedEmpNo"]?.ToString() ?? string.Empty,
+                        OldRegNo = row["RegistrationNoOld"]?.ToString() ?? string.Empty,
+                    });
+
+        }
+
+
+        //Nav.NavigateTo($"{returnUrl}?uhid={pat.RegistrationNo}&name={pat.PatientName}");
+        // TODO: Add filter logic here
+    }
+
+    private void SelectRegId(int regId)
+    {
+        if (!string.IsNullOrEmpty(returnUrl))
+        {
+            navigationManager.NavigateTo($"{returnUrl}?regId={regId}");
+        }
+        else
+        {
+            navigationManager.NavigateTo("/"); // default fallback
+        }
+    }
+    // private void GoBack()
+    // {
+    //     if (!string.IsNullOrEmpty(returnUrl))
+    //     {
+    //         navigationManager.NavigateTo($"{returnUrl}?regId={regId}");
+    //     }
+    //     else
+    //     {
+    //         navigationManager.NavigateTo("/"); // default fallback
+    //     }
+    // }
+    private void ClearFilter()
+    {
+        patient = new(); // reset form
+    }
+
+    private void ClosePage()
+    {
+        navigationManager.NavigateTo($"{returnUrl}");
+        // navigationManager.NavigateTo("/PatientDetailsPage?returnUrl=/OPDBilling");
+
+    }
+    void dbCalling()
+    {
+        string sql = string.Empty;
+        DataTable dt = new DataTable();
+
+        sql = $@"exec SP_SG_GetCompanyList_DY {branchcode},'A',0,2";
+        dt = sql.getDataTable();
+
+        
+        companyList.Clear();
+        foreach (DataRow row in dt.Rows)
+        {
+            companyList.Add(new CompanyDTO
+            {
+                CompanyId = row["CompanyId"] != DBNull.Value ? Convert.ToInt32(row["CompanyId"]) : 0,
+                CompanyName = row["Name"]?.ToString() ?? string.Empty,
+
+            });
+
+        }
+    }
+
+}

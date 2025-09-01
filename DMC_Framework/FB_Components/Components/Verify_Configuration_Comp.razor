@@ -1,0 +1,884 @@
+﻿@using FBUtility
+@using System.Data
+@using FB_DB_Query
+@using System.Diagnostics
+@using System.Net.NetworkInformation
+
+@inject IJSRuntime JS
+
+<style>
+	app {
+		flex-direction: column !important;
+	}
+</style>
+
+<div class="container-fluid mt-3">
+	@if (!isLogin)
+	{
+		<div class="d-flex justify-content-center align-items-center" style="height: 100vh;">
+			<div class="your-div">
+				<div class="input-group mb-3">
+					<span class="input-group-text" id="basic-addon1">@@</span>
+					<input type="password" @bind=txtAccToken class="form-control" placeholder="access token" aria-label="access token" aria-describedby="basic-addon1">
+				</div>
+				<div>
+					@if (!string.IsNullOrEmpty(errMsg))
+					{
+						<span style="color:red;">@errMsg</span>
+					}
+				</div>
+				<button class="btn btn-info" @onclick="doAccess">Access</button>
+			</div>
+		</div>
+
+
+	}
+	else
+	{
+
+		<div class="row">
+			<div class="col-md-2">
+				<button @onclick="@checkSettings" class="btn btn-sm btn-link">Check Config Settings</button>
+				<button @onclick="@checkAPI" class="btn btn-sm btn-link">Check API Responce</button>
+				<button @onclick="@checkDBCon" class="btn btn-sm btn-link">Check DataBase Connection</button>
+				<button @onclick="@checkAPIPing" class="btn btn-sm btn-link">Check Ping Status</button>
+				<button @onclick="@PingClientSide" class="btn btn-sm btn-link">Ping Server from Client</button>
+			</div>
+			<div class="col-md-10">
+				@if (!string.IsNullOrEmpty(errMsg))
+				{
+					<h5 style="color:red;font-weight:bold;">@errMsg</h5>
+				}
+				@if (showBody)
+				{
+					if (APIRespose)
+					{
+						<button class="btn btn-sm btn-primary" @onclick="getAPIResponce">Start</button>
+						<span>Check API Responce</span>
+						<hr />
+						@if (showMsg)
+						{
+							if (resList != null && resList.Count > 0)
+							{
+								@foreach (var i in resList)
+								{
+									<p style="@(i.status == "OK" ? "color:green;" : "color:red;")">
+										@i.Value
+									</p>
+								}
+							}
+							else
+							{
+								<span style="color:red;font-weight:bold;">No Record Found.</span>
+							}
+
+						}
+					}
+					else if (DBRespose)
+					{
+						<button class="btn btn-sm btn-primary" @onclick="getDBResponce">Start</button>
+						<span>Check DataBase Connection</span>
+						<hr />
+						@if (showMsg)
+						{
+							if (resListDB != null && resListDB.Count > 0)
+							{
+								@foreach (var i in resListDB)
+								{
+									<p style="@(i.status == "OK" ? "color:green;" : "color:red;")">
+										@i.Value
+									</p>
+								}
+							}
+							else
+							{
+								<span style="color:red;font-weight:bold;">No Record Found.</span>
+							}
+
+						}
+					}
+					else if (AppSettings)
+					{
+						<div class="row">
+
+							<div class="card col-md-6">
+								<div class="card-header">
+									APP
+								</div>
+								<div class="card-body">
+
+									<table class="table table-sm table-responsive">
+										<thead>
+											<tr>
+												<td>Setting Key</td>
+												<td>Setting Value</td>
+											</tr>
+										</thead>
+										<tbody>
+											@foreach (var prop in Appsetting.GetType().GetProperties())
+											{
+												string propName = prop.Name;
+												string propValue = prop.GetValue(Appsetting, null)?.ToString();
+												<tr>
+													<td>@propName</td>
+													<td>@propValue</td>
+												</tr>
+											}
+
+											<tr>
+												<td colspan="2" style="text-align:center; font-weight:bold;"><span> API Information </span></td>
+											</tr>
+											@foreach (var prop in appApiInfo.GetType().GetProperties())
+											{
+												string propName = prop.Name;
+												string propValue = prop.GetValue(appApiInfo, null)?.ToString();
+												<tr>
+													<td>@propName</td>
+													<td>@propValue</td>
+												</tr>
+											}
+
+										</tbody>
+									</table>
+
+
+								</div>
+							</div>
+
+							<div class="card col-md-6">
+								<div class="card-header">
+									TF Common API
+									<button class="btn btn-primary btn-sm" @onclick="Tf_Common_Setting">Get Info</button>
+								</div>
+								<div class="card-body">
+									@if (!string.IsNullOrEmpty(TfSettings.DatabaseType))
+									{
+										<table class="table table-sm table-responsive">
+											<thead>
+												<tr>
+													<td>Setting Key</td>
+													<td>Setting Value</td>
+												</tr>
+											</thead>
+											<tbody>
+												@foreach (var prop in TfSettings.GetType().GetProperties())
+												{
+													string propName = prop.Name;
+													string propValue = prop.GetValue(TfSettings, null)?.ToString();
+													<tr>
+														<td>@propName</td>
+														<td>@propValue</td>
+													</tr>
+												}
+
+												<tr>
+													<td colspan="2" style="text-align:center; font-weight:bold;"><span> API Information </span></td>
+												</tr>
+												@foreach (var prop in tfCommnApiInfo.GetType().GetProperties())
+												{
+													string propName = prop.Name;
+													string propValue = prop.GetValue(tfCommnApiInfo, null)?.ToString();
+													<tr>
+														<td>@propName</td>
+														<td>@propValue</td>
+													</tr>
+												}
+
+											</tbody>
+										</table>
+									}
+								</div>
+							</div>
+
+
+							<div class="card col-md-6">
+								<div class="card-header">
+									DMC API
+									<button class="btn btn-primary btn-sm" @onclick="DMC_API_Setting">Get Info</button>
+								</div>
+								<div class="card-body">
+									@if (!string.IsNullOrEmpty(DmcSettings.DatabaseType))
+									{
+										<table class="table table-sm table-responsive">
+											<thead>
+												<tr>
+													<td>Setting Key</td>
+													<td>Setting Value</td>
+												</tr>
+											</thead>
+											<tbody>
+												@foreach (var prop in DmcSettings.GetType().GetProperties())
+												{
+													string propName = prop.Name;
+													string propValue = prop.GetValue(DmcSettings, null)?.ToString();
+													<tr>
+														<td>@propName</td>
+														<td>@propValue</td>
+													</tr>
+												}
+
+												<tr>
+													<td colspan="2" style="text-align:center; font-weight:bold;"><span> API Information </span></td>
+												</tr>
+												@foreach (var prop in DmcApiInfo.GetType().GetProperties())
+												{
+													string propName = prop.Name;
+													string propValue = prop.GetValue(DmcApiInfo, null)?.ToString();
+													<tr>
+														<td>@propName</td>
+														<td>@propValue</td>
+													</tr>
+												}
+											</tbody>
+										</table>
+									}
+
+								</div>
+							</div>
+
+							<div class="card col-md-6">
+								<div class="card-header">
+									DB Agent API
+									<button class="btn btn-primary btn-sm" @onclick="DB_Agent_API_Setting">Get Info</button>
+								</div>
+								<div class="card-body">
+									@if (!string.IsNullOrEmpty(DBAgentSettings.DatabaseType))
+									{
+										<table class="table table-sm table-responsive">
+											<thead>
+												<tr>
+													<td>Setting Key</td>
+													<td>Setting Value</td>
+												</tr>
+											</thead>
+											<tbody>
+												@foreach (var prop in DBAgentSettings.GetType().GetProperties())
+												{
+													string propName = prop.Name;
+													string propValue = prop.GetValue(DBAgentSettings, null)?.ToString();
+													<tr>
+														<td>@propName</td>
+														<td>@propValue</td>
+													</tr>
+												}
+
+												<tr>
+													<td colspan="2" style="text-align:center; font-weight:bold;"><span> API Information </span></td>
+												</tr>
+												@foreach (var prop in DbAgentApiInfo.GetType().GetProperties())
+												{
+													string propName = prop.Name;
+													string propValue = prop.GetValue(DbAgentApiInfo, null)?.ToString();
+													<tr>
+														<td>@propName</td>
+														<td>@propValue</td>
+													</tr>
+												}
+											</tbody>
+										</table>
+									}
+
+								</div>
+							</div>
+						</div>
+					}
+					else if (APIPing)
+					{
+						<div class="card col-md-12">
+							<div class="card-header">
+								IP Ping
+							</div>
+							<div class="card-body">
+
+								<table class="table table-sm table-responsive">
+									<thead>
+										<tr>
+											<td>API Name</td>
+											<td>Ping Responce</td>
+										</tr>
+									</thead>
+									<tbody>
+										@foreach (var i in PingList)
+										{
+											<tr>
+												<td>
+													@i.Key
+												</td>
+												<td>
+													<p style="@(i.status == "OK" ? "color:green;" : "color:red;")">
+														@i.Value
+													</p>
+												</td>
+											</tr>
+										}
+
+
+									</tbody>
+								</table>
+
+
+							</div>
+						</div>
+					}
+					else if (APIPingClient)
+					{
+						<span>@pingMessage</span>
+					}
+
+				}
+
+
+
+			</div>
+		</div>
+	}
+</div>
+
+
+
+@code {
+	string errMsg = "";
+	string API_Responce = "";
+	string SelectedAPI_Key = "";
+	string DMC_API = "";
+	string tf_common_api = "";
+	bool showBody = false;
+	bool showMsg = false;
+	bool APIRespose = false;
+	bool DBRespose = false;
+	bool AppSettings = false;
+	bool APIPing = false;
+	bool APIPingClient = false;
+	bool isLogin = false;
+	string txtAccToken = "";
+
+	private string pingMessage = string.Empty;
+
+	string TF_CommonApiUrl = "TF_CommonApiUrl";
+	string dmcApiUrl = "dmcApiUrl";
+	string TF_2ndConApiUrl = "";
+	string FloraCommon = "";
+	string FloraBankPublic = "";
+	string FBLogApiUrl = "FBLogApiUrl";
+	string DbAgentApiUrl = "DbAgentApiUrl";
+
+	List<api_resp> resList = new List<api_resp>();
+	List<api_resp> resListDB = new List<api_resp>();
+	List<api_resp> PingList = new List<api_resp>();
+	appSettings Appsetting = new appSettings();
+	appSettings TfSettings = new appSettings();
+	appSettings DmcSettings = new appSettings();
+	appSettings DBAgentSettings = new appSettings();
+	api_info appApiInfo = new api_info();
+	api_info tfCommnApiInfo = new api_info();
+	api_info DmcApiInfo = new api_info();
+	api_info DbAgentApiInfo = new api_info();
+
+
+
+	protected override async void OnInitialized()
+	{
+		try
+		{
+			errMsg = "";
+			isLogin = false;
+
+
+		}
+		catch (Exception ex)
+		{
+			errMsg = ex.Message;
+		}
+	}
+
+	async Task getAPIResponce()
+	{
+		errMsg = "";
+		showMsg = true;
+		resList = new List<api_resp>();
+		Stopwatch tfstopwatch = new Stopwatch();
+		Stopwatch dmcstopwatch = new Stopwatch();
+		Stopwatch dbAgenstopwatch = new Stopwatch();
+
+		try
+		{
+			api_resp startEntry = new api_resp();
+
+			startEntry.Key = "Start Process";
+			startEntry.Value = "Start Process...";
+			startEntry.status = "OK";
+
+			resList.Add(startEntry);
+
+
+
+			TF_CommonApiUrl = "TF_CommonApiUrl".getSettingsValue();
+			dmcApiUrl = "dmcApiUrl".getSettingsValue();
+			TF_2ndConApiUrl = "TF_2ndConApiUrl".getSettingsValue();
+			FloraCommon = "FloraCommon".getSettingsValue();
+			FloraBankPublic = "FloraBankPublic".getSettingsValue();
+			FBLogApiUrl = "FBLogApiUrl".getSettingsValue();
+			DbAgentApiUrl = "DbAgentApiUrl".getSettingsValue();
+
+			#region TF_Common
+			api_resp a = new api_resp();
+			a.Key = "TF Common API ";
+			a.status = "OK";
+			tfstopwatch.Start();
+			tf_common_api = TF_CommonApiUrl.Get<string>();
+			tfstopwatch.Stop();
+			TimeSpan tftimeTaken = tfstopwatch.Elapsed;
+			if (string.IsNullOrEmpty(tf_common_api))
+			{
+				a.status = "NotOK";
+				tf_common_api = $@"TF_Common API Not Responce With Request : {TF_CommonApiUrl} API Responce Time : ({tftimeTaken})";
+			}
+
+			a.Value = $"{tf_common_api} (API Response Time: {tftimeTaken.TotalMilliseconds:F0} Milliseconds)";
+			resList.Add(a);
+
+			StateHasChanged();
+			#endregion
+
+
+			#region DMC API
+			api_resp a1 = new api_resp();
+			a1.Key = "DMC API";
+			a1.status = "OK";
+			dmcstopwatch.Start();
+			dmcApiUrl = dmcApiUrl.Get<string>();
+			dmcstopwatch.Stop();
+			TimeSpan dmctimeTaken = dmcstopwatch.Elapsed;
+			if (string.IsNullOrEmpty(dmcApiUrl))
+			{
+				a.status = "NotOK";
+				dmcApiUrl = $@"DMC API Not Responce With Request : {dmcApiUrl} API Responce Time : ({dmctimeTaken})";
+			}
+
+			a1.Value = $@"{dmcApiUrl} ( API Responce Time : {dmctimeTaken.TotalMilliseconds:F0} Milliseconds)";
+			resList.Add(a1);
+			StateHasChanged();
+			#endregion
+
+
+			#region Db Agent API
+			api_resp a2 = new api_resp();
+			a2.Key = "DB Agent API";
+			a2.status = "OK";
+			dbAgenstopwatch.Start();
+			DbAgentApiUrl = DbAgentApiUrl.Get<string>();
+			dbAgenstopwatch.Stop();
+			TimeSpan DbAgenttimeTaken = dbAgenstopwatch.Elapsed;
+			if (string.IsNullOrEmpty(dmcApiUrl))
+			{
+				a.status = "NotOK";
+				DbAgentApiUrl = $@"DB Agent API Not Responce With Request : {DbAgentApiUrl} API Responce Time : ({DbAgenttimeTaken})";
+			}
+
+			a2.Value = $@"{DbAgentApiUrl} (API Responce Time : {DbAgenttimeTaken.TotalMilliseconds:F0} Milliseconds)";
+			resList.Add(a2);
+			//StateHasChanged();
+			#endregion
+
+
+			api_resp storEntry = new api_resp();
+			storEntry.Key = "Success Process";
+			storEntry.Value = "Success Process...";
+			storEntry.status = "OK";
+			resList.Add(storEntry);
+		}
+		catch (Exception ex)
+		{
+			api_resp a = new api_resp();
+			a.Key = "Error";
+			a.Value = ex.Message;
+			a.status = "NotOK";
+			resList.Add(a);
+		}
+
+		StateHasChanged();
+	}
+
+	private void checkAPI()
+	{
+		ShowYN();
+		APIRespose = true;
+		DBRespose = false;
+
+	}
+	private void checkDBCon()
+	{
+		ShowYN();
+		DBRespose = true;
+		APIRespose = false;
+	}
+
+	private void ShowYN()
+	{
+		showBody = true;
+		showMsg = false;
+	}
+
+	private void getDBResponce()
+	{
+		showMsg = true;
+		resListDB = new List<api_resp>();
+		try
+		{
+			string sql = "";
+
+			#region Online
+			sql = "SELECT florabank_ID FROM parameter_mstr";
+			string OnlineValue = sql.getValue("Florabank_online");
+			api_resp a = new api_resp();
+			a.Key = "Florabank_online";
+			if (string.IsNullOrEmpty(OnlineValue))
+			{
+				a.status = "NotOK";
+				a.Value = "Is Not Connected.";
+			}
+			else
+			{
+				a.Value = "Online Connected Successfully.";
+				a.status = "OK";
+			}
+			resListDB.Add(a);
+			StateHasChanged();
+			#endregion
+
+			#region FX
+			sql = $@"SELECT MAX(AD_CODE) FROM Parameter_lc_no";
+			string FXValue = sql.getValue("SeegmaHMS");
+			api_resp a1 = new api_resp();
+			a1.Key = "SeegmaHMS";
+			if (string.IsNullOrEmpty(OnlineValue))
+			{
+				a1.status = "NotOK";
+				a1.Value = "Is Not Connected.";
+			}
+			else
+			{
+				a1.Value = "FX Connected Successfully.";
+				a1.status = "OK";
+			}
+			resListDB.Add(a1);
+			StateHasChanged();
+			#endregion
+
+			#region
+			sql = $@"SELECT MAX(RID) FROM FormMstr";
+			string WebValue = sql.getValue("SeegmaHMS");
+			api_resp a2 = new api_resp();
+			a2.Key = "SeegmaHMS";
+			if (string.IsNullOrEmpty(OnlineValue))
+			{
+				a2.status = "NotOK";
+				a2.Value = "Is Not Connected.";
+			}
+			else
+			{
+				a2.Value = "Web Connected Successfully.";
+				a2.status = "OK";
+			}
+			resListDB.Add(a2);
+			StateHasChanged();
+			#endregion
+
+		}
+		catch (Exception ex)
+		{
+			api_resp a = new api_resp();
+			a.Key = "Error";
+			a.Value = ex.Message;
+			a.status = "NotOK";
+			resListDB.Add(a);
+		}
+
+	}
+
+
+	private void doCheckAPI(string API_KEY)
+	{
+		try
+		{
+			showMsg = true;
+			SelectedAPI_Key = API_KEY;
+			string api_url = API_KEY.getSettingsValue();
+			API_Responce = api_url.Get<string>();
+			if (string.IsNullOrEmpty(API_Responce))
+			{
+				showMsg = false;
+				showBody = false;
+				errMsg = "API Not Response";
+			}
+		}
+		catch (Exception ex)
+		{
+			showMsg = false;
+			showBody = false;
+			errMsg = ex.Message;
+		}
+
+	}
+
+	private void checkSettings()
+	{
+		try
+		{
+			ShowYN();
+			DBRespose = false;
+			APIRespose = false;
+			AppSettings = true;
+
+			TfSettings = new appSettings();
+			DmcSettings = new appSettings();
+			DBAgentSettings = new appSettings();
+
+			#region app setting
+
+			Appsetting.DatabaseType = "DatabaseType".getSettingsValue();
+			Appsetting.IslamicYN = "IslamicYN".getSettingsValue();
+			Appsetting.DMC_DB = "DMC_DB".getSettingsValue();
+			Appsetting.APP_DB = "APP_DB".getSettingsValue();
+			Appsetting.APPID = "APPID".getSettingsValue();
+			Appsetting.LOG_DB = "LOG_DB".getSettingsValue();
+			Appsetting.RestrictChar = "RestrictChar".getSettingsValue();
+
+			appApiInfo.TF_CommonApiUrl = "TF_CommonApiUrl".getSettingsValue();
+			appApiInfo.dmcApiUrl = "dmcApiUrl".getSettingsValue();
+			appApiInfo.TF_2ndConApiUrl = "TF_2ndConApiUrl".getSettingsValue();
+			appApiInfo.FloraCommon = "FloraCommon".getSettingsValue();
+			appApiInfo.FloraBankPublic = "FloraBankPublic".getSettingsValue();
+			appApiInfo.FBLogApiUrl = "FBLogApiUrl".getSettingsValue();
+			appApiInfo.DbAgentApiUrl = "DbAgentApiUrl".getSettingsValue();
+
+			#endregion
+
+		}
+		catch (Exception ex)
+		{
+		}
+	}
+
+	private void checkAPIPing()
+	{
+		ShowYN();
+		DBRespose = false;
+		APIRespose = false;
+		AppSettings = false;
+		APIPing = true;
+
+		PingList = new List<api_resp>();
+
+		TF_CommonApiUrl = "TF_CommonApiUrl".getSettingsValue();
+		dmcApiUrl = "dmcApiUrl".getSettingsValue();
+		DbAgentApiUrl = "DbAgentApiUrl".getSettingsValue();
+
+		Ping ping = new Ping();
+		string ipAddress = "";
+
+		try
+		{
+			#region TF_CommonApi
+			Uri uri = new Uri(TF_CommonApiUrl);
+			ipAddress = uri.Host;
+
+			api_resp a = new api_resp();
+			PingReply reply = ping.Send(ipAddress);
+			if (reply.Status == IPStatus.Success)
+			{
+				a.status = "OK";
+				a.Key = "TF_CommonApiUrl";
+				a.Value = $@"Ping to IP: {ipAddress} successful and Responce time: {reply.RoundtripTime} ms";
+			}
+			else
+			{
+				a.status = "NotOK";
+				a.Key = "TF_CommonApiUrl";
+				a.Value = $@"Ping to IP: {ipAddress} failed. Status: {reply.Status}";
+			}
+			PingList.Add(a);
+
+			#endregion
+
+			#region DMC API
+			Uri uri1 = new Uri(dmcApiUrl);
+			ipAddress = uri1.Host;
+
+			api_resp b = new api_resp();
+			PingReply replydmc = ping.Send(ipAddress);
+			if (replydmc.Status == IPStatus.Success)
+			{
+				b.status = "OK";
+				b.Key = "dmcApiUrl";
+				b.Value = $@"Ping to IP: {ipAddress} successful and Responce time: {replydmc.RoundtripTime} ms";
+			}
+			else
+			{
+				b.status = "NotOK";
+				b.Key = "dmcApiUrl";
+				b.Value = $@"Ping to IP: {ipAddress} failed. Status: {replydmc.Status}";
+			}
+			PingList.Add(b);
+
+			#endregion
+
+
+			#region DMC API
+			Uri uri2 = new Uri(DbAgentApiUrl);
+			ipAddress = uri2.Host;
+
+			api_resp c = new api_resp();
+			PingReply replydbAgen = ping.Send(ipAddress);
+			if (replydmc.Status == IPStatus.Success)
+			{
+				c.status = "OK";
+				c.Key = "DbAgentApiUrl";
+				c.Value = $@"Ping to IP: {ipAddress} successful and Responce time: {replydbAgen.RoundtripTime} ms";
+			}
+			else
+			{
+				c.status = "NotOK";
+				c.Key = "DbAgentApiUrl";
+				c.Value = $@"Ping to IP: {ipAddress} failed. Status: {replydbAgen.Status}";
+			}
+			PingList.Add(c);
+
+			#endregion
+
+		}
+		catch (Exception ex)
+		{
+
+		}
+	}
+
+	private void Tf_Common_Setting()
+	{
+		#region TF Setting
+
+
+		foreach (var prop in TfSettings.GetType().GetProperties())
+		{
+			string propName = prop.Name;
+			TF_CommonApiUrl = $@"TF_CommonApiUrl".getSettingsValue() + "/getSettings?keyValue=" + propName;
+			string apiRes = TF_CommonApiUrl.Get<string>();
+			prop.SetValue(TfSettings, apiRes);
+
+		}
+
+		foreach (var prop in tfCommnApiInfo.GetType().GetProperties())
+		{
+			string propName = prop.Name;
+			TF_CommonApiUrl = $@"TF_CommonApiUrl".getSettingsValue() + "/getSettings?keyValue=" + propName;
+			string apiRes = TF_CommonApiUrl.Get<string>();
+			prop.SetValue(tfCommnApiInfo, apiRes);
+		}
+
+		#endregion
+	}
+
+	private void DMC_API_Setting()
+	{
+		#region DMC API
+		foreach (var prop in DmcSettings.GetType().GetProperties())
+		{
+			string propName = prop.Name;
+			dmcApiUrl = $@"dmcApiUrl".getSettingsValue() + "/getSettings?keyValue=" + propName;
+			string apiRes = dmcApiUrl.Get<string>();
+			prop.SetValue(DmcSettings, apiRes);
+
+		}
+
+		foreach (var prop in DmcApiInfo.GetType().GetProperties())
+		{
+			string propName = prop.Name;
+			dmcApiUrl = $@"dmcApiUrl".getSettingsValue() + "/getSettings?keyValue=" + propName;
+			string apiRes = dmcApiUrl.Get<string>();
+			prop.SetValue(DmcApiInfo, apiRes);
+		}
+
+		#endregion
+	}
+
+	private void DB_Agent_API_Setting()
+	{
+		#region  Db Agent API
+		foreach (var prop in DBAgentSettings.GetType().GetProperties())
+		{
+			string propName = prop.Name;
+			DbAgentApiUrl = $@"DbAgentApiUrl".getSettingsValue() + "/getSettings?keyValue=" + propName;
+			string apiRes = DbAgentApiUrl.Get<string>();
+			prop.SetValue(DBAgentSettings, apiRes);
+
+		}
+
+		foreach (var prop in DbAgentApiInfo.GetType().GetProperties())
+		{
+			string propName = prop.Name;
+			DbAgentApiUrl = $@"DbAgentApiUrl".getSettingsValue() + "/getSettings?keyValue=" + propName;
+			string apiRes = DbAgentApiUrl.Get<string>();
+			prop.SetValue(DbAgentApiInfo, apiRes);
+		}
+
+		#endregion
+	}
+
+	private void doAccess()
+	{
+		errMsg = "";
+		string accessToken = "accesstoken".getSettingsValue();
+		if (accessToken == txtAccToken)
+		{
+			isLogin = true;
+		}
+		else
+		{
+			errMsg = "Invalid Access Token.";
+			isLogin = false;
+		}
+		StateHasChanged();
+	}
+
+	private class api_resp
+	{
+		public string Key { get; set; }
+		public string Value { get; set; }
+		public string status { get; set; }
+	}
+
+	private class appSettings
+	{
+		public string DatabaseType { get; set; }
+		public string IslamicYN { get; set; }
+		public string DMC_DB { get; set; }
+		public string APP_DB { get; set; }
+		public string APPID { get; set; }
+		public string LOG_DB { get; set; }
+		public string RestrictChar { get; set; }
+	}
+
+	private class api_info
+	{
+		public string TF_CommonApiUrl { get; set; }
+		public string dmcApiUrl { get; set; }
+		public string TF_2ndConApiUrl { get; set; }
+		public string FloraCommon { get; set; }
+		public string FloraBankPublic { get; set; }
+		public string FBLogApiUrl { get; set; }
+		public string DbAgentApiUrl { get; set; }
+	}
+
+	private async Task PingClientSide()
+	{
+		ShowYN();
+		DBRespose = false;
+		APIRespose = false;
+		AppSettings = false;
+		APIPing = false;
+		APIPingClient = true;
+		string currentUrl = await JS.InvokeAsync<string>("getBrowserUrl");
+		pingMessage = await JS.InvokeAsync<string>("pingServer", currentUrl);
+		StateHasChanged();
+	}
+}

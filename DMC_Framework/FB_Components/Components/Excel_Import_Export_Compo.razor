@@ -1,0 +1,366 @@
+﻿@using System.Data
+@using Blazorise
+@using FBUtility
+@using Login_App.Data
+@using Microsoft.JSInterop
+@using TFEntity
+@using TFEntity.DMC
+
+
+@inject fxSessionService sessionService
+@inject IJSRuntime JSRuntime
+
+
+
+
+<h3>Excel_Import_Export_Compo</h3>
+
+<button class="btn btn-sm btn-primary" @onclick=@doExportToExcel>Save As Draft</button>
+
+@* <DMC_Upload @ref="upload" Filter=".pdf" Title="Upload" AllowMulitple="false" Uploaded="DoUpload"
+    DocumentTypeName="@documentTypeName" vCode="@uCode" vMsg="@uMsg" />
+*@
+
+<div>
+    @if (AllowMulitple)
+    {
+        @*<input id="Xinputfile00" type="file" accept="@Filter" @onchange="UploadFile" multiple hidden />*@
+        <input id="@UploadTextBoxID" type="file" accept="@Filter" @onchange="UploadFile" multiple hidden />
+    }
+    else
+    {
+        @*<input id="Xinputfile00" type="file" accept="@Filter" @onchange="UploadFile" hidden />*@
+        <input id="@UploadTextBoxID" type="file" accept="@Filter" @onchange="UploadFile" hidden />
+    }
+    <button class="btn btn-primary" @onclick="ClickUpload">@Title</button>
+    @if (showSpinner)
+    {
+        <div class="spinnerSmall"></div>
+    }
+
+</div>
+
+
+@code {
+
+    [Parameter] public FormMaster fMaster { get; set; } = new FormMaster();
+    [Parameter] public List<FormFields> fParameters { get; set; } = new List<FormFields>();
+    [Parameter] public List<FieldValues> ParamValuesList { get; set; } = new List<FieldValues>();
+    [Parameter] public string IslamicYN { get; set; } = "";
+    [Parameter] public string vMsg { get; set; } = "";
+    [Parameter] public string vCode { get; set; } = "0";
+    //[Parameter] public string rid { get; set; } = "";
+
+
+    //[Parameter] public string TEST_PARAM { get; set; } = "";
+
+    string UploadTextBoxID = DateTime.Now.ToString("yyyyMMddHHmmssfff");
+
+
+
+    private async Task doExportToExcel()
+    {
+        try
+        {
+            DataTable ExportDt = new DataTable();
+            ExportDt.Columns.Add("RID");
+            ExportDt.Columns.Add("Field_Value");
+
+            foreach (FormFields f in fParameters)
+            {
+                DataRow dr = ExportDt.NewRow();
+
+                string fValue = "";
+
+                if (f.FieldDataType.In("DATE", "DATETIME", "TIMESTEMP", "TIME"))
+                {
+                    fValue = f.FieldDateValue.toDateTime().ToString("dd-MMM-yyyy");
+                }
+                else
+                {
+                    fValue = f.FieldValue.toString();
+                }
+
+
+                dr["RID"] = f.RID;
+                dr["Field_Value"] = fValue;
+
+                ExportDt.Rows.Add(dr);
+            }
+
+
+
+
+
+            vCode = "1";
+            vMsg = "";
+            fMaster.mSession = await sessionService.GetSessionValueAsync();
+
+
+            if (fMaster.mSession != null && fMaster.mSession.CurrentUser.user_code > 0)
+            {
+                if (ExportDt.hasRow())
+                {
+                    var excelBytes = ExportDt.getExcelWorkbook();
+                    JSRuntime.InvokeVoidAsync("saveAsFile", $"{fMaster.FormID}_{DateTime.Now.ToString("yyyyMMdd_HHmmss")}.xlsx", Convert.ToBase64String(excelBytes));
+
+                }
+                else
+                {
+                    vCode = "0";
+                    vMsg = "No record found to export.";
+                }
+            }
+            else
+            {
+                vCode = "0";
+                vMsg = "Session Has Been Expired. Please Logout And Login Again.";
+
+            }
+
+        }
+        catch (Exception ex)
+        {
+            vCode = "-1";
+            vMsg = ex.Message;
+        }
+    }
+
+
+
+    // private Modal UploadModalRef;
+    // //FormFields uploadRefField { get; set; } = new FormFields();
+    // string documentTypeName { get; set; } = "";
+    // public string uMsg { get; set; } = "";
+    // public string uCode { get; set; } = "";
+
+
+    // DMC_Upload upload;
+    // void DoUpload()
+    // {
+    //     try
+    //     {
+    //         uMsg = "";
+    //         uCode = "";
+    //         string sql = "";
+    //         bool isUploadSuccess = true;
+
+
+    //         if (upload.Files.Length < 1 || string.IsNullOrWhiteSpace(upload.Files[0].Base64))
+    //         {
+    //             return;
+    //         }
+    //         if (uploadRefField.FieldValue.isNullOrEmpty())
+    //         {
+    //             uMsg = "Invalid Reference Number";
+    //             uCode = "0";
+    //             StateHasChanged();
+    //             return;
+    //         }
+
+    //         if (documentTypeName.isNullOrEmpty())
+    //         {
+    //             uMsg = "Invalid Document Type Name";
+    //             uCode = "0";
+    //             StateHasChanged();
+    //             return;
+    //         }
+
+    //         string docString = upload.Files[0].Base64;
+
+    //         string uploadToDB_YN = "Y";
+    //         sql = $@"SELECT * FROM FX_Common_parameter WHERE para_id = 'BLZ_UPLOAD_DOC_DB_YN'";
+    //         DataTable upd_dt = dmcData.getDataTable_Ext(sql);
+    //         if (upd_dt.hasRow())
+    //         {
+    //             uploadToDB_YN = upd_dt.Rows[0]["para_value"].toString();
+    //         }
+
+
+    //         StateHasChanged();
+
+    //         string refNo = uploadRefField.FieldValue;
+    //         string fileExtention = "pdf";//upload.Files[0].MIMEType;
+    //         string filePath = "DocStoragePath".getApiUrl();
+    //         string fileFullName = $"{documentTypeName}.{fileExtention}";
+    //         string FullfilePath = $@"{filePath}\{refNo}\{fileFullName}";
+
+    //         string dirPath = $@"{filePath}\{refNo}";
+    //         bool Dir_exists = System.IO.Directory.Exists(dirPath);
+
+
+    //         if (uploadToDB_YN == "N")
+    //         {
+    //             isUploadSuccess = false;
+
+
+    //             #region  save image in local drive
+    //             /* this code will use for saving image in local drive */
+
+    //             //string filePath = @"D:\SaveCoFile\MyImage.png";
+
+
+
+    //             if (!Dir_exists)
+    //             {
+    //                 System.IO.Directory.CreateDirectory(dirPath);
+    //             }
+
+
+    //             if (!File.Exists(FullfilePath))
+    //             {
+    //                 File.WriteAllBytes(FullfilePath, Convert.FromBase64String(docString));
+    //                 uMsg = "File Uploded successfully";
+    //                 uCode = "1";
+    //                 isUploadSuccess = true;
+    //                 StateHasChanged();
+    //             }
+    //             else
+    //             {
+    //                 File.Delete(FullfilePath);
+    //                 File.WriteAllBytes(FullfilePath, Convert.FromBase64String(docString));
+    //                 uMsg = "File Uploded successfully and Relaced previous file.";
+    //                 uCode = "0";
+    //                 isUploadSuccess = true;
+    //                 StateHasChanged();
+    //             }
+
+    //             #endregion
+    //         }
+
+
+    //         if (isUploadSuccess)
+    //         {
+    //             //sql = $@"exec dwsp_Save_document '{refNo}','{documentTypeName}','{FullfilePath}',
+    //             //                        {fMaster.mSession.CurrentUser.user_code},'{fMaster.mSession.generalInfo.branch_code}',
+    //             //                        '{fMaster.mSession.ServerDate.ToString("dd-MMM-yyyy")}'";
+
+    //             //DataTable dt = dataService.getDataTable_Ext(sql);
+
+    //             DataTable dt = dmcData.dwsp_Save_document(refNo, documentTypeName, FullfilePath, fMaster, docString, uploadToDB_YN);
+
+
+    //             if (dt.hasRow())
+    //             {
+    //                 uMsg = dt.Rows[0]["vMsg"].toString();
+    //                 uCode = "1";
+    //                 documentTypeName = "";
+    //                 StateHasChanged();
+
+    //             }
+
+    //         }
+
+
+
+
+    //         //sql = $@"exec dwsp_get_doc_list_by_refNo '{uploadRefField.FieldValue}',{fMaster.mSession.CurrentUser.user_code},'{fMaster.mSession.generalInfo.branch_code}'";
+    //         //existing_docs = dataService.getDataTable_Ext(sql);
+
+    //         existing_docs = dmcData.dwsp_get_doc_list_by_refNo_2(uploadRefField.FieldValue, fMaster);
+
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         uMsg = ex.Message;
+    //         uCode = "-1";
+    //     }
+    //     StateHasChanged();
+
+    // }// End DoUpload
+
+
+    #region upload
+
+    [Parameter] public string AccountNo { get; set; } = "";
+
+    [Parameter] public FileData[] Files { get; set; }
+
+    [Parameter] public string Filter { get; set; }
+
+    [Parameter] public string Title { get; set; }
+
+    [Parameter] public bool AllowMulitple { get; set; }
+
+    // [Parameter] public Action Uploaded { get; set; }
+
+    [Parameter] public string DocumentTypeName { get; set; }
+
+
+    bool showSpinner = false;
+
+    async Task UploadFile()
+    {
+        //string[] result = await JSRuntime.InvokeAsync<string[]>("blazorExtensions.GetFileData", "Xinputfile00");
+        string[] result = await JSRuntime.InvokeAsync<string[]>("blazorExtensions.GetFileData", UploadTextBoxID);
+        List<FileData> results = new List<FileData>();
+        foreach (string file in result)
+        {
+            results.Add(new FileData(file));
+        }
+        this.Files = results.ToArray();
+        // if (Uploaded != null)
+        // {
+        // 	Uploaded();
+        // }
+
+
+
+
+
+
+    }
+
+    async Task ClickUpload()
+    {
+        vCode = "";
+        vMsg = "";
+        showSpinner = true;
+        await Task.Delay(1);
+
+        if (DocumentTypeName.isNullOrEmpty())
+        {
+            vCode = "0";
+            vMsg = "Please input a valid Document Type Name";
+        }
+        else
+        {
+            //await JSRuntime.InvokeVoidAsync("blazorExtensions.InvokeClick", "Xinputfile00");
+            await JSRuntime.InvokeVoidAsync("blazorExtensions.InvokeClick", UploadTextBoxID);
+        }
+        showSpinner = false;
+        await Task.Delay(1);
+        StateHasChanged();
+    }
+
+    public class FileData
+    {
+        public string Base64 { get; set; }
+        public string MIMEType { get; set; }
+
+        public byte[] Bytes
+        {
+            get { return Convert.FromBase64String(this.Base64); }
+        }
+
+        public FileData(string data)
+        {
+            if (string.IsNullOrWhiteSpace(data) || !data.Contains(","))
+            {
+                return;
+            }
+            string[] alldata = data.Split(',');
+            this.MIMEType = alldata[0].Remove(0, 5).Replace(";base64", "");
+            this.Base64 = alldata[1];
+        }
+
+    }
+
+
+
+
+
+    #endregion
+
+
+}

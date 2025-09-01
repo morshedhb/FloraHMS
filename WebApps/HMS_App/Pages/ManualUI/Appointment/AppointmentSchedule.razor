@@ -1,0 +1,1248 @@
+﻿@page "/AppointmentSchedule"
+@using System.Data
+@using System.Globalization
+@using FBUtility
+@using FB_DB_Query
+@using HMS_App.Pages.DTO
+@using HMS_App.Pages.DTO.Appointment
+@using Login_App.Data
+@using TFEntity
+@using TFEntity.DMC
+
+@inject NavigationManager navigationManager
+@inject FormSettings formSettings
+@inject fxSessionService sessionService
+@* @inject IJSRuntime JS *@
+
+<PageTitle>Appointment Schedule</PageTitle>
+
+<style>
+    .modal-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1050;
+        }
+
+        .modal-content {
+            background: white;
+            width: 90%;
+            height: 90%;
+            padding: 10px;
+            border-radius: 10px;
+            box-shadow: 0px 0px 20px rgba(0,0,0,0.3);
+            overflow-y: auto; /* scroll if content is too big */
+    }
+
+    .modal-header.modal-footer{
+        padding:0.5rem!important;
+    }
+
+
+
+    .time-table {
+        width: 400px;
+        max-height: 300px; /* adjust as needed */
+        overflow-y: auto; /* scroll vertically */
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    td {
+        padding: 8px;
+        border: 1px solid #ddd;
+        text-align: center;
+    }
+
+    .disabled-row {
+        pointer-events: none; /* Prevents click/hover */
+        opacity: 0.4; /* Greyed out look */
+    }
+
+    .eabled-row {
+        cursor:pointer;
+    }
+
+    .doctor-header {
+        background-color: #007bff; /* Bootstrap blue */
+        color: white; /* White text */
+        text-align: center; /* Align left */
+        font-weight: bold;
+    }
+
+
+
+    .time-table thead tr:first-child th {
+            position: sticky;
+            top: 0;
+            background: #007bff;
+            color: white;
+            z-index: 3;
+        }
+    /* appointment grid style */
+    .appointment-container {
+        margin: 20px;
+        border: 1px solid #ddd;
+        padding: 10px;
+        border-radius: 6px;
+        background-color: #f9f9f9;
+    }
+
+    /* Header styling */
+    .appointment-header {
+        display: flex;
+        align-items: center;
+        margin-bottom: 10px;
+        font-size: 14px;
+    }
+
+    /* Table styling */
+    .appointment-table {
+        font-size: 12px;
+        border-collapse: collapse;
+        width: 100%;
+    }
+
+        .appointment-table th,
+        .appointment-table td {
+            padding: 8px;
+            vertical-align: middle!important;
+        }
+
+        /* Action buttons */
+        .appointment-table .btn-danger {
+            padding: 2px 6px;
+            font-size: 12px;
+        }
+         
+        .appointment-table a {
+            text-decoration: none;
+            font-weight: 400;
+        }
+
+    .app-dashboard {
+        display: flex;
+        justify-content: start;
+        align-items: stretch;
+    }
+
+    .app-card {
+        flex: 1;
+        text-align: center;
+        color: #000;
+        font-weight: bold;
+    }
+
+        .app-card .app-number {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .app-card i {
+            font-size: 18px;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .app-card .app-label {
+            font-size: 14px;
+            font-weight: normal;
+        }
+
+    /* Background Colors */
+    .new-patient {
+        background-color: #fdf5c4;
+    }
+
+    .appointment {
+        background-color: #cce6ff;
+    }
+
+    .confirmed {
+        background-color: #e6ccff;
+    }
+
+    .checked-in {
+        background-color: #e6ffcc;
+    }
+
+    .cancelled {
+        background-color: #ffcccc;
+    }
+
+    .payment {
+        background-color: #ccffff;
+    }
+
+    .seen {
+        background-color: #00b300;
+        color: #fff;
+    }
+
+</style>
+
+<div class="row px-3">
+    <!-- Left Panel -->
+    <div class="col-md-3 sidebarr">
+        <button class="btn btn-info btn-block mb-2" @onclick="AppointmentDetails">List Appointment Details</button>
+        <button class="btn btn-info btn-block mb-3">Online Appointment Details</button>
+
+        <!-- Calendar -->
+        <div id="datepicker" class="mb-3 h-35" ></div>
+
+        <!-- Dropdowns from DB -->
+        <div class="form-group">
+            <label>Facility</label>
+            <select class="form-control">
+                <option value="2">ABC HOSPITAL Ltd</option>
+            </select>
+        </div>
+      
+        @if (showAllProvider)
+        {
+            GetDoctors(0);
+        }
+        else
+        {
+            <div class="form-group">
+                <label>Specialization</label>
+                <select class="form-control" @onchange="OnSpecializationChanged">
+                    @foreach (var specialization in specialTypes)
+                    {
+                        <option value="@specialization.ID">@specialization.Name</option>
+                    }
+                </select>
+            </div>
+            
+        }
+
+        <div class="form-group">
+            <label>Doctor List</label>
+            <select class="form-control" @onchange="OnDoctorChanged">
+                @foreach (var doctor in doctorTypes)
+                {
+                    <option value="@doctor.ID">@doctor.Name</option>
+                }
+            </select>
+        </div>
+
+
+        
+
+        <div class="form-check mb-2">
+            <input type="checkbox" class="form-check-input" id="showAll" @bind="showAllProvider">
+            <label class="form-check-label" for="showAll">Show All Provider</label>
+        </div>
+
+        <div class="d-flex mb-3">
+            @* <button class="btn btn-primary mr-2" @onclick="Search">Search</button>
+            <button class="btn btn-secondary" @onclick="ClearAll">Clear All</button> *@
+        </div>
+
+        <button class="btn btn-success btn-block mb-2">Find Next</button>
+        <button class="btn btn-success btn-block">Work Hours</button>
+    </div>
+
+    <!-- Right Panel -->
+    <div class="col-md-9">
+     
+        <div class="app-dashboard">
+            <div class="app-card new-patient">
+                <span class="app-number">@(NewAppCount > 0 ? NewAppCount : 0)</span>
+      <i class="fa-solid fa-user-group"></i>
+                <div class="app-label">New Patient</div>
+    </div>
+            <div class="app-card appointment">
+                <span class="app-number">@(TotalAppCount > 0 ? TotalAppCount : 0)</span>
+      <i class="fa-solid fa-calendar-check"></i>
+                <div class="app-label">Appointment</div>
+    </div>
+            <div class="app-card confirmed">
+                <span class="app-number">@(ConfirmAppCount > 0 ? ConfirmAppCount : 0)</span>
+      <i class="fa-solid fa-file-circle-check"></i>
+                <div class="app-label">Confirmed</div>
+    </div>
+            <div class="app-card checked-in">
+                <span class="app-number">0</span>
+      <i class="fa-solid fa-clipboard-check"></i>
+                <div class="app-label">Checked In</div>
+    </div>
+            <div class="app-card cancelled">
+                <span class="app-number">@(CancelAppCount > 0 ? CancelAppCount : 0)</span>
+      <i class="fa-solid fa-file-circle-xmark"></i>
+                <div class="app-label">Cancelled</div>
+    </div>
+            <div class="app-card payment">
+                <span class="app-number">0</span>
+      <i class="fa-solid fa-gear"></i>
+                <div class="app-label">Payment</div>
+    </div>
+            <div class="app-card seen">
+                <span class="app-number">0</span>
+      <i class="fa-solid fa-people-group"></i>
+                <div class="app-label">Seen</div>
+    </div>
+  </div>
+
+        @if (showAppointModal)
+        {
+            <div class="modal-background">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Appointment Details</h5>
+                        <button type="button" class="btn-close alert-danger" @onclick="CloseModal">Close</button>
+                    </div>
+                    <div class="modal-body">
+                        <EditForm Model="FormModel" OnValidSubmit="HandleValidSubmit">
+                            <DataAnnotationsValidator />
+                    
+                            <div class="container mt-3">
+
+                                <!-- Patient Details -->
+                                <div class="card mb-3">
+                                    <div class="card-header bg-info text-white">
+                                        Patient Details <small class="text-danger">(For New Patient)</small>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="form-row">
+                                            <div class="form-group col-md-3">
+                                                <label>UHID</label>
+                                                <div class="input-group">
+                                                    <InputText class="form-control" @bind-Value="FormModel.UHID" />
+                                                    <div class="input-group-append">
+                                                        <button type="button" class="btn btn-primary" @onclick="() => GetPatientAppointDetails(FormModel.UHID)">Find</button>
+                                                    </div>
+                                                </div>
+                                            </div> 
+                                        </div>
+                                        <div class="form-row">
+                                           
+                                            <div class="form-group col-md-4">
+                                                <label>First Name <span class="text-danger">*</span></label>
+                                                <InputText class="form-control" @bind-Value="FormModel.FirstName" />
+                                                <ValidationMessage For="@(() => FormModel.FirstName)" />
+                                            </div>
+
+                                            <div class="form-group col-md-4">
+                                                <label>Middle Name</label>
+                                                <InputText class="form-control" @bind-Value="FormModel.MiddleName" />
+                                            </div>
+
+                                            <div class="form-group col-md-4">
+                                                <label>Last Name</label>
+                                                <InputText class="form-control" @bind-Value="FormModel.LastName" />
+                                            </div>
+                                        </div>
+
+                                        <div class="form-row">
+                                            <div class="form-group col-md-3">
+                                                <label>DOB</label>
+                                                <InputDate style="line-height: 1!important;" class="form-control" @bind-Value="FormModel.DOB" />
+                                            </div>
+
+                                            <div class="form-group col-md-3">
+                                                <label>Age (Y-M-D)</label>
+                                                <div class="row pl-3">
+                                                    <InputText class="form-control w-25" @bind-Value="FormModel.AgeYear" />
+                                                    <InputText class="form-control mx-3 w-25" @bind-Value="FormModel.AgeMonth" />
+                                                    <InputText class="form-control w-25" @bind-Value="FormModel.AgeDay" />
+                                                </div>
+                                            </div>
+
+                                            <div class="form-group col-md-3">
+                                                <label>Gender <span class="text-danger">*</span></label>
+                                                <InputSelect class="form-control" @bind-Value="FormModel.Gender">
+                                                    <option>Select</option>
+                                                    <option value="1">Male</option>
+                                                    <option value="2">Female</option>
+                                                </InputSelect>
+                                                <ValidationMessage For="@(() => FormModel.Gender)" />
+                                            </div>
+
+                                            <div class="form-group col-md-3">
+                                                <label>Mobile <span class="text-danger">*</span></label>
+                                                <InputText class="form-control" @bind-Value="FormModel.Mobile" />
+                                                <ValidationMessage For="@(() => FormModel.Mobile)" />
+                                            </div>
+                                        </div>
+
+                                        <div class="form-row">
+                                            <div class="form-group col-md-3">
+                                                <label>Email</label>
+                                                <InputText type="email" class="form-control" @bind-Value="FormModel.Email" />
+                                            </div>
+                                            <div class="form-group col-md-3">
+                                                <label>Note</label>
+                                                <InputTextArea class="form-control" @bind-Value="FormModel.Note" />
+                                            </div>
+                                           @*  <div class="form-group col-md-3 d-flex align-items-center">
+                                                <div class="form-check mt-4">
+                                                    <InputCheckbox class="form-check-input" @bind-Value="FormModel.Recurrence" />
+                                                    <label class="form-check-label">Recurrence</label>
+                                                </div>
+                                            </div> *@
+                                        </div>
+                                    </div>
+                                </div>
+                                @* Appointment Details *@
+
+                                <div class="card mb-3">
+                                    <div class="card-header bg-info text-white">
+                                        Appointment Details
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="form-row">
+                                            <div class="form-group col-md-3">
+                                                <label>Facility <span class="text-danger">*</span></label>
+                                                <InputSelect class="form-control" @bind-Value="FormModel.Facility">
+                                                    <option value="2">ABC HOSPITAL Ltd</option>
+                                                </InputSelect>
+                                                <ValidationMessage For="@(() => FormModel.Facility)" />
+                                            </div>
+
+                                            <div class="form-group col-md-3">
+                                                <label>Visit Type <span class="text-danger">*</span></label>
+                                                <InputSelect class="form-control" @bind-Value="FormModel.VisitType">
+                                                    <option value="">Select</option>
+                                                    @foreach (var vType in visiteTypes)
+                                                    {
+                                                        <option value="@vType.ID">@vType.Name</option>
+                                                    }
+                                                </InputSelect>
+                                                <ValidationMessage For="@(() => FormModel.VisitType)" />
+                                            </div>
+
+                                            <div class="form-group col-md-3">
+                                                <label>Type <span class="text-danger">*</span></label>
+                                                <InputSelect class="form-control" @bind-Value="FormModel.Type" disabled>
+                                                    <option value="Provider">Provider</option>
+                                                </InputSelect>
+                                                <ValidationMessage For="@(() => FormModel.Type)" />
+                                            </div>
+
+                                            <div class="form-group col-md-3">
+                                                <label>Provider <span class="text-danger">*</span></label>
+                                                <InputSelect class="form-control" @bind-Value="FormModel.Provider" disabled>
+                                                    @foreach (var appPro in appProvider)
+                                                    {
+                                                        <option value="@appPro.ID">@appPro.Name</option>
+                                                    }
+                                                </InputSelect>
+                                                <ValidationMessage For="@(() => FormModel.Provider)" />
+                                            </div>
+                                        </div>
+
+                                        <div class="form-row">
+                                            <div class="form-group col-md-3">
+                                                <label>Appt Date</label>
+                                                <InputDate style="line-height: 1!important;" class="form-control" @bind-Value="FormModel.ApptDate" />
+                                            </div>
+                                            <div class="form-group col-md-3">
+                                                <label>Appt Time</label>
+                                                <div class="input-group">
+                                                    <InputText style="line-height: 1!important;" class="form-control" type="time" @bind-Value="FormModel.ApptTimeFrom" />
+                                                    <div class="input-group-append input-group-prepend">
+                                                        <span class="input-group-text p-0">To</span>
+                                                    </div>
+                                                    <InputText style="line-height: 1!important;" class="form-control" type="time" @bind-Value="FormModel.ApptTimeTo" />
+                                                </div>
+                                            </div>
+                                            <div class="form-group col-md-3">
+                                                <label>Referral Type <span class="text-danger">*</span></label>
+                                                <InputSelect class="form-control" @bind-Value="FormModel.ReferralType">
+                                                    @foreach (var refType in appReferralTypes)
+                                                    {
+                                                        <option value="@refType.ID">@refType.Name</option>
+                                                    }
+                                                </InputSelect>
+                                                <ValidationMessage For="@(() => FormModel.ReferralType)" />
+                                            </div>
+                                            <div class="form-group col-md-3">
+                                                <label>Appointment Status</label>
+                                                <InputSelect class="form-control" @bind-Value="FormModel.Status">
+                                                    @foreach (var vType in appStatusType)
+                                                    {
+                                                        <option value="@vType.ID">@vType.Name</option>
+                                                    }
+                                                </InputSelect>
+                                            </div>
+                                            <div class="form-group col-md-3">
+                                                <label>Appointment Type <span class="text-danger">*</span></label>
+                                                <InputSelect class="form-control" @bind-Value="FormModel.AppointmentType">
+                                                    <option value="0">Select</option>
+                                                    @foreach (var appType in appTypes)
+                                                    {
+                                                        <option value="@appType.ID">@appType.Name</option>
+                                                    }
+                                                </InputSelect>
+                                                <ValidationMessage For="@(() => FormModel.AppointmentType)" />
+                                            </div>
+                                            <div class="form-group col-md-3">
+                                                <label>Case Type</label>
+                                                <InputSelect class="form-control" @bind-Value="FormModel.CaseType">
+                                                    <option value="0">Select</option>
+                                                    @foreach (var appCaseType in appCaseTypes)
+                                                    {
+                                                        <option value="@appCaseType.ID">@appCaseType.Name</option>
+                                                    }
+                                                </InputSelect>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Buttons -->
+                                <div class="text-right mb-3">
+                                    <button type="submit" class="btn btn-primary">Make Appointment</button>
+                                    <button type="button" class="btn btn-secondary ml-2 alert-danger" @onclick="CloseModal">Close</button>
+                                </div>
+                            </div>
+                        </EditForm>
+                    </div>
+                    <div class="modal-footer">
+                        <div class="appointment-container">
+                            <!-- Header Section -->
+                            <div class="appointment-header">
+                                <label for="appointmentFilter" class="me-2 fw-bold">Appointment For :</label>
+                                <select id="appointmentFilter" class="form-select form-select-sm w-auto d-inline-block">
+                                    <option>Last 10</option>
+                                    <option>Last 20</option>
+                                    <option>Last 50</option>
+                                    <option>All</option>
+                                </select>
+                            </div>
+
+                            <!-- Table Section -->
+                            <table class="table table-bordered table-striped table-hover text-center align-middle appointment-table">
+                                <thead class="bg-info text-white">
+                                    <tr>
+                                        <th>Appointment Date</th>
+                                        <th>Appointment Time</th>
+                                        <th>Appointment Day</th>
+                                        <th>Doctor Name</th>
+                                        <th>Location Name</th>
+                                        <th>Status</th>
+                                        <th>Booked By</th>
+                                        <th>Booked Date</th>
+                                        <th>C. Notes</th>
+                                        <th>Recurrence</th>
+                                        <th>Print</th>
+                                        <th>Cancel</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (appListDataModels.Count > 0)
+                                    {
+                                        @foreach (var item in appListDataModels)
+                                        {
+                                            <tr>
+                                                <td>@item.AppointmentDate</td>
+                                                <td>@item.AppointmentTime</td>
+                                                <td>@item.AppointmentDay</td>
+                                                <td>@item.DoctorName</td>
+                                                <td>@item.LocationName</td>
+                                                <td>@item.Status</td>
+                                                <td>@item.BookedBy</td>
+                                                <td>@item.BookedDate</td>
+                                                <td>@((MarkupString)item.Notes)</td>
+                                                <td>@item.Recurrence</td>
+                                                <td>
+                                                    <a href="#" class="text-primary">Print</a>
+                                                </td>
+                                                <td>
+                                                    <button class="btn btn-sm btn-danger">✖</button>
+                                                </td>
+                                            </tr>
+                                        }
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+  
+        @if (TimeSlots is not null)
+        {
+            <div class="time-table mt-3">
+                <table class="table table-bordered">
+                    @if (!string.IsNullOrWhiteSpace(doctorName))
+                    {
+                        <thead>
+                            <tr>
+                                <th colspan="3" class="doctor-header">@showFullDate</th>
+                            </tr>
+                            <tr>
+                                <th colspan="3" class="doctor-header">@doctorName</th>
+                            </tr>
+                        </thead>
+                    }
+
+                    <tbody>
+                        @foreach (var time in TimeSlots)
+                        {
+
+                            <tr>
+                                    <td>@time.Time</td>
+                                    <td class="@(time.Flag == true ? "eabled-row" : "disabled-row")" @onclick="() => OpenModal(time.Time.toString())" title="@time.AppToolTio">
+                                        @((!string.IsNullOrEmpty(time.AppSubject)) ? (MarkupString)time.AppSubject : (MarkupString)"Add Appointment")
+                                    </td>
+                                    <td>
+                                        <label>
+                                            <input type="checkbox"
+                                                   @onchange="@(e => OnCheckboxChanged(e, @time.DocId))" />
+                                            Confirm
+                                        </label>
+                                    </td>
+                                    
+                               
+                            </tr>
+
+
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+       
+
+
+
+    </div>
+</div>
+
+@if (showAppointmentDetails)
+{
+
+    <div class="modal-background">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Appointment Details</h5>
+                <button type="button" class="btn-close alert-danger" @onclick="CloseAppointmentDetails"></button>
+            </div>
+            <div class="modal-body">
+                 <p>Appointment details go here.</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary alert-danger" @onclick="CloseAppointmentDetails">Close</button>
+            </div>
+        </div>
+    </div>
+
+}
+
+@code {
+    [Inject]
+    private IJSRuntime JS { get; set; }
+    private MySession mSession { get; set; }
+    private DotNetObjectReference<AppointmentSchedule>? dotNetRef;
+    private DateTime? selectedDate = DateTime.Today;
+    private int? NewAppCount;
+    private int? TotalAppCount;
+    private int? CancelAppCount;
+    private int? ConfirmAppCount;
+    private int hospitalId;
+    private int facilityId = 2;
+    private int UserId;
+    private int selectedSpecializationId;
+    private int selectedDoctorId;
+    private bool showAppointModal = false;
+    private string selectedTime = "";
+    private string? intervalTime;
+    private string doctorName = "";
+    private string showFullDate = "";
+    private bool showAllProvider = false;
+
+    List<SpecializationDTO> specialTypes = new();
+    List<AllDoctorDTO> doctorTypes = new();
+    private List<VisiteType> visiteTypes = new();
+    private List<AppType> appTypes = new();
+    private List<AppCaseType> appCaseTypes = new();
+    private List<AppStatusType> appStatusType = new();
+    private List<AppReferralType> appReferralTypes = new();
+    private List<AppProvider> appProvider = new();
+    private List<AppointmentStatus> appSummary = new();
+    private List<TimeSlotDTO> TimeSlots = new();
+    private List<AppointListDTO> TotalAppointMent = new();
+    private List<AppListDataModel> appListDataModels = new ();
+    private AppointmentFormModel FormModel = new AppointmentFormModel();
+    bool showAppointmentDetails = false;
+
+    [JSInvokable]
+    public void OnDateSelected(string dateText)
+    {
+        if (DateTime.TryParse(dateText, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime dt))
+        {
+            selectedDate = dt;
+            StateHasChanged();
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await dBCalling();
+        mSession = await sessionService.GetSessionValueAsync();
+        UserId = mSession.CurrentUser.user_code;
+        hospitalId = mSession.CurrentUser.branch_code.toInt32();
+        await GetAppointStatus("default");
+        try
+        {
+            FormModel.Facility = facilityId.toString();
+            FormModel.Type = "Provider";
+            FormModel.Provider = selectedDoctorId.ToString();
+            FormModel.Status = "1";
+            FormModel.ReferralType = "4";
+        }
+        catch (Exception)
+        {
+
+            throw;
+        }
+
+    }
+
+    private async Task dBCalling()
+    {
+        await GetSpecialization();
+        //await GetDoctors();
+    }
+
+    private async Task GetSpecialization()
+    {
+        string sql = $@"SELECT ID ,Name FROM SpecialisationMaster where Active = 1 order by Name asc";
+        DataTable dt = sql.getDataTable();
+
+        //departmentTypes.Clear();
+
+        foreach (DataRow row in dt.Rows)
+        {
+            specialTypes.Add(new SpecializationDTO
+            {
+                ID = Convert.ToInt32(row["ID"]),
+                Name = row["Name"].ToString()
+            });
+        }
+        await Task.CompletedTask;
+
+    }
+
+    private async Task GetVisiteTypes()
+    {
+        string sql = $@"exec uspGetEMRVisitTypeWithCondition {hospitalId},{facilityId}";
+        DataTable dt = sql.getDataTable();
+
+        //departmentTypes.Clear();
+
+        foreach (DataRow row in dt.Rows)
+        {
+            visiteTypes.Add(new VisiteType
+            {
+                ID = Convert.ToInt32(row["VisitTypeId"]),
+                Name = row["Type"].ToString()
+            });
+        }
+        await Task.CompletedTask;
+
+    }
+
+    private async Task GetStatusTypes()
+    {
+        string sql = $@"Select * From GetStatus({hospitalId},'Appointment')";
+        DataTable dt = sql.getDataTable();
+
+        foreach (DataRow row in dt.Rows)
+        {
+            appStatusType.Add(new AppStatusType
+            {
+                ID = Convert.ToInt32(row["StatusId"]),
+                Name = row["Status"].ToString()
+            });
+        }
+        await Task.CompletedTask;
+
+    }
+
+    private async Task GetAppTypes()
+    {
+        string sql = $@"exec SP_SG_AppTypeStatus_DY 'AppointmentSource' ";
+        DataTable dt = sql.getDataTable();
+
+        foreach (DataRow row in dt.Rows)
+        {
+            appTypes.Add(new AppType
+            {
+                ID = Convert.ToInt32(row["StatusId"]),
+                Name = row["Status"].ToString()
+            });
+        }
+        await Task.CompletedTask;
+
+    }
+
+    private async Task GetAppCaseTypes()
+    {
+        string sql = $@"exec SP_SG_AppTypeStatus_DY 'AppointmentCaseType' ";
+        DataTable dt = sql.getDataTable();
+
+        foreach (DataRow row in dt.Rows)
+        {
+            appCaseTypes.Add(new AppCaseType
+            {
+                ID = Convert.ToInt32(row["StatusId"]),
+                Name = row["Status"].ToString()
+            });
+        }
+        await Task.CompletedTask;
+
+    }
+    private async Task GetAppReferralType()
+    {
+        string sql = $@"SELECT R.ReferralTypeName,R.ReferralType,R.Id FROM ReferTypeMaster R ORDER BY R.SEQUENCENO";
+        DataTable dt = sql.getDataTable();
+
+        foreach (DataRow row in dt.Rows)
+        {
+            appReferralTypes.Add(new AppReferralType
+            {
+                ID = Convert.ToInt32(row["Id"]),
+                Name = row["ReferralTypeName"].ToString()
+            });
+        }
+        await Task.CompletedTask;
+
+    }
+    private async Task GetAppProvider(int providerId)
+    {
+        try
+        {
+            string sql = $@"exec SG_SP_uspGetDoctorListForProvider_DY {providerId}";
+            DataTable dt = sql.getDataTable();
+
+            foreach (DataRow row in dt.Rows)
+            {
+                appProvider.Add(new AppProvider
+                {
+                    ID = Convert.ToInt32(row["DoctorId"]),
+                    Name = row["DoctorName"].ToString()
+                });
+            }
+        }
+        catch (Exception)
+        {
+
+            throw;
+        }
+
+        await Task.CompletedTask;
+
+    }
+
+
+    private async Task OnSpecializationChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out int id))
+        {
+            selectedSpecializationId = id;
+            await GetDoctors(selectedSpecializationId);
+            StateHasChanged();
+        }
+    }
+    private async Task GetDoctors(int spId)
+    {
+        doctorTypes.Clear();
+        // Use selectedSpecializationId in your SQL or data fetch
+        string sqlDoctor = $@"exec SG_SP_uspGetDoctorListForAppointment_DY {hospitalId},'{selectedDate}',{facilityId},{spId}";
+        DataTable dtDoctor = sqlDoctor.getDataTable();
+        var dd = dtDoctor.Rows.Count;
+        foreach (DataRow row in dtDoctor.Rows)
+        {
+            if (row.ItemArray.Length is not 0)
+            {
+                doctorTypes.Add(new AllDoctorDTO
+                    {
+
+                        ID = Convert.ToInt32(row["doctorId"]),
+                        Name = row["doctorName"].ToString()
+                    });
+
+            }
+            else
+            {
+                doctorTypes.Add(new AllDoctorDTO
+                {
+
+                    ID = 0,
+                    Name = ""
+                });
+            }
+
+        }
+
+        await Task.CompletedTask;
+    }
+
+
+
+    private async Task OnDoctorChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out int id))
+        {
+            selectedDoctorId = id;
+            await GetDoctorsAppointDetails(selectedDoctorId);
+            StateHasChanged();
+        }
+    }
+    private async Task GetDoctorsAppointDetails(int docId)
+    {
+        string dateString = selectedDate?.ToString("yyyy/MM/dd", CultureInfo.InvariantCulture) ?? DateTime.Today.ToString("yyyy/MM/dd", CultureInfo.InvariantCulture);
+        // Use selectedDoctorId in your SQL or data fetch
+        string sqlDoc = $@"execute SP_SG_uspGetAppointments_Dynamic_DY {hospitalId},{facilityId},'<Table1><c1>{docId}</c1></Table1>','{dateString}' ";
+        string sqlDocTime = $@"execute SP_SG_uspGetAppointments_Dynamic_AppTime_DY {hospitalId},{facilityId},'<Table1><c1>{docId}</c1></Table1>','{dateString}' ";
+        string sqlDocName = $@"execute SP_SG_uspGetAppointments_Dynamic_docInfo_DY {hospitalId},{facilityId},'<Table1><c1>{docId}</c1></Table1>','{dateString}' ";
+        string sqlAppList = $@"execute SP_SG_uspGetAppointments_Dynamic_AppointTime_DY {hospitalId},{facilityId},'<Table1><c1>{docId}</c1></Table1>','{dateString}' ";
+        DataTable dtDocDetails = sqlDoc.getDataTable();
+        DataTable dtDocTime = sqlDocTime.getDataTable();
+        DataTable dtDocName = sqlDocName.getDataTable();
+        DataTable dtAppList = sqlAppList.getDataTable();
+        await GetAppointStatus(docId.ToString());
+        TotalAppointMent.Clear();
+        foreach (DataRow row in dtAppList.Rows)
+        {
+            var appFormTime = row["FromTime"].ToString();
+            var appSubj = row["Subject"].ToString();
+            var appToolTip = row["TooTipText"].ToString();
+            var appS = DateTime.Parse(appFormTime);
+            var appStarttime = appS.ToString("hh:mm tt");
+            TotalAppointMent.Add(new AppointListDTO
+            {
+                FromTime = appStarttime,
+                AppSubject = appSubj,
+                AppToolTio = appToolTip
+            });
+        }
+
+
+        if (dtDocTime.hasRow() && dtDocDetails.hasRow() )
+        {
+            var doctId = dtDocDetails.Rows[0][0].ToString();
+            var startT = dtDocDetails.Rows[0][1].ToString();
+            var endT = dtDocDetails.Rows[0][2].ToString();
+            var interT = dtDocDetails.Rows[0][3].ToString();
+            intervalTime = interT;
+            var appStart = dtDocTime.Rows[0][1].ToString();
+            var appEnd = dtDocTime.Rows[0][2].ToString();
+            var docName = dtDocName.Rows[0][1].ToString();
+            TimeSlots.Clear();
+            doctorName = string.Empty;
+            showFullDate = string.Empty;
+            await GetTimeSlot(doctId, docName, startT, endT, interT, appStart, appEnd); // Assuming 15 minutes interval
+        }
+        else
+        {
+            doctorName = string.Empty;
+            showFullDate = string.Empty;
+            TimeSlots.Clear();
+        }
+
+
+        await Task.CompletedTask;
+    }
+
+    private async Task GetAppointStatus(string docId)
+    {
+        appSummary.Clear();
+        string AppointMentCount = string.Empty;
+        string dateString = selectedDate?.ToString("yyyy/MM/dd", CultureInfo.InvariantCulture) ?? DateTime.Today.ToString("yyyy/MM/dd", CultureInfo.InvariantCulture);
+        if (docId == "default")
+        {
+            AppointMentCount = $@"execute SP_SG_uspGetAppointmentSummary_DY {hospitalId},'<Table1><c1><![CDATA[{facilityId}]]></c1></Table1>',{docId},'{dateString}','{dateString}' ";
+        }
+        else
+        {
+            AppointMentCount = $@"execute SP_SG_uspGetAppointmentSummary_DY {hospitalId},'<Table1><c1><![CDATA[{facilityId}]]></c1></Table1>','<Table1><c1><![CDATA[{docId.toInt32()}]]></c1></Table1>','{dateString}','{dateString}' ";
+        }
+        DataTable dtAppCount = AppointMentCount.getDataTable();
+
+        foreach (DataRow row in dtAppCount.Rows)
+        {
+            if (row.ItemArray.Length is not 0)
+            {
+                appSummary.Add(new AppointmentStatus
+                {
+
+                    ID = Convert.ToInt32(row["StatusId"]),
+                    Status = row["Status"].ToString(),
+                    CancelCount = Convert.ToInt32(row["CancelAppointmentCount"]),
+                    AppCount = Convert.ToInt32(row["AppointmentCount"])
+                });
+
+            }
+            else
+            {
+                appSummary.Add(new AppointmentStatus
+                {
+
+                    ID = 0,
+                    Status ="",
+                    CancelCount = 0,
+                    AppCount = 0
+                });
+            }
+        }
+
+        TotalAppCount = appSummary.Sum(a => a.AppCount);
+        NewAppCount = appSummary.Where(a => a.Status != null && a.Status.ToUpper() == "UNCONF").Select(a => a.AppCount).FirstOrDefault();
+        ConfirmAppCount = appSummary.Where(a => a.Status != null && a.Status.ToUpper() == "CONFIRM").Select(a => a.AppCount).FirstOrDefault();
+        CancelAppCount = appSummary.Where(a => a.Status != null && a.Status.ToUpper() == "CANCEL").Select(a => a.AppCount).FirstOrDefault();
+
+        await Task.CompletedTask;
+    }
+
+
+    private async Task GetPatientAppointDetails(string patientId)
+    {
+        var registrationId = string.Empty;
+        string getPatient = $@"execute SP_SG_UspSearchRegistration_DY {hospitalId},{facilityId},0,'{patientId}' ";
+        DataTable dtgetPatient = getPatient.getDataTable();
+        if (dtgetPatient.hasRow())
+        {
+            registrationId = dtgetPatient.Rows[0]["registrationId"].ToString();
+            FormModel.UHID = dtgetPatient.Rows[0]["registrationNo"].ToString();
+            FormModel.FirstName = dtgetPatient.Rows[0]["firstName"].ToString();
+            FormModel.MiddleName = dtgetPatient.Rows[0]["middleName"].ToString();
+            FormModel.LastName = dtgetPatient.Rows[0]["lastName"].ToString();
+            if (DateTime.TryParse(dtgetPatient.Rows[0]["dateOfBirth"].ToString(), out DateTime dob))
+            {
+                FormModel.DOB = dob;
+            }
+            FormModel.AgeYear = dtgetPatient.Rows[0]["ageYear"].ToString();
+            FormModel.AgeMonth = dtgetPatient.Rows[0]["ageMonth"].ToString();
+            FormModel.AgeDay = dtgetPatient.Rows[0]["ageDays"].ToString();
+            FormModel.Gender = dtgetPatient.Rows[0]["gender"].ToString();
+            FormModel.Mobile = dtgetPatient.Rows[0]["mobile"].ToString();
+            FormModel.Email = dtgetPatient.Rows[0]["email"].ToString();
+            FormModel.Note = dtgetPatient.Rows[0]["showNoteInAppointment"].ToString();
+
+        }
+        var showAll = "L";
+        string getPatientApp = $@"execute SP_SG_uspAppointmentSlip_DY {hospitalId},{facilityId},'{registrationId}','{showAll}' ";
+        DataTable getPatientAppList = getPatientApp.getDataTable();
+        appListDataModels.Clear();
+        if (getPatientAppList.hasRow() && getPatientAppList is not null)
+        {
+            foreach (DataRow row in getPatientAppList.Rows)
+            {
+                appListDataModels.Add(new AppListDataModel
+                {
+                    AppointmentDate = row["appointmentDate"].ToString(),
+                    AppointmentTime = row["appointmentTimeFromTo"].ToString(),
+                    AppointmentDay = row["appointmentDay"].ToString(),
+                    DoctorName = row["Provider"].ToString(),
+                    LocationName = row["OrganizationName"].ToString(),
+                    Status = row["Status"].ToString(),
+                    BookedBy = row["BookedBy"].ToString(),
+                    BookedDate = row["BookedDate"].ToString(),
+                    Notes = row["Notes"].ToString(),
+                    Recurrence = row["RecurrenceRule"].ToString()
+                });
+            } 
+        }
+    }
+
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            dotNetRef = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("initializeDatepicker", dotNetRef);
+        }
+    }
+
+    void AppointmentDetails()
+    {
+        showAppointmentDetails = true;
+    }
+
+    void CloseAppointmentDetails()
+    {
+        showAppointmentDetails = false;
+    }
+
+
+    private async Task GetTimeSlot(string doctId,string docName, string start, string end, string inter, string appStart, string appEnd)
+    {
+        string dateString = selectedDate?.ToString("yyyy/MM/dd", CultureInfo.InvariantCulture) ?? DateTime.Today.ToString("yyyy/MM/dd", CultureInfo.InvariantCulture);
+        DateTime dtFull = DateTime.ParseExact(dateString, "yyyy/MM/dd", null);
+        showFullDate = dtFull.ToString("D");
+        doctorName = docName;
+        var startF = TimeSpan.Parse(start);   // 1:00 PM
+        var endE = TimeSpan.Parse(end);    // 11:59 PM
+        var interval = new TimeSpan(0, int.Parse(inter), 0); // 15 minutes
+        //intervalTime = interval;
+        var appS = DateTime.Parse(appStart);
+        var appStarttime = appS.TimeOfDay;//.ToString("hh:mm tt");
+        DateTime appE = DateTime.Parse(appEnd);
+        var appEndtime = appE.TimeOfDay; //ToString("hh:mm tt");
+
+        for (var time = startF; time <= endE; time += interval)
+        {
+            // Use 12-hour format with AM/PM
+            if (appStarttime == time || time <= appEndtime)
+            {
+                TimeSlots.Add(new TimeSlotDTO
+                {
+                    DocId = doctId,
+                    Time = DateTime.Today.Add(time).ToString("hh:mm tt"),
+                    Flag = true  
+                });
+            }
+            else
+            {
+                TimeSlots.Add(new TimeSlotDTO
+                {
+                    DocId = doctId,
+                    Time = DateTime.Today.Add(time).ToString("hh:mm tt"),
+                    Flag = false
+                });
+            }
+
+        }
+
+        foreach (var slot in TimeSlots)
+        {
+            var match = TotalAppointMent.FirstOrDefault(a => a.FromTime == slot.Time);
+            if (match != null)
+            {
+                slot.AppSubject = match.AppSubject;
+                slot.AppToolTio = match.AppToolTio;
+            }
+        }
+
+        await Task.CompletedTask;
+    }
+
+
+    private async Task OpenModal(string time)
+    {
+        showAppointModal = true;
+        DateTime parsedTime = DateTime.ParseExact(time, "h:mm tt", CultureInfo.InvariantCulture);
+        var parsetoTime = parsedTime.AddMinutes(intervalTime.toInt32());
+
+        string fromTime = parsedTime.ToString("HH:mm:ss");
+        string toTime = parsetoTime.ToString("HH:mm:ss");
+        FormModel.ApptTimeFrom = fromTime;
+        FormModel.ApptTimeTo = toTime;
+        FormModel.ApptDate = selectedDate;
+        //selectedTime = time;
+        await GetVisiteTypes();
+        await GetStatusTypes();
+        await GetAppTypes();
+        await GetAppCaseTypes();
+        await GetAppReferralType();
+        await GetAppProvider(selectedDoctorId);
+        await OnInitializedAsync();
+
+        await Task.CompletedTask;
+    }
+
+    private async Task CloseModal()
+    {
+        showAppointModal = false;
+        FormModel = new AppointmentFormModel();
+        ClearAllList();
+        await GetDoctorsAppointDetails(selectedDoctorId);
+        StateHasChanged();
+
+        await Task.CompletedTask;
+    }
+
+    private async Task ClearAllList()
+    {
+        visiteTypes.Clear();
+        appStatusType.Clear();
+        appTypes.Clear();
+        appCaseTypes.Clear();
+        appReferralTypes.Clear();
+        appListDataModels.Clear();
+        appProvider.Clear();
+        await Task.CompletedTask;
+
+    }
+
+
+    private async Task HandleValidSubmit()
+    {
+        var encodedBy = mSession.CurrentUser.user_code;
+        var logInFacility = 2;
+        var walkInPatient = 0;
+        var pageId = 3;
+        var paymentCaseId = "default";
+        var referrerDoctor = "default";
+        var authorizationNo = " ";
+        var referringphysician = " ";
+        var recurrenceRule = " ";
+        var recurrenceParentId = "NULL";
+        var chvRemarks = "NULL";
+        var isDoctor = 1;
+        var realDateOfBirth = 1;
+        var isComplementryVisit = 0;
+        var bitReturn = 0;
+        var intAppointmentId = 0;
+        var chvErrorStatus = string.Empty;
+        var doctorId = FormModel.Provider;
+        try
+        {
+            string sql = $@"execute SP_SG_UspSaveDoctorAppointment_DY {hospitalId},'{FormModel.ApptDate}','{FormModel.ApptTimeFrom}','{FormModel.ApptTimeTo}',
+            '{doctorId}','{FormModel.VisitType}','{FormModel.UHID}','{FormModel.LastName}','{FormModel.FirstName}','{FormModel.MiddleName}',
+            '{FormModel.DOB}','{FormModel.AgeYear}','{FormModel.AgeMonth}','{FormModel.AgeDay}','{FormModel.Gender}','{FormModel.Mobile}',
+            {chvRemarks},'{FormModel.Mobile}','{FormModel.Email}',{walkInPatient},{encodedBy},{FormModel.Facility},{logInFacility},{pageId},
+            '{FormModel.Status}',{paymentCaseId},'{authorizationNo}','{FormModel.ReferralType}','{referringphysician}','{recurrenceRule}',
+        {recurrenceParentId},'{FormModel.UHID}','{FormModel.Note}',{isDoctor},{referrerDoctor},{realDateOfBirth},'{FormModel.AppointmentType}',
+        {isComplementryVisit},'{FormModel.CaseType}', {intAppointmentId},'{chvErrorStatus}',{bitReturn}";
+            DataTable pSaveDt = sql.getDataTable();
+            if (pSaveDt.hasRow())
+            {
+                await GetDoctorsAppointDetails(selectedDoctorId);
+                StateHasChanged();
+                JS.InvokeVoidAsync("alert", $"{pSaveDt.Rows[0]["vMsg"]}");
+               // }
+
+            }
+
+        
+        showAppointModal = false;
+        FormModel = new AppointmentFormModel();
+        await ClearAllList();
+        }
+        catch (Exception ex)
+        {
+      
+            // Optional: show error message in UI (Blazor alert or toast)
+            JS.InvokeVoidAsync("alert", "Error saving appointment: " + ex.Message);
+        }
+        await Task.CompletedTask;
+    }
+
+    private bool isChecked { get; set; }
+
+    private void OnCheckboxChanged(ChangeEventArgs e, string fieldName)
+    {
+        Console.WriteLine($"Field: {fieldName}, Value: {isChecked}");
+    }
+
+}
+
+

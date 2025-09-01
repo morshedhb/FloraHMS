@@ -1,0 +1,91 @@
+﻿<div style="margin-top: 7%; font-size:15px;">
+    <div style="height: 21.00cm">
+
+        <span style="font-weight:bold;">Advice Reference :@AdviceNo </span><br />
+        <span style="font-weight:bold;">Date : </span>@tDate <br />
+        <span style="font-weight:bold;">@AccountName</span> <br />
+        <span>@AccountAddr</span>
+        <br />
+        <br />
+        Dear Sir, <br />
+        This is to inform you about the following <span style="font-weight:bold;">Documentary Credit (LC)</span> <br /><br />
+
+
+        <table cellpadding="0" cellspacing="0" width="100%" border="1">
+            <thead style="font-weight:bold; text-align:center;">
+                <tr>
+                    <td>L/C NO.</td>
+                    <td>AMOUNT</td>
+                    <td>ISSUING BANK </td>
+                    <td>FAVORING</td>
+                </tr>
+            </thead>
+            <tbody style="font-weight:bold; text-align:center;">
+                <tr>
+                    <td>
+                        @MasterLc_No <br />
+                        <span>Dated :</span> @tDate
+                    </td>
+                    <td>@CurrCodeWithAmt</td>
+                    <td>@IssuingBank</td>
+                    <td>Yourselves</td>
+                </tr>
+            </tbody>
+        </table>
+        <div style="text-align:justify;margin-top:15px;">
+
+            <p>
+                In accordance with the terms of Article 9(B) of UCPDC (2007 revision, ICC publication number 600) and
+                instructions received from the issuing Bank of the captioned Letter of Credit, we advise you the following
+                marked “X” :
+            </p>
+            <p>
+                [X] The enclose SWIFT/Airmail is the Advice of related Irrevocable LC No.- @MasterLc_No , Dated @adviceDate
+            </p>
+            <p>
+                [X] The enclose SWIFT/Airmail is the Advice of @advice_to @seq_no , Dated @adviceDate for the related Irrevocable LC No.- @MasterLc_No
+            </p>
+            <p>
+                [X] This is solely an advice of the LC and bears no engagement, risk or responsibility on out part.
+            </p>
+            <p>
+                [X] An amount of TK.750/- +15% VAT has to be realized by TBL, @BankName from your A/C (or pay directly in case you don't have Account with TBL) as LC Advice charge.
+            </p>
+            <p>
+                [X] Except otherwise as expressly stated in the Letter of Credit, this Credit is subject to the UCPDC(2007 revision, ICC publication number 600).
+            </p>
+            <p>
+                [X] Please advise us your Acceptance/Non-acceptance within 3 [three] working days,failing of which will be deemed as your Acceptance
+            </p>
+            <p>
+                [X] You may submit document under the LC to us for Negotiation/collection of proceeds.
+            </p>
+            <p>
+                We request you to kindly check the LC / Amendment terms carefully. In case any of the terms and conditions is not acceptable to you, you are requested to contact the applicant/ Issuing bank directly. Trust bank shall not be responsible for obtaining any such amendments. Also please note that we do not accept any responsibility for any errors, omissions and delays, if any in the transmission.
+            </p>
+            <p>
+                Please always quote our above mentioned reference number in any future correspondences.
+            </p>
+
+        </div>
+        <br />
+        <br />
+        <br />
+        <span style="font-weight:bold;">Authorized Signature</span>
+    </div>
+</div>
+
+@code {
+    [Parameter] public string AdviceNo { get; set; } = "";
+    [Parameter] public string tDate { get; set; } = "";
+    [Parameter] public string AccountName { get; set; } = "";
+    [Parameter] public string AccountAddr { get; set; } = "";
+    [Parameter] public string MasterLc_No { get; set; } = "";
+    [Parameter] public string CurrCodeWithAmt { get; set; } = "";
+    [Parameter] public string IssuingBank { get; set; } = "";
+    [Parameter] public string adviceDate { get; set; } = "";
+    [Parameter] public string advice_to { get; set; } = "";
+    [Parameter] public string seq_no { get; set; } = "";
+    [Parameter] public string BankName { get; set; } = "";
+
+}

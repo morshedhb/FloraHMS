@@ -1,0 +1,1005 @@
+﻿@using System.Data
+@using FBUtility
+@using TFEntity.DMC.Voucher
+@*@using Login_App.Data*@
+@using TFEntity
+@using TFEntity.DMC
+@using TFEntity.DMC.Voucher
+@*@using TF_Common_Logics*@
+@using FB_DB_Query
+
+
+@*@inject DMC_DataService dataService*@
+@*@inject DMC_Service dmcData*@
+@*@inject fxSessionService sessionService*@
+@inject NavigationManager NavManager
+@inject IJSRuntime JSRuntime
+
+
+<div class="container-fluid row">
+	<div class="col-sm-12">
+
+		<div class="form-row" style="margin-top: 10px;">
+			<div class="col-sm-3 text-sm-right">
+				<label>Select Data Source</label>
+			</div>
+			@*<div class="col-sm-3">
+			<select class="form-control form-control-sm" @bind="selectedEnqId">
+			@foreach (DataRow dr in dropDownDT.Rows)
+			{
+			<option value=@dr["DataValue"].toString()>@dr["DataText"].toString()</option>
+			@if (selectedEnqId.isNullOrEmpty())
+			{
+			selectedEnqId = dr["DataValue"].toString();
+			}
+			}
+			</select>
+			</div>*@
+
+			<div class="col-sm-3">
+				<Autocomplete TItem="DropDown_Item_entity" TValue="string"
+							  Data="@EnqueryDataSourceList" TextField="@(( item ) => item.DataText)" ValueField="@(( item ) => item.DataValue)"
+							  Placeholder="Search..."
+				@bind-SelectedValue="@selectedSearchValue" @bind-SelectedText="@selectedAutoCompleteText"
+							  Filter="AutocompleteFilter.Contains" Virtualize HighlightSearch>
+				</Autocomplete>
+			</div>
+			<div class="col-sm-3">
+				<label>@selectedAutoCompleteText</label>
+			</div>
+
+		</div>
+
+		@if (ShowSmallSpinner_forFilterParam)
+		{
+			<div class="spinnerSmall"></div>
+		}
+		else
+		{
+			@if (findParameterList.Count > 0)
+			{
+				<div class="form-row">
+					<div class="col-sm-6">
+						<div style="max-height:215px; overflow:scroll auto; margin-top:10px; overflow-x:hidden;">
+							<p>Filter Parameters</p>
+							<table class="table table-sm">
+								<tbody>
+									@if (findParameterList.Count > 0)
+									{
+										foreach (DMC_FindToolbarModalEntity p in findParameterList)
+										{
+											<tr>
+												<td style="cursor: pointer; font-size:14px; width:30%; text-align:right;">
+													@(
+														p.HeadText.toTrim().toTitleCase().Replace("_", " ")
+														)
+												</td>
+												<td>
+													@if (p.col_datatype.toUpper().In("NUMBER", "LONG", "INT", "DECIMAL", "FLOAT", "NUMERIC", "BIGINT", "DATE", "DATETIME", "TIME", "TIMESTAMP"))
+													{
+														<select class="form-control form-control-sm" style="max-height:25px;" @bind="p.LogicalOperator">
+															<option value="EQLTO">Equal To</option>
+															<option value="NOTEQL">Not Equal To</option>
+															<option value="GT">Greter Then</option>
+															<option value="LT">Less Then</option>
+														</select>
+
+													}
+													else
+													{
+														<select class="form-control form-control-sm" style="max-height:25px;" @bind="p.LogicalOperator">
+															<option value="EQLTO">Equal To</option>
+															<option value="NOTEQL">Not Equal To</option>
+															<option value="_LIKE_">Contains</option>
+															<option value="LIKE_">Start With</option>
+															<option value="_LIKE">Ends With</option>
+														</select>
+													}
+												</td>
+												<td style="cursor: pointer;">
+													<input class="form-control form-control-sm" style="max-height:25px;" @bind="@(p.InputedValue)" />
+												</td>
+
+											</tr>
+										}
+									}
+
+								</tbody>
+
+							</table>
+						</div>
+					</div>
+					<div class="col-sm-6">
+						<div style="max-height:215px; overflow:scroll auto; margin-top:10px; overflow-x:hidden;">
+							<p>Available Columns</p>
+							@*<table class="table table-sm">
+					<tbody>
+					@if (findParameterList.Count > 0)
+					{
+					foreach (DMC_FindToolbarModalEntity p in findParameterList)
+					{
+					string tr_style = "";
+					if (p.isSelected)
+					{
+					tr_style = "background-color:lightblue;";
+					}
+					else
+					{
+					tr_style = "";
+					}
+					<tr style="@tr_style">
+					<td style="cursor: pointer;">
+					<input type="checkbox" @bind="@p.isSelected" />
+					</td>
+					<td style="cursor: pointer; font-size:14px; text-align:left;">
+					@(
+					p.HeadText.toTrim().toTitleCase().Replace("_", " ")
+					)
+					</td>
+
+					</tr>
+					}
+					}
+
+					</tbody>
+
+					</table>*@
+
+
+
+
+							<ul ondragover="event.preventDefault();" style="list-style-type: none;"
+								ondragstart="event.dataTransfer.setData('', event.target.id);">
+								@foreach (var item in findParameterList.OrderBy(x => x.Order))
+								{
+									string Selected_style = "";
+									if (item.isSelected)
+									{
+										Selected_style = "background-color:lightblue;";
+									}
+									else
+									{
+										Selected_style = "";
+									}
+									<li @ondrop="()=>HandleDrop(item)" @key="item" style="@Selected_style">
+										<div @ondragleave="@(()=> {item.IsDragOver = false;})"
+										@ondragenter="@(()=>{item.IsDragOver = true;})"
+											 style="@(item.IsDragOver?"border-style: solid none none none; border-color:red;":"")"
+										@ondragstart="() => draggingModel = item"
+										@ondragend="()=> draggingModel = null" draggable="true">
+
+											<input type="checkbox" @bind="@item.isSelected" />
+											@item.HeadText.toTrim().toTitleCase().Replace("_", " ")
+											@*<input type="text" @bind="@item.HeadText" />*@
+										</div>
+									</li>
+								}
+							</ul>
+
+
+
+
+
+
+
+						</div>
+					</div>
+				</div>
+
+
+				<div style="text-align:center; margin-top: 10px;margin-bottom: 10px;max-width: 75vw;">
+					<button class="btn btn-primary" @onclick="DoFilter">Enquiry</button>
+				</div>
+			}
+		}
+
+		<div style="text-align:center; margin-bottom: 10px;max-width: 980px;">
+			<span style="color:red;">@vMsg_popup</span>
+		</div>
+
+	</div>
+
+	@if (ShowSmallSpinner_forFilterRes)
+	{
+		<div class="spinnerSmall"></div>
+	}
+	else
+	{
+		<div class="col-sm-12" style="margin-top: 10px;max-width: 75vw;margin-bottom:50px;">
+			<div style="max-width: 500px;margin-bottom:10px;">
+				@if (FindGridDt.hasRow())
+				{
+					<button class="btn btn-sm btn-primary" style="margin-right:10px;" @onclick="@(args => Grid_ExportExcel_Click())">Export Excel</button>
+					if (pageNumList != null && pageNumList.Count > 0)
+					{
+						<select @bind="goPageNumber" style="margin-right:10px;">
+							@foreach (int i in pageNumList)
+							{
+								<option value="@i">@i</option>
+							}
+						</select>
+					}
+
+					if (FindGridDt.Rows.Count > pageSize)
+					{
+						if (showPreviousButton)
+						{
+							<button class="btn btn-sm btn-primary" style="margin-right:10px;" @onclick="@(args => doPrevious())">Previous</button>
+						}
+						if (showNextButton)
+						{
+							<button class="btn btn-sm btn-primary" style="margin-right:10px;" @onclick="@(args => doNext())">Next</button>
+						}
+
+						<span>Showing Page <span style="color:red;">@pageNum</span> out of <span style="color:red;">@(Math.Ceiling((FindGridDt.Rows.Count.toDecimal(2) / pageSize.toDecimal(2)).toDecimal(2)))</span> </span>
+
+					}
+				}
+			</div>
+			<div class="row overflow-auto" style="max-height: 400px; display: block; padding-left: 15px; background-color: lightyellow; text-align:left;">
+
+				<table class="table table-sm table-bordered table-striped">
+					<thead>
+						<tr>
+							@if (FindGridDt_WithPage.hasRow())
+							{
+								foreach (DataColumn dc in FindGridDt_WithPage.Columns)
+								{
+									if (dc.ColumnName.toUpper() == "DATAVALUEFIELD")
+									{
+										continue;
+									}
+									else if (dc.ColumnName.toUpper() == "RID")
+									{
+										continue;
+									}
+									else
+									{
+										@*<th style="text-align:center;">@(dc.ColumnName.toTitleCase().Replace("_", " "))</th>*@
+										<th class="Adv-find-res-tbl-th">@(dc.ColumnName.toTitleCase().Replace("_", " "))</th>
+									}
+								}
+
+							}
+						</tr>
+					</thead>
+					<tbody>
+						@if (FindGridDt_WithPage.hasRow())
+						{
+							foreach (DataRow dr in FindGridDt_WithPage.Rows)
+							{
+								string Rid = "";
+								try
+								{
+									Rid = dr["RID"].toString();
+								}
+								catch (Exception ex)
+								{
+									Rid = "";
+								}
+								<tr class="Adv-find-res-tbl-tr">
+									@{
+										DataColumnCollection dtCols = FindGridDt_WithPage.Columns;
+									}
+									@if (dtCols.Contains("DataValueField"))
+									{
+										foreach (DataColumn dc in FindGridDt.Columns)
+										{
+											if (dc.ColumnName.toUpper() == "DATAVALUEFIELD")
+											{
+												continue;
+											}
+											<td class="Adv-find-res-tbl-td">@(dr[dc.ColumnName].toString())</td>
+										}
+									}
+									else if (dtCols.Contains("rid") || dtCols.Contains("RID"))
+									{
+										foreach (DataColumn dc in FindGridDt.Columns)
+										{
+											if (dc.ColumnName.toUpper() == "RID")
+											{
+												continue;
+											}
+											<td class="Adv-find-res-tbl-td">@(dr[dc.ColumnName].toString())</td>
+										}
+									}
+									else
+									{
+										foreach (DataColumn dc in FindGridDt_WithPage.Columns)
+										{
+											@*<td style="cursor: pointer; font-size:12px; text-align:center;">@(dr[dc.ColumnName].toString())</td>*@
+											<td class="Adv-find-res-tbl-td">@(dr[dc.ColumnName].toString())</td>
+										}
+									}
+								</tr>
+							}
+						}
+
+					</tbody>
+				</table>
+
+			</div>
+
+		</div>
+	}
+
+
+</div>
+
+
+
+
+@code {
+
+	[Parameter] public FormMaster fMaster { get; set; } = new FormMaster();
+	//[Parameter] public List<FormFields> fParameters { get; set; } = new List<FormFields>();
+	//[Parameter] public List<FieldValues> ParamValuesList { get; set; } = new List<FieldValues>();
+	//[Parameter] public string IslamicYN { get; set; } = "N";
+	//[Parameter] public string vCode { get; set; }
+	//[Parameter] public string vMsg { get; set; }
+
+
+
+	public DataTable dropDownDT = new DataTable();
+	private string _selectedEnqId { get; set; } = "";
+	public string selectedEnqId
+	{
+		set
+		{
+			_selectedEnqId = value;
+			RenderFindParameterList();
+			vMsg_popup = "";
+			StateHasChanged();
+		}
+		get
+		{
+			return _selectedEnqId;
+		}
+	}
+
+
+
+	form_enquiry_tbl_reg selectedTableInfo = new form_enquiry_tbl_reg();
+	public List<DMC_FindToolbarModalEntity> findParameterList { get; set; } = new List<DMC_FindToolbarModalEntity>();
+	public DataTable FindGridDt { get; set; } = new DataTable();
+	public bool ShowSmallSpinner_forFilterParam = false;
+	public MySession mSession { get; set; } = new MySession();
+
+
+
+	public List<DropDown_Item_entity> EnqueryDataSourceList { get; set; }// = new List<EnqueryDataSource>();
+
+	private string _selectedSearchValue { get; set; }
+	public object selectedSearchValue
+	{
+		get
+		{
+			return _selectedSearchValue;
+		}
+		set
+		{
+			selectedEnqId = value.toString();
+			if (!value.isNullOrEmpty())
+			{
+				selectedAutoCompleteText = EnqueryDataSourceList.FirstOrDefault(r => r.DataValue == value.toString()).DataText;
+			}
+		}
+	}
+	public object selectedAutoCompleteText { get; set; }// = "";
+
+
+
+
+	protected override async Task OnInitializedAsync()
+	{
+		try
+		{
+			fMaster.AuthorizeYN = "N";
+			fMaster.AuthorizeYN = "N";
+			fMaster.Update_Btn_VisibleYN = "N";
+			fMaster.showModifyIcon_YN = "N";
+			fMaster.showModifyApplyIcon_YN = "N";
+			fMaster.Delete_Btn_VisibleYN = "N";
+			fMaster.Copy_Btn_VisibleYN = "N";
+			fMaster.ShowHoldButtonYN = "N";
+			vMsg_popup = "";
+
+			await doInit();
+			await base.OnInitializedAsync();
+		}
+		catch (Exception ex)
+		{
+
+		}
+	}
+
+	private async Task doInit()
+	{
+		try
+		{
+			string DMC_DB = "DMC_DB".getSettingsValue();
+			string APP_DB = "APP_DB".getSettingsValue();
+			string LOG_DB = "LOG_DB".getSettingsValue();
+			if (DMC_DB.isNullOrEmpty())
+			{
+				DMC_DB = "SeegmaHMS";
+			}
+
+			vMsg_popup = "";
+			string sql = $@"SELECT data_source_name DataText,enquiry_table_id DataValue FROM form_enquiry_tbl_reg WHERE status = 1";
+			dropDownDT = sql.getDataTable_byAPI(DMC_DB);
+			if (dropDownDT.hasRow())
+			{
+				selectedEnqId = dropDownDT.Rows[0]["DataValue"].toString();
+				selectedAutoCompleteText = dropDownDT.Rows[0]["DataText"].toString();
+				EnqueryDataSourceList = dropDownDT.ToConvetList<DropDown_Item_entity>();
+			}
+			RenderFindParameterList();
+		}
+		catch (Exception ex)
+		{
+
+		}
+
+		StateHasChanged();
+	}
+
+	private async Task RenderFindParameterList()
+	{
+		try
+		{
+			string DMC_DB = "DMC_DB".getSettingsValue();
+			string APP_DB = "APP_DB".getSettingsValue();
+			string LOG_DB = "LOG_DB".getSettingsValue();
+			if (DMC_DB.isNullOrEmpty())
+			{
+				DMC_DB = "SeegmaHMS";
+			}
+
+			vMsg_popup = "";
+			ShowSmallSpinner_forFilterParam = true;
+			await Task.Delay(1);
+
+			form_enquiry_tbl_reg tblInfo = new form_enquiry_tbl_reg();
+			FindGridDt = new DataTable();
+			FindGridDt_WithPage = new DataTable();
+			findParameterList = new List<DMC_FindToolbarModalEntity>();
+
+			if (!selectedEnqId.isNullOrEmpty() && selectedEnqId != "-1")
+			{
+				string sql = $@"SELECT * FROM form_enquiry_tbl_reg WHERE enquiry_table_id = '{selectedEnqId}'";
+				DataTable dt = sql.getDataTable_byAPI(DMC_DB);
+				if (dt.hasRow())
+				{
+					selectedTableInfo = dt.ToConvetList<form_enquiry_tbl_reg>().FirstOrDefault();
+				}
+
+				//DataTable tblColDt = await dmcData.getTableColumnsForEnquiry(selectedTableInfo, fMaster);
+
+				if (fMaster.mSession.appSettings.DatabaseType == "SQL")
+				{
+					sql = $@"SELECT a.table_name,a.column_name,a.data_type,
+(SELECT TOP 1 FieldCaption FROM formfields WHERE a.TABLE_NAME = a.TABLE_NAME AND tbl_col_name = a.COLUMN_NAME) FIELDCAPTION
+        FROM {selectedTableInfo.db_name.toUpper()}.dbo.ALL_TAB_COLUMNS a
+        where a.OWNER = '{selectedTableInfo.db_name.toUpper()}' and a.TABLE_NAME = '{selectedTableInfo.db_object_name.toUpper()}'";
+				}
+				else
+				{
+					sql = $@"SELECT a.table_name,a.column_name,a.data_type,
+(SELECT FieldCaption FROM formfields WHERE TBL_NAME = a.TABLE_NAME AND tbl_col_name = a.COLUMN_NAME fetch first row only) FIELDCAPTION
+        FROM ALL_TAB_COLUMNS a
+        where a.OWNER = '{selectedTableInfo.db_name.toUpper()}' and a.TABLE_NAME = '{selectedTableInfo.db_object_name.toUpper()}';";
+				}
+
+
+				DataTable tblColDt = sql.getDataTable_byAPI(DMC_DB);
+
+
+
+
+
+				if (tblColDt.hasRow())
+				{
+					foreach (DataRow dr in tblColDt.Rows)
+					{
+						DMC_FindToolbarModalEntity t = new DMC_FindToolbarModalEntity();
+						//t.RID = f.RID;
+						if (dr["FIELDCAPTION"].toString().isNullOrEmpty())
+						{
+							t.HeadText = dr["COLUMN_NAME"].toString().toTitleCase().Replace("_", " ");
+							//t.AliasText = dr["COLUMN_NAME"].toString().toTitleCase();
+						}
+						else
+						{
+							t.HeadText = dr["FIELDCAPTION"].toString().toTitleCase().Replace("_", " ");
+							//t.AliasText = dr["FIELDCAPTION"].toString();
+						}
+						t.colName = dr["COLUMN_NAME"].toString();
+						t.tableName = dr["TABLE_NAME"].toString();
+						t.col_datatype = dr["DATA_TYPE"].toString();
+
+						findParameterList.Add(t);
+
+					}
+				}
+
+			}
+
+		}
+		catch (Exception ex)
+		{
+			vMsg_popup = ex.Message;
+			findParameterList = new List<DMC_FindToolbarModalEntity>();
+		}
+
+
+		ShowSmallSpinner_forFilterParam = false;
+		await Task.Delay(1);
+
+		StateHasChanged();
+	}
+
+
+
+
+
+
+
+
+
+	int pageNum = 1;
+	int pageSize = 10;
+	public bool ShowSmallSpinner_forFilterRes = false;
+	private bool showNextButton = false;
+	private bool showPreviousButton = false;
+	public string vCode_popup { get; set; } = "";
+	public string vMsg_popup { get; set; } = "";
+
+	public DataTable FindGridDt_WithPage { get; set; } = new DataTable();
+
+	public List<int> pageNumList { get; set; } = new List<int>();
+
+
+	async Task DoFilter()
+	{
+		try
+		{
+			vMsg_popup = "";
+			ShowSmallSpinner_forFilterRes = true;
+			await Task.Delay(1);
+
+			pageNumList = new List<int>();
+
+			if (findParameterList.Any(r => !r.InputedValue.isNullOrEmpty()))
+			{
+				//FindGridDt = await dmcData.getEnquiryResult(findParameterList, fMaster, vCode_popup, vMsg_popup, selectedTableInfo);
+
+				FindGridDt = getEnquiryResult(findParameterList, fMaster, vCode_popup, vMsg_popup, selectedTableInfo);
+
+				if (FindGridDt.hasRow())
+				{
+					@for (int i = 1; i <= Math.Ceiling((FindGridDt.Rows.Count.toDecimal(2) / pageSize.toDecimal(2)).toDecimal(2)); i++)
+					{
+						pageNumList.Add(i);
+					}
+
+					goPageNumber = 1;
+				}
+				else
+				{
+					FindGridDt_WithPage = new DataTable();
+					FindGridDt = new DataTable();
+					vMsg_popup = "No Record Found";
+
+				}
+
+			}
+			else
+			{
+				FindGridDt_WithPage = new DataTable();
+				FindGridDt = new DataTable();
+				vMsg_popup = "Filter is empty";
+			}
+
+		}
+		catch (Exception ex)
+		{
+			FindGridDt = new DataTable();
+			vMsg_popup = ex.Message;
+		}
+
+		ShowSmallSpinner_forFilterRes = false;
+		await Task.Delay(1);
+
+		StateHasChanged();
+	}
+
+
+
+	DataTable getEnquiryResult(List<DMC_FindToolbarModalEntity> findParameterList, FormMaster fMaster, string vCode, string vMsg, form_enquiry_tbl_reg selectedTableInfo)
+	{
+		DataTable rvDt = new DataTable();
+
+		try
+		{
+			string DMC_DB = "DMC_DB".getSettingsValue();
+			string APP_DB = "APP_DB".getSettingsValue();
+			string LOG_DB = "LOG_DB".getSettingsValue();
+			if (DMC_DB.isNullOrEmpty())
+			{
+				DMC_DB = "SeegmaHMS";
+			}
+
+			string filter_sql = "";
+			string sql = "";
+
+			//string whereClause = $@"1=1 and ";
+			string whereClause = "";
+			string tableName = "";
+			DataTable dt = new DataTable();
+			int maxRecordNumber = 500;
+
+			sql = $@"SELECT para_value FROM FX_Common_parameter WHERE para_id = 'GEN_ENQ_MAX_REC_OUTPUT'";
+			//string Paravalue = getScalerValue(sql, "SeegmaHMS");
+
+			string Paravalue = sql.getValue(DMC_DB);
+
+			if (!Paravalue.isNullOrEmpty())
+			{
+				maxRecordNumber = Paravalue.toInt32();
+			}
+
+			List<string> tableList = findParameterList.OrderBy(r => r.Order).Select(x => x.tableName).Distinct().ToList();
+			bool allColumnsInSelectStatement = true;
+
+			if (findParameterList.Any(r => r.isSelected))
+			{
+				allColumnsInSelectStatement = false;
+			}
+
+			foreach (DMC_FindToolbarModalEntity f in findParameterList.OrderBy(r => r.Order))
+			{
+				if (tableName.isNullOrEmpty())
+				{
+					tableName = f.tableName;
+				}
+				else
+				{
+					string[] tb = tableName.Split(",");
+					if (!tb.Contains(f.tableName))
+					{
+						tableName = $@"{tableName},{f.tableName}";
+					}
+				}
+
+				if (allColumnsInSelectStatement)
+				{
+					if (filter_sql.isNullOrEmpty())
+					{
+						if (fMaster.mSession.appSettings.DatabaseType == "ORACLE")
+						{
+							string aaa = f.HeadText.Replace("'", "");
+							filter_sql = $@"select {f.tableName}.{f.colName} '{aaa}'";
+						}
+						else
+						{
+							string aaa = f.HeadText.Replace("'", "");
+							filter_sql = $"select top {maxRecordNumber} {f.tableName}.{f.colName} '{aaa}'";
+							//filter_sql = $"select {f.tableName}.{f.colName} '{f.HeadText.Replace("'","")}'";
+						}
+					}
+					else
+					{
+						string aaa = f.HeadText.Replace("'", "");
+						filter_sql = $"{filter_sql}, {f.tableName}.{f.colName} '{aaa}'";
+					}
+				}
+				else
+				{
+					if (f.isSelected)
+					{
+						if (filter_sql.isNullOrEmpty())
+						{
+							//fetch first 10 row only
+							if (fMaster.mSession.appSettings.DatabaseType == "ORACLE")
+							{
+								string aaa = f.HeadText.Replace("'", "");
+								filter_sql = $"select {f.tableName}.{f.colName} '{aaa}'";
+								//filter_sql = $"select {f.tableName}.{f.colName} '{f.HeadText.Replace("'","")}'";
+							}
+							else
+							{
+								string aaa = f.HeadText.Replace("'", "");
+								filter_sql = $"select top {maxRecordNumber} {f.tableName}.{f.colName} '{aaa}'";
+								//filter_sql = $"select {f.tableName}.{f.colName} '{f.HeadText.Replace("'","")}'";
+							}
+						}
+						else
+						{
+							string aaa = f.HeadText.Replace("'", "");
+							filter_sql = $"{filter_sql}, {f.tableName}.{f.colName} '{aaa}'";
+						}
+					}
+				}
+
+
+				if (!f.InputedValue.isNullOrEmpty())
+				{
+					string tmpWhereClase = "";
+					string operatorSign = "=";
+					operatorSign = get_operatorSign(f.LogicalOperator);
+
+					if (f.col_datatype.toUpper().In("INT", "DECIMAL", "NUMERIC", "NUMBER"))
+					{
+						if (f.InputedValue.isValidNumber())
+						{
+							tmpWhereClase = $@"{f.colName} {operatorSign} {f.InputedValue}";
+						}
+						else
+						{
+							whereClause = "";
+							filter_sql = "";
+							tableName = "";
+							vCode = "0";
+							vMsg = $@"Not a valid number for head ({f.HeadText.toTitleCase().Replace("_", " ")})";
+							break;
+						}
+					}
+					else if (f.col_datatype.toUpper().In("DATETIME", "DATE", "TIMESTAMP"))
+					{
+						if (f.InputedValue.isValidInputDate())
+						{
+							tmpWhereClase = $@"{f.colName} {operatorSign} '{f.InputedValue}'";
+						}
+						else
+						{
+							whereClause = "";
+							filter_sql = "";
+							tableName = "";
+							vCode = "0";
+							vMsg = $@"Not a valid date for head ({f.HeadText.toTitleCase().Replace("_", " ")})";
+							break;
+						}
+					}
+					else
+					{
+						if (f.LogicalOperator == "_LIKE")
+						{
+							tmpWhereClase = $@"{f.colName} {operatorSign} '%{f.InputedValue}'";
+						}
+						else if (f.LogicalOperator == "LIKE_")
+						{
+							tmpWhereClase = $@"{f.colName} {operatorSign} '{f.InputedValue}%'";
+						}
+						else if (f.LogicalOperator == "_LIKE_")
+						{
+							tmpWhereClase = $@"{f.colName} {operatorSign} '%{f.InputedValue}%'";
+						}
+						else
+						{
+							tmpWhereClase = $@"{f.colName} {operatorSign} '{f.InputedValue}'";
+						}
+					}
+
+
+
+
+					if (whereClause.isNullOrEmpty())
+					{
+						whereClause = $@"({tmpWhereClase})";
+					}
+					else
+					{
+						whereClause = $@"{whereClause} and ({tmpWhereClase})";
+					}
+				}
+
+			}
+
+			string fullSql = "";
+
+
+			if (fMaster.mSession.appSettings.DatabaseType == "ORACLE")
+			{
+				fullSql = $@"{filter_sql} from {tableName} where {whereClause} fetch first {maxRecordNumber} row only";
+			}
+			else
+			{
+				fullSql = $@"{filter_sql} from {tableName} where {whereClause}";
+			}
+
+			//rvDt = getDataTable_Ext(fullSql, selectedTableInfo.db_name);
+			rvDt = fullSql.getDataTable_byAPI(selectedTableInfo.db_name);
+
+		}
+		catch (Exception ex)
+		{
+			vCode = "-1";
+			vMsg = ex.Message;
+			rvDt = new DataTable();
+			throw ex;
+		}
+
+		rvDt.TableName = "rvTable";
+		return rvDt;
+	}
+
+	private string get_operatorSign(string logicalOperator)
+	{
+		string rv = "=";
+
+		if (logicalOperator == "EQLTO")
+		{
+			rv = "=";
+		}
+		if (logicalOperator == "NOTEQL")
+		{
+			rv = "!=";
+		}
+		else if (logicalOperator == "GT")
+		{
+			rv = ">";
+		}
+		else if (logicalOperator == "LT")
+		{
+			rv = "<";
+		}
+		else if (logicalOperator.In("_LIKE_", "LIKE_", "_LIKE"))
+		{
+			rv = "LIKE";
+		}
+
+		return rv;
+	}
+
+
+
+
+	private void doPrevious()
+	{
+		//_doPrevious();
+		goPageNumber = pageNum - 1;
+		StateHasChanged();
+	}
+	private void _doPrevious()
+	{
+		vMsg_popup = "";
+		try
+		{
+			if (pageNum > 1)
+			{
+				pageNum = pageNum - 1;
+			}
+			else
+			{
+				pageNum = 1;
+			}
+
+			FindGridDt_WithPage = FindGridDt.Rows.Cast<System.Data.DataRow>().Skip((pageNum - 1) * pageSize).Take(pageSize).CopyToDataTable();
+
+			showHideNextPreviousButton();
+		}
+		catch (Exception ex)
+		{
+			vMsg_popup = ex.Message;
+		}
+
+	}
+
+	private void doNext()
+	{
+		goPageNumber = pageNum + 1;
+
+		StateHasChanged();
+	}
+	private void _doNext()
+	{
+		vMsg_popup = "";
+		try
+		{
+			if (FindGridDt.Rows.Count > pageSize)
+			{
+				pageNum = pageNum + 1;
+				showHideNextPreviousButton();
+			}
+
+			FindGridDt_WithPage = FindGridDt.Rows.Cast<System.Data.DataRow>().Skip((pageNum - 1) * pageSize).Take(pageSize).CopyToDataTable();
+		}
+		catch (Exception ex)
+		{
+			vMsg_popup = ex.Message;
+		}
+	}
+
+	public int _goPageNumber { get; set; }
+	public int goPageNumber
+	{
+		get
+		{
+			return _goPageNumber;
+		}
+		set
+		{
+			_goPageNumber = value;
+			pageNum = value - 1;
+			_doNext();
+		}
+	}
+
+
+	private void showHideNextPreviousButton()
+	{
+		if (pageNum > 1)
+		{
+			showPreviousButton = true;
+		}
+		else
+		{
+			showPreviousButton = false;
+		}
+
+		if ((pageNum * pageSize) >= FindGridDt.Rows.Count)
+		{
+			showNextButton = false;
+		}
+		else
+		{
+			showNextButton = true;
+		}
+	}
+
+	private async Task Grid_ExportExcel_Click()
+	{
+		try
+		{
+			vMsg_popup = "";
+			DataTable ExportDt = FindGridDt.Copy();
+			if (ExportDt.Columns.Contains("COMMAND"))
+			{
+				ExportDt.Columns.Remove("Command");
+			}
+
+
+			if (ExportDt.hasRow())
+			{
+				var excelBytes = ExportDt.getExcelWorkbook();
+				JSRuntime.InvokeVoidAsync("saveAsFile", $"FB_Exort_Excel_{DateTime.Now.ToString("yyyyMMdd_HHmmss")}.xlsx", Convert.ToBase64String(excelBytes));
+
+			}
+			else
+			{
+				vMsg_popup = "No record found to export.";
+			}
+
+		}
+		catch (Exception ex)
+		{
+			vMsg_popup = ex.Message;
+
+		}
+
+		StateHasChanged();
+	}
+
+	//DMC_FindToolbarModalEntity p in findParameterList
+	private void HandleDrop(DMC_FindToolbarModalEntity landingModel)
+	{//landing model -> where the drop happened
+		if (draggingModel is null) return;
+		int originalOrderLanding = landingModel.Order;//keep the original order for later
+															//increase model under landing one by 1
+		findParameterList.Where(x => x.Order >= landingModel.Order).ToList().ForEach(x => x.Order++);
+		draggingModel.Order = originalOrderLanding;//replace landing model
+		int ii = 0;
+		foreach (var model in findParameterList.OrderBy(x => x.Order).ToList())
+		{
+			model.Order = ii++;//keep the numbers from 0 to size-1
+			model.IsDragOver = false;//remove drag over.
+		}
+	}
+
+	private DMC_FindToolbarModalEntity? draggingModel;//the model that is being dragged
+
+
+
+
+}

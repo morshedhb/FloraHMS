@@ -1,0 +1,707 @@
+﻿@using FBUtility
+@using FB_DB_Query
+@using Login_App.Data
+@using System.Data
+@using TFEntity
+@using TFEntity.DMC
+
+@inject NavigationManager navigationManager
+@inject FormSettings formSettings
+@inject fxSessionService sessionService
+
+<div class="">
+
+</div>
+
+<div class="@NavMenuCssClass" @onclick="ToggleNavMenu">
+    <div style="border-right: 1px solid #1b6ec2;">
+        <MatNavMenu>
+            @if (menus.Count <= 0)
+            {
+                <MatNavItem style="font-size: 14px; height: 30px; color: #1b6ec2;" OnClick="LoadMenu" Title="Load Menu">Loading Menu</MatNavItem>
+            }
+            else
+            {
+                <div class="row">
+                    <div class="col-sm-10" style="padding-left: 30px; padding-bottom: 10px;">
+                        <input @bind="@(menuFilterText)" @onfocusout="@DoMenuFilter" placeholder="Filter Menu" class="form-control form-control-sm" 
+                            style="padding:15px !important; font-size:14px !important;" />
+                    </div>
+                    <div style="color: black !important; margin: auto;">
+                        <i class="fas fa-sync" @onclick="LoadMenu"></i>
+                    </div>
+                </div>
+
+                @if (FilteredMenuList.Count > 0)
+                {
+                    foreach (MenuEntity fm in FilteredMenuList)
+                    {
+                        if (fm.MenuName.Length > MenuCharGoToSecondLine)
+                        {
+                            SubmenuStyle = SubmenuStyle_h32_;
+                        }
+                        else
+                        {
+                            SubmenuStyle = SubmenuStyle_;
+                        }
+                        if (!fm.BLAZOR_URL.isNullOrEmpty())
+                        {
+                            <MatNavItem Title="@fm.ToolTip" class="@(fm.MenuID == selectedMenuID ? selectedMenuStyle:SubmenuStyle)" OnClick="@(() => MenuOnClick(fm.BLAZOR_URL,fm))">@fm.MenuName</MatNavItem>
+                        }
+                    }
+                }
+                else
+                {
+                    @foreach (MenuEntity m in TopMenus)
+                    {
+                        if (m.MenuName.Length > MenuCharGoToSecondLine)
+                        {
+                            SubmenuStyle = SubmenuStyle_h32_;
+                        }
+                        else
+                        {
+                            SubmenuStyle = SubmenuStyle_;
+                        }
+                        var SubMenu1_List = menus.Where(r => r.ParentId == m.MenuID).ToList();
+
+                        if (SubMenu1_List.Count <= 0)
+                        {
+                            string url = $"TF_Com/{m.FormID}";
+                            url = m.BLAZOR_URL;
+                            <MatNavItem Title="@m.ToolTip"  class="@(m.MenuID == selectedMenuID ? selectedMenuStyle:SubmenuStyle)" OnClick="@(() => MenuOnClick(url,m))">@m.MenuName</MatNavItem>
+                        }
+                        else
+                        {
+                            <MatNavSubMenu>
+                                <MatNavSubMenuHeader class="@SubMenuHeaderStyle">
+                                    <MatNavItem Title="@m.ToolTip" class="@(m.MenuID == selectedMenuID ? selectedMenuStyle:SubmenuStyle)" AllowSelection="false">@m.MenuName</MatNavItem>
+                                    </MatNavSubMenuHeader>
+                                    <MatNavSubMenuList>
+
+                                        @foreach (MenuEntity sub1 in SubMenu1_List)
+                                    {
+                                        if (sub1.MenuName.Length > MenuCharGoToSecondLine)
+                                        {
+                                            SubmenuStyle = SubmenuStyle_h32_;
+                                        }
+                                        else
+                                        {
+                                            SubmenuStyle = SubmenuStyle_;
+                                        }
+                                        var SubMenu2_List = menus.Where(r => r.ParentId == sub1.MenuID).ToList();
+
+                                        if (SubMenu2_List.Count <= 0)
+                                        {
+                                            string url = $"TF_Com/{sub1.FormID}";
+                                            url = sub1.BLAZOR_URL;
+                                            <MatNavItem Title="@sub1.ToolTip" class="@(sub1.MenuID == selectedMenuID ? selectedMenuStyle : SubmenuStyle)" OnClick="@(() => MenuOnClick(url, sub1))">@sub1.MenuName</MatNavItem>
+                                        }
+                                        else
+                                        {
+                                            <MatNavSubMenu>
+                                                <MatNavSubMenuHeader Style="font-weight:400!important" class="@SubMenuHeaderStyle">
+                                                    <MatNavItem Title="@sub1.ToolTip" class="@(sub1.MenuID == selectedMenuID ? selectedMenuStyle:SubmenuStyle)" AllowSelection="false">@sub1.MenuName</MatNavItem>
+                                                    </MatNavSubMenuHeader>
+                                                    <MatNavSubMenuList>
+
+                                                        @foreach (MenuEntity sub2 in SubMenu2_List)
+                                                    {
+                                                        if (sub2.MenuName.Length > MenuCharGoToSecondLine)
+                                                        {
+                                                            SubmenuStyle = SubmenuStyle_h32_;
+                                                        }
+                                                        else
+                                                        {
+                                                            SubmenuStyle = SubmenuStyle_;
+                                                        }
+                                                        var SubMenu3_List = menus.Where(r => r.ParentId == sub2.MenuID).ToList();
+
+                                                        if (SubMenu3_List.Count <= 0)
+                                                        {
+                                                            string url = $"TF_Com/{sub2.FormID}";
+                                                            url = sub2.BLAZOR_URL;
+                                                            <MatNavItem Title="@sub2.ToolTip" class="@(sub2.MenuID == selectedMenuID ? selectedMenuStyle:SubmenuStyle)" OnClick="@(() => MenuOnClick(url,sub2))">@sub2.MenuName</MatNavItem>
+                                                        }
+                                                        else
+                                                        {
+                                                            <MatNavSubMenu>
+                                                                <MatNavSubMenuHeader class="@SubMenuHeaderStyle">
+                                                                    <MatNavItem Title="@sub2.ToolTip" class="@(sub2.MenuID == selectedMenuID ? selectedMenuStyle:SubmenuStyle)" AllowSelection="false">@sub2.MenuName</MatNavItem>
+                                                                    </MatNavSubMenuHeader>
+                                                                    <MatNavSubMenuList>
+
+                                                                        @foreach (MenuEntity sub3 in SubMenu3_List)
+                                                                    {
+                                                                        if (sub3.MenuName.Length > MenuCharGoToSecondLine)
+                                                                        {
+                                                                            SubmenuStyle = SubmenuStyle_h32_;
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            SubmenuStyle = SubmenuStyle_;
+                                                                        }
+                                                                        var SubMenu4_List = menus.Where(r => r.ParentId == sub3.MenuID).ToList();
+
+                                                                        if (SubMenu4_List.Count <= 0)
+                                                                        {
+                                                                            string url = $"TF_Com/{sub3.FormID}";
+                                                                            url = sub3.BLAZOR_URL;
+                                                                            <MatNavItem class="@(sub3.MenuID == selectedMenuID ? selectedMenuStyle:SubmenuStyle)" OnClick="@(() => MenuOnClick(url,sub3))">@sub3.MenuName</MatNavItem>
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            <MatNavSubMenu>
+                                                                                <MatNavSubMenuHeader class="@SubMenuHeaderStyle">
+                                                                                    <MatNavItem Title="@sub3.ToolTip" class="@(sub3.MenuID == selectedMenuID ? selectedMenuStyle:SubmenuStyle)" AllowSelection="false">@sub3.MenuName</MatNavItem>
+                                                                                    </MatNavSubMenuHeader>
+                                                                                    <MatNavSubMenuList>
+
+                                                                                        @foreach (MenuEntity sub4 in SubMenu4_List)
+                                                                                    {
+                                                                                        if (sub4.MenuName.Length > MenuCharGoToSecondLine)
+                                                                                        {
+                                                                                            SubmenuStyle = SubmenuStyle_h32_;
+                                                                                        }
+                                                                                        else
+                                                                                        {
+                                                                                            SubmenuStyle = SubmenuStyle_;
+                                                                                        }
+                                                                                        var SubMenu5_List = menus.Where(r => r.ParentId == sub4.MenuID).ToList();
+
+                                                                                        if (SubMenu5_List.Count <= 0)
+                                                                                        {
+                                                                                            string url = $"TF_Com/{sub4.FormID}";
+                                                                                            url = sub4.BLAZOR_URL;
+                                                                                            <MatNavItem Title="@sub4.ToolTip" class="@(sub4.MenuID == selectedMenuID ? selectedMenuStyle:SubmenuStyle)" OnClick="@(() => MenuOnClick(url,sub4))">@sub4.MenuName</MatNavItem>
+                                                                                        }
+                                                                                        else
+                                                                                        {
+                                                                                            <MatNavSubMenu>
+                                                                                                <MatNavSubMenuHeader class="@SubMenuHeaderStyle">
+                                                                                                    <MatNavItem Title="@sub4.ToolTip" class="@(sub4.MenuID == selectedMenuID ? selectedMenuStyle:SubmenuStyle)" AllowSelection="false">@sub4.MenuName</MatNavItem>
+                                                                                                    </MatNavSubMenuHeader>
+                                                                                                    <MatNavSubMenuList>
+
+                                                                                                        @foreach (MenuEntity sub5 in SubMenu5_List)
+                                                                                                    {
+                                                                                                        if (sub5.MenuName.Length > MenuCharGoToSecondLine)
+                                                                                                        {
+                                                                                                            SubmenuStyle = SubmenuStyle_h32_;
+                                                                                                        }
+                                                                                                        else
+                                                                                                        {
+                                                                                                            SubmenuStyle = SubmenuStyle_;
+                                                                                                        }
+                                                                                                        var SubMenu6_List = menus.Where(r => r.ParentId == sub5.MenuID).ToList();
+
+                                                                                                        if (SubMenu6_List.Count <= 0)
+                                                                                                        {
+                                                                                                            string url = $"TF_Com/{sub5.FormID}";
+                                                                                                            url = sub5.BLAZOR_URL;
+                                                                                                            <MatNavItem Title="@sub5.ToolTip" class="@(sub5.MenuID == selectedMenuID ? selectedMenuStyle:SubmenuStyle)" OnClick="@(() => MenuOnClick(url,sub5))">@sub5.MenuName</MatNavItem>
+                                                                                                        }
+                                                                                                        else
+                                                                                                        {
+                                                                                                            <MatNavSubMenu>
+                                                                                                                <MatNavSubMenuHeader class="@SubMenuHeaderStyle">
+                                                                                                                    <MatNavItem Title="@sub5.ToolTip" class="@(sub5.MenuID == selectedMenuID ? selectedMenuStyle:SubmenuStyle)" AllowSelection="false">@sub5.MenuName</MatNavItem>
+                                                                                                                    </MatNavSubMenuHeader>
+                                                                                                                    <MatNavSubMenuList>
+
+                                                                                                                        @foreach (MenuEntity sub6 in SubMenu6_List)
+                                                                                                                    {
+                                                                                                                        if (sub6.MenuName.Length > MenuCharGoToSecondLine)
+                                                                                                                        {
+                                                                                                                            SubmenuStyle = SubmenuStyle_h32_;
+                                                                                                                        }
+                                                                                                                        else
+                                                                                                                        {
+                                                                                                                            SubmenuStyle = SubmenuStyle_;
+                                                                                                                        }
+                                                                                                                        var SubMenu7_List = menus.Where(r => r.ParentId == sub6.MenuID).ToList();
+
+                                                                                                                        if (SubMenu7_List.Count <= 0)
+                                                                                                                        {
+                                                                                                                            string url = $"TF_Com/{sub6.FormID}";
+                                                                                                                            url = sub6.BLAZOR_URL;
+                                                                                                                            <MatNavItem Title="@sub6.ToolTip" class="@(sub6.MenuID == selectedMenuID ? selectedMenuStyle:SubmenuStyle)" OnClick="@(() => MenuOnClick(url,sub6))">@sub6.MenuName</MatNavItem>
+                                                                                                                        }
+                                                                                                                        else
+                                                                                                                        {
+                                                                                                                            <MatNavSubMenu>
+                                                                                                                                <MatNavSubMenuHeader class="@SubMenuHeaderStyle">
+                                                                                                                                    <MatNavItem Title="@sub6.ToolTip" class="@(sub6.MenuID == selectedMenuID ? selectedMenuStyle:SubmenuStyle)" AllowSelection="false">@sub6.MenuName</MatNavItem>
+                                                                                                                                    </MatNavSubMenuHeader>
+                                                                                                                                    <MatNavSubMenuList>
+
+                                                                                                                                        @foreach (MenuEntity sub7 in SubMenu7_List)
+                                                                                                                                    {
+                                                                                                                                        if (sub7.MenuName.Length > MenuCharGoToSecondLine)
+                                                                                                                                        {
+                                                                                                                                            SubmenuStyle = SubmenuStyle_h32_;
+                                                                                                                                        }
+                                                                                                                                        else
+                                                                                                                                        {
+                                                                                                                                            SubmenuStyle = SubmenuStyle_;
+                                                                                                                                        }
+                                                                                                                                        var SubMenu8_List = menus.Where(r => r.ParentId == sub7.MenuID).ToList();
+
+                                                                                                                                        if (SubMenu8_List.Count <= 0)
+                                                                                                                                        {
+                                                                                                                                            string url = $"TF_Com/{sub7.FormID}";
+                                                                                                                                            url = sub7.BLAZOR_URL;
+                                                                                                                                            <MatNavItem Title="@sub7.ToolTip" class="@(sub7.MenuID == selectedMenuID ? selectedMenuStyle:SubmenuStyle)" OnClick="@(() => MenuOnClick(url,sub7))">@sub7.MenuName</MatNavItem>
+                                                                                                                                        }
+                                                                                                                                        else
+                                                                                                                                        {
+
+                                                                                                                                        }
+                                                                                                                                    }
+
+                                                                                                                                </MatNavSubMenuList>
+                                                                                                                            </MatNavSubMenu>
+                                                                                                                        }
+                                                                                                                    }
+
+                                                                                                                </MatNavSubMenuList>
+                                                                                                            </MatNavSubMenu>
+                                                                                                        }
+                                                                                                    }
+
+                                                                                                </MatNavSubMenuList>
+                                                                                            </MatNavSubMenu>
+
+                                                                                        }
+                                                                                    }
+
+                                                                                </MatNavSubMenuList>
+                                                                            </MatNavSubMenu>
+
+                                                                        }
+                                                                    }
+
+                                                                </MatNavSubMenuList>
+                                                            </MatNavSubMenu>
+
+                                                        }
+                                                    }
+
+                                                </MatNavSubMenuList>
+                                            </MatNavSubMenu>
+
+                                        }
+                                    }
+
+                                </MatNavSubMenuList>
+                            </MatNavSubMenu>
+
+                        }
+                    }
+                }
+                <MatNavItem style="font-size: 14px; height: 30px; color: #0d99bb;" OnClick="Logout" Title="Logout">Logout</MatNavItem>
+
+            }
+
+
+        </MatNavMenu>
+    </div>
+
+</div>
+
+<Snackbar @ref="snackbarPrimary" Color="SnackbarColor.Danger">
+    <SnackbarBody>
+        <span>@toastMsg</span>
+    </SnackbarBody>
+</Snackbar>
+
+@code {
+
+
+    public Snackbar snackbarPrimary;
+    public string toastMsg = "";
+    protected bool collapseNavMenu = true;
+    protected string NavMenuCssClass => collapseNavMenu ? "collapse" : null;
+
+    public MySession mSession { get; set; } = new MySession();
+
+
+    protected void ToggleNavMenu()
+    {
+        collapseNavMenu = !collapseNavMenu;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            if (firstRender)
+            {
+                //Added by zaman at 24-04-2024
+                string DMC_DB = "DMC_DB".getSettingsValue();
+                string APP_DB = "APP_DB".getSettingsValue();
+                formSettings.DMC_DB = DMC_DB;
+                formSettings.APP_DB = APP_DB;
+
+                string MenuCharGoToSecondLine_str = "MenuCharGoToSecondLine".getSettingsValue();
+                if (MenuCharGoToSecondLine_str.isNullOrEmpty())
+                {
+                    MenuCharGoToSecondLine = 36;
+                }
+                else
+                {
+                    MenuCharGoToSecondLine = MenuCharGoToSecondLine_str.toInt32();
+                }
+
+                mSession = await sessionService.GetSessionValueAsync();
+                if (mSession != null && mSession.CurrentUser.user_code > 0)
+                {
+                    LoadMenu();
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            navigationManager.NavigateTo("/UNAUTH", true);
+
+            string log = $@"NavMenuBase>OnAfterRenderAsync>{ex.Message}";
+            log.toWriteLog();
+
+        }
+    }
+
+    #region BID
+
+    public string vCode = "";
+    public string vMsg = "";
+    public List<MenuEntity> menus = new List<MenuEntity>();
+
+    private string _menuFilterText { get; set; } = "";
+    public string menuFilterText
+    {
+        get
+        {
+            return _menuFilterText;
+        }
+        set
+        {
+            _menuFilterText = value;
+            DoMenuFilter();
+        }
+
+    }
+    public List<MenuEntity> FilteredMenuList = new List<MenuEntity>();
+    public List<MenuEntity> TopMenus = new List<MenuEntity>();
+
+    public string selectedMenuID = "";
+
+    public string selectedMenuStyle_ = "selectedMenuStyle";
+    public string SubmenuStyle_ = "SubmenuStyle";
+    public string SubMenuHeaderStyle_ = "SubMenuHeaderStyle";
+    public string SubmenuStyle_h32_ = "SubmenuStyle_h32";
+
+    public string selectedMenuStyle = "";
+    public string SubmenuStyle = "";
+    public string SubMenuHeaderStyle = "";
+    public string SubmenuStyle_h32 = "";
+    public int MenuCharGoToSecondLine = 36;
+
+    public async Task goHome()
+    {
+        try
+        {
+            navigationManager.NavigateTo("/Home");
+        }
+        catch (Exception ex)
+        {
+            string log = $@"NavMenuBase>goHome>{ex.Message}";
+            log.toWriteLog();
+        }
+        StateHasChanged();
+    }
+
+    public async Task LoadMenu()
+    {
+        try
+        {
+            selectedMenuStyle = selectedMenuStyle_;
+            SubmenuStyle = SubmenuStyle_;
+            SubMenuHeaderStyle = SubMenuHeaderStyle_;
+            SubmenuStyle_h32 = SubmenuStyle_h32_;
+
+            FilteredMenuList = new List<MenuEntity>();
+            menuFilterText = "";
+
+
+            menus = new List<MenuEntity>();
+            TopMenus = new List<MenuEntity>();
+            await Task.Delay(1);
+            StateHasChanged();
+
+            menus = getAllMenu();
+
+            foreach (MenuEntity m in menus)
+            {
+                MenuEntity mm = new MenuEntity();
+                if (m.ParentId == "ROOT")
+                {
+                    mm = m;
+                    TopMenus.Add(mm);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            string log = $@"NavMenuBase>LoadMenu>{ex.Message}";
+            log.toWriteLog();
+
+        }
+
+        StateHasChanged();
+    }
+
+
+    private List<MenuEntity> getAllMenu()
+    {
+        List<MenuEntity> rvMenuList = new List<MenuEntity>();
+
+        mSession.CurrentUser.user_code.SaveActivityRecord(mSession.ServerDate, mSession.CurrentUser.branch_code, "Loading Menu", $"Loading Menu for user ({mSession.CurrentUser.user_code})");
+
+        string sql = $@"exec sp_getMenu '{mSession.CurrentUser.user_code}','{mSession.CurrentUser.branch_code}'";
+        DataTable dt = sql.getDataTable();
+
+        foreach (DataRow dr in dt.Rows)
+        {
+            string formID = dr["FormID"].toString();
+            string blazorUrl = dr["BLAZOR_URL"].toString();//NEWLC~B
+
+            MenuEntity m = new MenuEntity();
+
+            m.MenuID = dr["MenuID"].toString();
+            m.ParentId = dr["ParentID"].toString();
+            m.MenuName = dr["MenuName"].toString();
+            m.FormID = dr["MenuID"].toString();
+            m.ModuleCode = dr["ModuleCode"].toString();
+            m.NavigateUrl = dr["NavigateUrl"].toString();
+            try
+            {
+                m.ToolTip = dr["ToolTip"].toString();
+                if(m.ModuleCode.isNullOrEmpty())
+                {
+                    m.ModuleCode = "FH";
+                }
+            }
+            catch (Exception ex1) { }
+
+            if (formID.isNullOrEmpty())
+            {
+                m.BLAZOR_URL = $@"/FB_Com/{dr["ModuleCode"].toString()}.{dr["NavigateUrl"].toString()}.{dr["MenuID"].toString()}";
+            }
+            else
+            {
+                m.BLAZOR_URL = $@"/FB_Com/{dr["ModuleCode"].toString()}.{blazorUrl}~DMC.{dr["MenuID"].toString()}";
+            }
+
+            rvMenuList.Add(m);
+        }
+
+        return rvMenuList;
+    }
+
+    public async Task DoMenuFilter()
+    {
+        try
+        {
+            formSettings.formid = "";
+            formSettings.findText = "";
+
+            if (!menuFilterText.isNullOrEmpty())
+            {
+                if (menuFilterText.StartsWith(">"))
+                {
+                    doExecuteCommand(menuFilterText);
+                }
+                else
+                {
+                    mSession.CurrentUser.user_code.SaveActivityRecord(mSession.ServerDate, mSession.CurrentUser.branch_code, "Menu Filter", $"User Try to filter menu using text ({menuFilterText})");
+                    menus = new List<MenuEntity>();
+                    TopMenus = new List<MenuEntity>();
+
+                    FilteredMenuList = new List<MenuEntity>();
+
+                    menus = getAllMenu();
+
+                    foreach (MenuEntity m in menus)
+                    {
+                        if (m.MenuName.toUpper().Contains(menuFilterText.toUpper()))
+                        {
+                            FilteredMenuList.Add(m);
+                        }
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            FilteredMenuList = new List<MenuEntity>();
+            string log = $@"NavMenuBase>DoMenuFilter>{ex.Message}";
+            log.toWriteLog();
+
+        }
+
+        StateHasChanged();
+
+    }
+
+    //private async Task doExecuteCommand(string FullcommandText)
+    //{
+    //    try
+    //    {
+    //        string commandText = FullcommandText.Remove(0, 1);
+    //        string[] tokens = commandText.Split(" ");
+
+    //        string sql = $@"select * from form_command_reg where UPPER(cmd_text) = '{tokens[0].toUpper()}'";
+    //        DataTable dt = sql.getDataTable("SeegmaHMS");
+    //        if (dt.hasRow())
+    //        {
+    //            string cmd_operation = dt.Rows[0]["cmd_operation_2"].toString();
+    //            string op_type = dt.Rows[0]["op_type"].toString();
+    //            if (op_type == "GOTO")
+    //            {
+    //                if(!cmd_operation.isNullOrEmpty())
+    //                {
+    //                    if (tokens.Length > 1)
+    //                    {
+    //                        //mSession.formSettings.findText = tokens[1];
+    //                        //SessionService.SetDistributedSession(mSession.CurrentUser.user_code.toString(), mSession);
+
+    //                        formSettings.findText = tokens[1];
+    //                        navigationManager.NavigateTo(cmd_operation);
+    //                    }
+    //                    else
+    //                    {
+    //                        navigationManager.NavigateTo(cmd_operation);
+    //                    }
+    //                }
+    //                else
+    //                {
+    //                    //do nothing
+    //                }
+    //            }
+    //        }
+
+    //    }
+    //    catch (Exception ex)
+    //    {
+
+    //    }
+    //}
+
+    private async Task doExecuteCommand(string FullcommandText)
+    {
+        try
+        {
+            string DMC_DB = "DMC_DB".getSettingsValue();
+            string APP_DB = "APP_DB".getSettingsValue();
+            string LOG_DB = "LOG_DB".getSettingsValue();
+            if (DMC_DB.isNullOrEmpty())
+            {
+                //DMC_DB = "SeegmaHMS";
+            }
+
+            string commandText = FullcommandText.Remove(0, 1);
+
+            if (!commandText.isNullOrEmpty() && commandText.toUpper() == "START LOG")
+            {
+                formSettings.ShowExecutionLogYN = "Y";
+                toastMsg = "Execution Log Started";
+                snackbarPrimary.Show();
+            }
+            else if (!commandText.isNullOrEmpty() && commandText.toUpper() == "STOP LOG")
+            {
+                formSettings.ShowExecutionLogYN = "N";
+                toastMsg = "Execution Log Stopped";
+                snackbarPrimary.Show();
+            }
+
+
+            string[] tokens = commandText.Split(" ");
+            string sql = $@"select * from form_command_reg where UPPER(cmd_text) = '{tokens[0].toUpper()}'";
+            DataTable dt = sql.getDataTable(DMC_DB);
+            if (dt.hasRow())
+            {
+                string cmd_operation = dt.Rows[0]["cmd_operation_2"].toString();
+                string op_type = dt.Rows[0]["op_type"].toString();
+                if (!cmd_operation.isNullOrEmpty())
+                {
+                    if (op_type == "GOTO")
+                    {
+                        if (tokens.Length > 1)
+                        {
+                            //mSession.formSettings.findText = tokens[1];
+                            //SessionService.SetDistributedSession(mSession.CurrentUser.user_code.toString(), mSession);
+
+                            formSettings.findText = tokens[1];
+                            navigationManager.NavigateTo(cmd_operation);
+                        }
+                        else
+                        {
+                            navigationManager.NavigateTo(cmd_operation);
+                        }
+                    }
+                }
+            }
+
+        }
+        catch (Exception ex)
+        {
+            string log = $@"NavMenuBase>doExecuteCommand>{ex.Message}";
+            log.toWriteLog();
+
+        }
+    }
+
+    public async Task MenuOnClick(string url, MenuEntity fm)
+    {
+        try
+        {
+            Random rnd = new Random();
+            string rand_num = rnd.Next(52).toString();
+
+            mSession.CurrentUser.user_code.SaveActivityRecord(mSession.ServerDate, mSession.CurrentUser.branch_code, "Menu Click", $"{fm.MenuName} has been clicked.");
+            selectedMenuID = fm.MenuID;
+
+            navigationManager.NavigateTo($@"{url}>{rand_num}");
+        }
+        catch (Exception ex)
+        {
+            vMsg = ex.Message;
+            string log = $@"NavMenuBase>MenuOnClick>{ex.Message}";
+            log.toWriteLog();
+        }
+
+        StateHasChanged();
+    }
+
+    public async Task Logout()
+    {
+        try
+        {
+            mSession.CurrentUser.user_code.SaveActivityRecord(mSession.ServerDate, mSession.CurrentUser.branch_code, "Logout", $"Logout has been clicked");
+            sessionService.ClearSession(mSession);
+            StateHasChanged();
+            navigationManager.NavigateTo("/");
+        }
+        catch (Exception ex)
+        {
+            vMsg = ex.Message;
+            string log = $@"NavMenuBase>Logout>{ex.Message}";
+            log.toWriteLog();
+
+        }
+
+        StateHasChanged();
+    }
+
+    #endregion BID
+
+}

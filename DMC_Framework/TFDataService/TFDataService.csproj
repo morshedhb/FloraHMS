@@ -1,0 +1,14 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+	  <TargetFramework>net8.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\DataAccess\BR.Common\BR.Common.csproj" />
+    <ProjectReference Include="..\FBUtility\FBUtility.csproj" />
+    <ProjectReference Include="..\FB_DB_Query\FB_DB_Query.csproj" />
+    <ProjectReference Include="..\TFEntity\TFEntity.csproj" />
+  </ItemGroup>
+
+</Project>

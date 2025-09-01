@@ -1,0 +1,101 @@
+﻿@using System.Data
+@using FBUtility
+@using TFEntity
+@using TFEntity.DMC
+@using TF_Common_Logics
+
+
+@inject DMC_Service dmc_service
+
+@inject IJSRuntime js
+@inject FormSettings formSettings
+
+
+
+
+<div class="row">
+	@{
+		List<decimal> versionList = new List<decimal>();
+		versionList = auditList.Select(x => x.version_no).Distinct().ToList().OrderBy(n => n).ToList();
+	}
+
+	@foreach (decimal version in versionList)
+	{
+		<div style="color:red; font-size:14px;">
+			<span>Version @version </span>
+			<span> | Operation Type : @auditList.FirstOrDefault(r => r.version_no == version).operation_name</span>
+			<span> | User : @auditList.FirstOrDefault(r => r.version_no == version).user_code</span>
+			<span> | Modify Date : @auditList.FirstOrDefault(r => r.version_no == version).tsys_date</span>
+		</div>
+
+		<table class="table table-sm table-responsive table-bordered table-striped">
+			<thead>
+				<tr>
+					<th>Info Type</th>
+					<th>Old Value</th>
+					<th>New Value</th>
+				</tr>
+			</thead>
+			@foreach (fb_audit_log log in auditList.Where(r => r.version_no == version).ToList())
+			{
+				<tr>
+					<td>@log.col_name</td>
+					<td>@log.old_value</td>
+					<td>@log.new_value</td>
+				</tr>
+			}
+		</table>
+
+	}
+
+
+</div>
+
+
+
+
+@code {
+
+	[Parameter] public FormMaster fMaster { get; set; } = new FormMaster();
+	[Parameter] public List<FormFields> fParameters { get; set; } = new List<FormFields>();
+	[Parameter] public List<FieldValues> ParamValuesList { get; set; } = new List<FieldValues>();
+	[Parameter] public string Edit_RID { get; set; } = "";
+	[Parameter] public MySession mSession { get; set; } = new MySession();
+
+
+	[Parameter] public string vMsg { get; set; } = "";
+	[Parameter] public string vCode { get; set; } = "0";
+
+
+
+
+	List<fb_audit_log> auditList = new List<fb_audit_log>();
+	DataTable _Audt_Dt { get; set; } = new DataTable();
+
+	[Parameter]
+	public DataTable Audt_Dt
+	{
+		get
+		{
+			return _Audt_Dt;
+		}
+		set
+		{
+			_Audt_Dt = value;
+			if (value.hasRow())
+			{
+				auditList = value.ToConvetList<fb_audit_log>();
+			}
+			InvokeAsync(StateHasChanged);
+		}
+	}
+
+
+	public async Task doRefresh()
+	{
+		StateHasChanged();
+	}
+
+
+
+}

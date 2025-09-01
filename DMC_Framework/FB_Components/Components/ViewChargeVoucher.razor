@@ -1,0 +1,827 @@
+﻿@*@layout BlankLayout
+
+
+    @page "/ViewChargeVoucher"
+    @page "/ViewChargeVoucher/{Token}"*@
+
+@using TFEntity.SessionEntity.Voucher
+@using System.Data
+@*@using DMC.Data*@
+@using FBUtility
+@using TFEntity.ReportEntity
+@using Login_App.Data
+@using TFEntity
+@using TFEntity.DMC
+@using TF_Common_Logics
+
+
+
+@inject DMC_Service dmcData
+@inject NavigationManager NavManager
+@inject IJSRuntime Js
+@inject fxSessionService SessionService
+
+
+
+
+<button class="btn btn-primary m-1" @onclick="@(()=>ReloadPreviewVoucher("SINGLE"))" id="btnprint">Preview Single</button>
+<button class="btn btn-primary m-1" @onclick="@(()=>ReloadPreviewVoucher("LIST"))" id="btnprint">Preview List</button>
+
+@if (!string.IsNullOrEmpty(vMsg))
+{
+    <span style="@(vCode == "1" ? "color:green;" : "color:red;")">@vMsg</span>
+}
+else
+{
+    <button class="btn btn-primary m-1" @onclick="Print" id="btnprint">Print</button>
+
+    <div id="PrintDiv" style="margin: 2%; width: 90%; font-size: 10px" @ref="divContents"  class="divContents">
+        @if (previewType.isNullOrEmpty())
+        {
+            lVoucher = new Voucher_SessionEntity();
+            lVoucher_PreviewList = new Voucher_SessionEntity();
+        }
+
+        @if (previewType == "SINGLE")
+        {
+            @if (!lVoucher.Token.isNullOrEmpty())
+            {
+                <div style="height: 90px;">
+                    <table cellpadding="0" cellspacing="0" width="100%" border="0">
+                        <tr>
+                            <td width="40%">
+                                <img src="@logoPath" alt="Logo" height="75" width="150" />
+                            </td>
+                            <td width="60%">
+                                <label>@lVoucher.BankName</label><br>
+                                <label>@lVoucher.BranchName</label>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+                <div style="min-height: 75px;">
+                    <table cellpadding="0" cellspacing="0" width="100%" border="0">
+                        <tr>
+                            <td width="80%">
+                                <table>
+                                    <tr>
+                                        <td style="min-width: 15%;">Particulers :</td>
+                                        <td>@((MarkupString)Particulers)</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Batch No :</td>
+                                        <td>@BatchNo</td>
+                                    </tr>
+                                </table>
+                            </td>
+                            <td width="20%">
+                                <label>CR VOUCHER</label><br />
+                                <label>Date: @Date</label>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+                <div style="margin-top:3%;">
+                    <table cellpadding="0" cellspacing="0" width="100%" border="1">
+                        <thead style="text-align:center">
+                            <tr>
+                                <th>Trace No</th>
+                                <th>Account No</th>
+                                <th>Account Name</th>
+                                <th>Bill No</th>
+                                <th>FC Amount</th>
+                                <th>Amount in LCY</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var l in voucherValueCrs)
+                            {
+                                <tr>
+                                    <td><span style="margin-left:5%;"> @l.TraceNo</span></td>
+                                    <td><span style="margin-left:5%;">@l.accountno</span></td>
+                                    <td><span style="margin-left:5%;">@l.account_name</span></td>
+                                    <td><span style="margin-left:5%;">@l.bill_no</span></td>
+                                    <td><span style="float: right; margin-right: 5%;"> @l.AmountFcText</span></td>
+                                    <td><span style="float: right; margin-right: 5%;"> @l.amount_tk</span></td>
+                                </tr>
+                            }
+                            <tr>
+                                <td></td>
+                                <td></td>
+                                <td></td>
+                                <td></td>
+                                <td></td>
+                                <td><span style="float: right; margin-right: 5%;">
+                                        @voucherValueCrs.Sum(x=>x.amount_tk.toDecimal(2))
+                                </span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    @InWordDR
+                </div>
+                <div style="margin-top: 7%;">
+                    <table cellpadding="0" cellspacing="0" width="100%" border="0">
+                        <tr style="text-align:center">
+                            <td width="33%">
+                                <label>@PreparedByDR</label>
+                                <hr style="width: 90%; border: 1px solid;" />
+                                <label>Prepared By</label>
+                            </td>
+                            <td width="33%">
+                                <label>@PreparedBy</label>
+                                <hr style="width: 90%; border: 1px solid;" />
+                                <label>Authorized Officer</label>
+                            </td>
+                            <td width="33%">
+                                <label>.</label>
+                                <hr style="width: 90%; border: 1px solid;" />
+                                <label>Authorized Officer</label>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+
+                <hr />
+
+                <div style="height: 90px;">
+                    <table cellpadding="0" cellspacing="0" width="100%" border="0">
+                        <tr>
+                            <td width="40%">
+                                <img src="@logoPath" alt="Logo" height="75" width="150" />
+                            </td>
+                            <td width="60%">
+                                <label>@lVoucher.BankName</label><br>
+                                <label>@lVoucher.BranchName</label>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+                <div style="min-height: 75px;">
+                    <table cellpadding="0" cellspacing="0" width="100%" border="0">
+                        <tr>
+                            <td width="80%">
+                                <table>
+                                    <tr>
+                                        <td style="min-width: 15%;">Particulers :</td>
+                                        <td>@((MarkupString)ParticulersDR)</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Batch No :</td>
+                                        <td>@BatchNoDR</td>
+                                    </tr>
+                                </table>
+                            </td>
+                            <td width="20%">
+                                <label>DR VOUCHER</label><br />
+                                <label>Date: @DateDR</label>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+                <div style="margin-top:3%;">
+                    <table cellpadding="0" cellspacing="0" width="100%" border="1">
+                        <thead style="text-align:center">
+                            <tr>
+                                <th>Trace No</th>
+                                <th>Account No</th>
+                                <th>Account Name</th>
+                                <th>Bill No</th>
+                                <th>FC Amount</th>
+                                <th>Amount in LCY</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var l in voucherValueDrs)
+                            {
+                                <tr style="margin-left:5%;">
+                                    <td><span style="margin-left:5%;">@l.TraceNo</span></td>
+                                    <td><span style="margin-left:1%;">@l.accountno</span></td>
+                                    <td><span style="margin-left:5%;">@l.account_name</span></td>
+                                    <td><span style="margin-left:0%;">@l.bill_no</span></td>
+                                    <td><span style="float: right; margin-right: 5%;"> @l.AmountFcText</span></td>
+                                    <td><span style="float: right; margin-right: 5%;"> @l.amount_tk</span></td>
+                                </tr>
+                            }
+                            <tr>
+                                <td></td>
+                                <td></td>
+                                <td></td>
+                                <td></td>
+                                <td></td>
+                                <td><span style="float: right; margin-right: 5%;">
+                                        @voucherValueDrs.Sum(x=>x.amount_tk.toDecimal(2))
+                                </span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    @InWordDR
+                </div>
+                <div style="margin-top: 10%;">
+                    <table cellpadding="0" cellspacing="0" width="100%" border="0">
+                        <tr style="text-align:center">
+                            <td width="33%">
+                                <label>@PreparedByDR</label>
+                                <hr style="width: 90%; border: 1px solid;" />
+                                <label>Prepared By</label>
+                            </td>
+                            <td width="33%">
+                                <label>@PreparedBy</label>
+                                <hr style="width: 90%; border: 1px solid;" />
+                                <label>Authorized Officer</label>
+                            </td>
+                            <td width="33%">
+                                <label>.</label>
+                                <hr style="width: 90%; border: 1px solid;" />
+                                <label>Authorized Officer</label>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            }
+        }
+        else
+        {
+            if (!lVoucher_PreviewList.Token.isNullOrEmpty())
+            {
+                <div style="height: 90px;">
+                    <table cellpadding="0" cellspacing="0" width="100%" border="0">
+                        <tr>
+                            <td width="40%">
+                                <img src="@logoPath_PreviewList" alt="Logo" height="75" width="150" />
+                            </td>
+                            <td width="60%">
+                                <label>@lVoucher_PreviewList.BankName</label><br>
+                                <label>@lVoucher_PreviewList.BranchName</label>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+                <div style="min-height: 75px;">
+                    <table cellpadding="0" cellspacing="0" width="100%" border="0">
+                        <tr>
+                            <td width="80%">
+                                <table>
+                                    <tr>
+                                        <td></td>
+                                        <td>@((MarkupString)particulers_PreviewList)</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="min-width: 14%;">Batch No:</td>
+                                        <td>@BatchNo_PreviewList</td>
+                                    </tr>
+                                </table>
+                            </td>
+                            <td width="20%">
+                                <label>Date: @Date_PreviewList</label>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+                <div style="margin-top: 3%;">
+                    <table cellpadding="0" cellspacing="0" width="100%" border="1">
+                        <thead>
+                            <tr style="text-align:center;">
+                                <th>Debit Amount</th>
+                                <th>Account No.</th>
+                                <th>Particulers</th>
+                                <th>GL Code</th>
+                                <th>Credit Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in voucherValues_PreviewList)
+                            {
+                                <tr>
+                                    <td><span style="float:right; margin-right:5%;">@item.DebitAmount</span></td>
+                                    <td style="padding-left:1%">@item.AccountNo</td>
+                                    <td style="padding-left:1%">@item.Particuler</td>
+                                    <td style="padding-left:1%">@item.GlCode</td>
+                                    <td><span style="float:right; margin-right:5%;">@item.CreditAmount</span></td>
+                                </tr>
+                            }
+
+                           
+
+                            
+                        </tbody>
+                        <tfoot>
+                        <td><span style="float:right; margin-right:5%;">@TotalDebitAmount_PreviewList.ToString("#,##0.00")</span></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td><span style="float:right; margin-right:5%;">@TotalCreditAmount_PreviewList.ToString("#,##0.00")</span></td>
+                        </tfoot>
+                    </table>
+                </div>
+                <div style="margin-top: 10%;">
+                    <table cellpadding="0" cellspacing="0" width="100%" border="0">
+                        <tr style="text-align:center">
+                            <td width="33%">
+                                <label>@PreparedBy_PreviewList</label>
+                                <hr style="width: 90%; border: 1px solid;" />
+                                <label>Prepared By</label>
+                            </td>
+                            <td width="33%">
+                                <label>@AuthorizedOfficer_PreviewList</label>
+                                <hr style="width: 90%; border: 1px solid;" />
+                                <label>Authorized Officer</label>
+                            </td>
+                            <td width="33%">
+                                <label>.</label>
+                                <hr style="width: 90%; border: 1px solid;" />
+                                <label>Authorized Officer</label>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            }
+        }
+    </div>
+}
+
+
+
+@code {
+
+    [Parameter] public string Token { get; set; }
+    [Parameter] public FormMaster fMaster { get; set; }
+
+    [Parameter] public string previewType { get; set; }
+
+    private ElementReference divContents;
+
+    protected async Task ReloadPreviewVoucher(string voucherPreviewType)
+    {
+        vCode = "";
+        vMsg = "";
+
+        TotalDebitAmount_PreviewList = 0;
+        TotalCreditAmount_PreviewList = 0;
+
+        if (voucherPreviewType == "SINGLE")
+        {
+            previewType = "SINGLE";
+            try
+            {
+                voucherValueDrs = new List<VoucherValueDr>();
+                voucherValueCrs = new List<VoucherValueCr>();
+
+                mSession = await SessionService.GetSessionValueAsync();
+                lVoucher = new Voucher_SessionEntity();
+
+
+                string tokenBatchNo = "";
+                DateTime tokenBatch_tdate = DateTime.MinValue;
+                string tokenModule = "";
+                string tokenFormID = "";
+
+
+
+                if (!Token.isNullOrEmpty() && Token.Length > 14)
+                {
+                    string[] tokens_array = Token.Split("~");
+                    if (tokens_array.Length == 4)
+                    {
+                        tokenBatchNo = tokens_array[0];
+                        tokenBatch_tdate = tokens_array[1].toDateTime();
+                        tokenModule = tokens_array[2];
+                        tokenFormID = tokens_array[3];
+                    }
+
+
+                    if (!tokenBatchNo.isNullOrEmpty() && tokenBatch_tdate.Year > 1971)
+                    {
+                        //string sql = $@"EXEC dwsp_view_voucher_info '{tokenBatchNo}','{tokenBatch_tdate.ToString("dd-MMM-yyyy")}','{tokenModule}'";
+                        //DataTable lVoucherDT = dmcData.getDataTable_Ext(sql);
+
+                        DataTable lVoucherDT = dmcData.dwsp_view_voucher_info(tokenBatchNo, tokenBatch_tdate, tokenModule, fMaster);
+
+
+                        if (lVoucherDT.hasRow())
+                        {
+                            lVoucher.Token = Token;
+                            lVoucher.MenuID = tokenFormID;
+                            lVoucher.lcNo = lVoucherDT.Rows[0]["Lc_No"].toString();
+                            lVoucher.BillNo = lVoucherDT.Rows[0]["bill_no"].toString();
+                            lVoucher.Module = lVoucherDT.Rows[0]["Module"].toString();
+                            lVoucher.LcTypeCode = lVoucherDT.Rows[0]["Sub_Module_Code"].toString();
+                            lVoucher.rptType = lVoucherDT.Rows[0]["rptType"].toString();
+                            lVoucher.batchNumber = lVoucherDT.Rows[0]["batchno"].toString();
+                            lVoucher.mserverdate = lVoucherDT.Rows[0]["tdate"].toString().toDateTime();
+                            lVoucher.pub_bank_id = lVoucherDT.Rows[0]["Branch_code"].toString();
+                            lVoucher.refNum = lVoucherDT.Rows[0]["refNum"].toString();
+                            //lVoucher.BankName = lVoucherDT.Rows[0]["bill_no"].toString();
+                            //lVoucher.BranchName = lVoucherDT.Rows[0]["BranchName"].toString();
+                            lVoucher.BankName = mSession.generalInfo.Pub_bank_name;
+                            lVoucher.BranchName = mSession.generalInfo.pub_bank_branch;
+                            lVoucher.OperationType = lVoucherDT.Rows[0]["Operation_Type"].toString();
+                            lVoucher.ActionType = "1";
+                        }
+
+                    }
+                    else
+                    {
+                        lVoucher = new Voucher_SessionEntity();
+                        return;
+                    }
+                }
+                else
+                {
+                    lVoucher = new Voucher_SessionEntity();
+                    return;
+                }
+
+                DataTable dt = getLiabilityVoucerSingle();
+
+                List<Voucher_Report_Entity> voucherlist = new List<Voucher_Report_Entity>();
+
+                if (dt != null && dt.Rows.Count > 0)
+                {
+                    voucherlist = dt.ToConvetList<Voucher_Report_Entity>();
+                }
+                else
+                {
+                    vCode = "0";
+                    vMsg = "No Data found";
+                    return;
+                }
+
+
+                foreach (var l in voucherlist)
+                {
+                    if (l.dr_cr.Trim() == "DR")
+                    {
+                        #region DR
+
+                        VoucherValueDr valueDr = new VoucherValueDr();
+
+                        ParticulersDR = l.particulers;
+                        BatchNoDR = l.batchno;
+                        DateDR = l.Tdate.ToString("dd-MMM-yyyy");
+                        PreparedByDR = l.username;
+                        PreparedBy = l.pass_UserName;
+                        AuthorizedOfficer1DR = l.pass_user_id;
+                        InWordDR = $@"In Word: Taka {l.DebitAmountInWord}";
+
+                        valueDr.TraceNo = l.TraceNo;
+                        valueDr.accountno = l.accountno;
+                        valueDr.account_name = l.account_name;
+                        valueDr.bill_no = l.bill_no;
+                        valueDr.AmountFcText = l.AmountFcText;
+                        valueDr.amount_tk = l.amount_tk.ToString("#,##0.00");
+
+                        voucherValueDrs.Add(valueDr);
+
+                        #endregion
+
+                    }
+
+                    if (l.dr_cr.Trim() == "CR")
+                    {
+                        #region CR
+
+                        VoucherValueCr valueCr = new VoucherValueCr();
+
+                        Particulers = l.particulers;
+                        BatchNo = l.batchno;
+                        Date = l.Tdate.ToString("dd-MMM-yyyy");
+                        PreparedByDR = l.username;
+                        PreparedBy = l.pass_UserName;
+                        AuthorizedOfficer1DR = l.pass_user_id;
+                        InWordDR = $@"In Word: Taka {l.CreditAmountInWord}";
+                        
+
+
+                        valueCr.TraceNo = l.TraceNo;
+                        valueCr.accountno = l.accountno;
+                        valueCr.account_name = l.account_name;
+                        valueCr.bill_no = l.bill_no;
+                        valueCr.AmountFcText = l.AmountFcText;
+                        valueCr.amount_tk = l.amount_tk.ToString("#,##0.00");
+
+                        voucherValueCrs.Add(valueCr);
+                        #endregion
+                    }
+
+                }
+
+                logoPath = "ReportLogoPath".getSettingsValue();
+
+                StateHasChanged();
+            }
+            catch (Exception ex)
+            {
+                vCode = "-1";
+                vMsg = ex.Message;
+                NavManager.NavigateTo("/", true);
+            }
+        }
+
+        else // is LIST
+        {
+            previewType = "LIST";
+            try
+            {
+                voucherValues_PreviewList = new List<VoucherValue_PreviewList>();
+
+
+                string tokenBatchNo_PreviewList = "";
+                DateTime tokenBatch_tdate_PreviewList = DateTime.MinValue;
+                string tokenModule_PreviewList = "";
+                string tokenFormID_PreviewList = "";
+
+
+
+                if (!Token.isNullOrEmpty() && Token.Length > 14)
+                {
+                    string[] tokens_array_PreviewList = Token.Split("~");
+                    if (tokens_array_PreviewList.Length == 4)
+                    {
+                        tokenBatchNo_PreviewList = tokens_array_PreviewList[0];
+                        tokenBatch_tdate_PreviewList = tokens_array_PreviewList[1].toDateTime();
+                        tokenModule_PreviewList = tokens_array_PreviewList[2];
+                        tokenFormID_PreviewList = tokens_array_PreviewList[3];
+                    }
+
+
+                    if (!tokenBatchNo_PreviewList.isNullOrEmpty() && tokenBatch_tdate_PreviewList.Year > 1971)
+                    {
+                        //string sql = $@"EXEC dwsp_view_voucher_info '{tokenBatchNo_PreviewList}','{tokenBatch_tdate_PreviewList.ToString("dd-MMM-yyyy")}','{tokenModule_PreviewList}'";
+                        //DataTable lVoucherDT = dmcData.getDataTable_Ext(sql);
+
+                        DataTable lVoucherDT = dmcData.dwsp_view_voucher_info(tokenBatchNo_PreviewList, tokenBatch_tdate_PreviewList, tokenModule_PreviewList, fMaster);
+
+
+                        if (lVoucherDT.hasRow())
+                        {
+                            lVoucher_PreviewList.Token = Token;
+                            lVoucher_PreviewList.MenuID = tokenFormID_PreviewList;
+                            lVoucher_PreviewList.lcNo = lVoucherDT.Rows[0]["Lc_No"].toString();
+                            lVoucher_PreviewList.BillNo = lVoucherDT.Rows[0]["bill_no"].toString();
+                            lVoucher_PreviewList.Module = lVoucherDT.Rows[0]["Module"].toString();
+                            lVoucher_PreviewList.LcTypeCode = lVoucherDT.Rows[0]["Sub_Module_Code"].toString();
+                            lVoucher_PreviewList.rptType = lVoucherDT.Rows[0]["rptType"].toString();
+                            lVoucher_PreviewList.batchNumber = lVoucherDT.Rows[0]["batchno"].toString();
+                            lVoucher_PreviewList.mserverdate = lVoucherDT.Rows[0]["tdate"].toString().toDateTime();
+                            lVoucher_PreviewList.pub_bank_id = lVoucherDT.Rows[0]["Branch_code"].toString();
+                            lVoucher_PreviewList.refNum = lVoucherDT.Rows[0]["refNum"].toString();
+                            lVoucher_PreviewList.BankName = mSession.generalInfo.Pub_bank_name;
+                            lVoucher_PreviewList.BranchName = mSession.generalInfo.pub_bank_branch;
+                            lVoucher_PreviewList.OperationType = lVoucherDT.Rows[0]["Operation_Type"].toString();
+                            lVoucher_PreviewList.ActionType = "2";
+                        }
+
+                    }
+                    else
+                    {
+                        lVoucher_PreviewList = new Voucher_SessionEntity();
+                        return;
+                    }
+                }
+                else
+                {
+                    lVoucher_PreviewList = new Voucher_SessionEntity();
+                    return;
+                }
+
+
+                DataTable dt = getLiabilityVoucerSingle_PreviewList();
+
+                List<Voucher_Report_Entity> voucherlist = new List<Voucher_Report_Entity>();
+
+
+                if (dt != null && dt.Rows.Count > 0)
+                {
+                    voucherlist = dt.ToConvetList<Voucher_Report_Entity>();
+                }
+                else
+                {
+                    vCode = "0";
+                    vMsg = "No Data found";
+                    return;
+                }
+
+                //BankName_PreviewList = mSession.generalInfo.Pub_bank_name;
+                //BranchName_PreviewList = mSession.generalInfo.pub_bank_branch;
+
+                foreach (var l in voucherlist)
+                {
+                    VoucherValue_PreviewList value = new VoucherValue_PreviewList();
+
+                    BatchNo_PreviewList = l.batchno;
+                    Date_PreviewList = l.Tdate.ToString("dd-MMM-yyyy");
+                    PreparedBy_PreviewList = l.username;
+                    AuthorizedOfficer_PreviewList = l.pass_UserName;
+
+                    if (l.dr_cr == "DR")
+                    {
+                        value.DebitAmount = l.amount_tk.ToString("#,##0.00");
+                        TotalDebitAmount_PreviewList += l.amount_tk;
+                    }
+                    if (l.dr_cr == "CR")
+                    {
+                        particulers_PreviewList = l.particulers;
+
+                        value.CreditAmount = l.amount_tk.ToString("#,##0.00");
+                        TotalCreditAmount_PreviewList += l.amount_tk;
+                    }
+
+                    value.AccountNo = l.accountno;
+                    value.Particuler = l.account_name;
+                    value.GlCode = l.glcode;
+
+                    voucherValues_PreviewList.Add(value);
+
+                }
+
+                logoPath_PreviewList = "ReportLogoPath".getSettingsValue();
+
+
+            }
+            catch (Exception ex)
+            {
+                vCode = "-1";
+                vMsg = ex.Message;
+                NavManager.NavigateTo("/", true);
+            }
+        }
+
+        StateHasChanged();
+    }
+
+    public void doClear()
+    {
+        try
+        {
+            previewType = "";
+            lVoucher = new Voucher_SessionEntity();
+            lVoucher_PreviewList = new Voucher_SessionEntity();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+
+        }
+    }
+
+    #region Preview single
+
+
+    #region Initelize
+
+    [Parameter]
+    public Voucher_SessionEntity lVoucher { get; set; } = new Voucher_SessionEntity();
+
+    List<VoucherValueDr> voucherValueDrs { get; set; } = new List<VoucherValueDr>();
+    List<VoucherValueCr> voucherValueCrs { get; set; } = new List<VoucherValueCr>();
+    MySession mSession { get; set; } = new MySession();
+
+    string vCode = "";
+    string vMsg = "";
+    string BankName = "";
+    string BranchName = "";
+    string logoPath = "";
+    //decimal TotalDebitAmount = 0;
+    //decimal TotalCreditAmount = 0;
+    string particulers = "";
+    string amountFC = "";
+    string ParticulersDR = "";
+    string BatchNoDR = "";
+    string DateDR = "";
+    string PreparedByDR = "";
+    int AuthorizedOfficer1DR = 0;
+    string InWordDR = "";
+
+    string Particulers = "";
+    string BatchNo = "";
+    string Date = "";
+    string PreparedBy = "";
+    int AuthorizedOfficer1 = 0;
+    string InWordCR = "";
+
+    #endregion
+
+
+    //protected override async Task OnInitializedAsync()
+
+
+    public DataTable getLiabilityVoucerSingle()
+    {
+        DataTable dt = new DataTable();
+        try
+        {
+            string sql = "";
+
+            //sql = $@"exec wspr_getVoucherSingle '{lVoucher.lcNo}','{lVoucher.BillNo}','{lVoucher.Module}','{lVoucher.LcTypeCode}','{lVoucher.batchNumber}','{lVoucher.mserverdate}','{lVoucher.pub_bank_id}','{lVoucher.ActionType}','{lVoucher.OperationType}','{lVoucher.refNum}'";
+
+            ////dt = service.getDt_bySQL(sql);
+            //dt = dmcData.getDataTable_Ext(sql);
+
+            dt = dmcData.wspr_getVoucherSingle(lVoucher);
+
+
+        }
+        catch (Exception ex)
+        {
+            dt = new DataTable();
+        }
+
+        return dt;
+    }
+
+    private async Task Print()
+    {
+        //await Js.InvokeVoidAsync("printDiv");
+        await Js.InvokeVoidAsync("printVoucherDiv", divContents);
+    }
+
+    protected class VoucherValueDr
+    {
+        public string TraceNo { get; set; }
+        public string accountno { get; set; }
+        public string account_name { get; set; }
+        public string bill_no { get; set; }
+        public string AmountFcText { get; set; }
+        public string amount_tk { get; set; }
+    }
+
+    protected class VoucherValueCr
+    {
+        public string TraceNo { get; set; }
+        public string accountno { get; set; }
+        public string account_name { get; set; }
+        public string bill_no { get; set; }
+        public string AmountFcText { get; set; }
+        public string amount_tk { get; set; }
+    }
+
+
+
+    #endregion Preview single
+
+
+
+
+    #region Preview List
+
+
+    [Parameter]
+    public Voucher_SessionEntity lVoucher_PreviewList { get; set; } = new Voucher_SessionEntity();
+    List<VoucherValue_PreviewList> voucherValues_PreviewList { get; set; } = new List<VoucherValue_PreviewList>();
+
+    //string BankName_PreviewList = "";
+    //string BranchName_PreviewList = "";
+    string logoPath_PreviewList = "";
+    string BatchNo_PreviewList = "";
+    string Date_PreviewList = "";
+    string PreparedBy_PreviewList = "";
+    string AuthorizedOfficer_PreviewList = "";
+    string particulers_PreviewList = "";
+
+    decimal TotalDebitAmount_PreviewList = 0;
+    decimal TotalCreditAmount_PreviewList = 0;
+
+
+    public DataTable getLiabilityVoucerSingle_PreviewList()
+    {
+        DataTable dt = new DataTable();
+        try
+        {
+            string sql = "";
+
+            //sql = $@"exec wspr_getVoucherSingle '{lVoucher_PreviewList.lcNo}','{lVoucher_PreviewList.BillNo}','{lVoucher_PreviewList.Module}','{lVoucher_PreviewList.LcTypeCode}','{lVoucher_PreviewList.batchNumber}','{lVoucher_PreviewList.mserverdate}','{lVoucher_PreviewList.pub_bank_id}','{lVoucher_PreviewList.ActionType}','{lVoucher_PreviewList.OperationType}','{lVoucher_PreviewList.refNum}'";
+
+            ////dt = service.getDt_bySQL(sql);
+            //dt = dmcData.getDataTable_Ext(sql);
+
+
+            dt = dmcData.wspr_getVoucherSingle_PreviewList(lVoucher_PreviewList);
+        }
+        catch (Exception ex)
+        {
+            dt = new DataTable();
+        }
+
+        return dt;
+    }
+
+
+    protected class VoucherValue_PreviewList
+    {
+        public string DebitAmount { get; set; }
+        public string AccountNo { get; set; }
+        public string Particuler { get; set; }
+        public string GlCode { get; set; }
+        public string CreditAmount { get; set; }
+    }
+
+
+
+    #endregion Preview List
+
+
+
+
+
+
+}

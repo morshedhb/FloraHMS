@@ -1,0 +1,41 @@
+﻿@page "/"
+
+@using TF_General_App.Components
+@using TFEntity.DMC
+@using System.Data
+@using FB_DB_Query
+@using FBUtility
+
+
+<DoGeneralEnquiry fMaster="@fMaster"></DoGeneralEnquiry>
+
+
+
+@code{
+
+
+    public FormMaster fMaster { get; set; } = new FormMaster();
+
+    protected override async Task OnInitializedAsync()
+    {
+        string DMC_DB = "DMC_DB".getSettingsValue();
+        string APP_DB = "APP_DB".getSettingsValue();
+        string LOG_DB = "LOG_DB".getSettingsValue();
+        if (DMC_DB.isNullOrEmpty())
+        {
+            DMC_DB = "SeegmaHMS";
+        }
+
+        string sql = $@"SELECT * FROM FormMstr WHERE FormID = 'GENENQ'";
+        DataTable dt = sql.getDataTable_byAPI(DMC_DB);
+        if(dt.hasRow())
+        {
+            fMaster = dt.ToConvetList<FormMaster>().FirstOrDefault();
+        }
+
+        StateHasChanged();
+    }
+
+
+}
+

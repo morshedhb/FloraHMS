@@ -1,0 +1,422 @@
+﻿@using TFEntity
+@using TFEntity.DMC
+@using System.Data
+@using FBUtility
+@using FB_DB_Query
+
+
+
+
+<div class="row" style="margin:.3%;">
+
+    <div class="col-sm-10">
+        <span>
+            <span style="@(vCode == "1" ? "color:green;" : vCode == "2" ? "color:#ff8f00;" : "color:red;") font-size:14px; display:block; min-height:20px;">@vMsg</span>
+        </span>
+    </div>
+
+    <div class="col-sm-4">
+        <div style="margin-bottom:10px;">
+            <h4>Authorize Pending List</h4>
+            <Button Color="Color.Primary" Clicked="@LoadUnAuthList">Refresh List</Button>
+
+        </div>
+        @if (UnAuthDt.hasRow())
+        {
+            <table class="table table-sm table-bordered">
+
+                <thead style="font-size:13px;">
+                    <tr>
+                        @if (UnAuthDt.hasRow())
+                        {
+                            foreach (DataColumn dc in UnAuthDt.Columns)
+                            {
+                                <th>@(dc.ColumnName.Replace("_", " ").toTitleCase())</th>
+                            }
+                        }
+                    </tr>
+                </thead>
+                <tbody style="font-size:12px;">
+                    @if (UnAuthDt.hasRow())
+                    {
+                        foreach (DataRow dr in UnAuthDt.Rows)
+                        {
+                            <tr @onclick="@(()=>getDetailInfo(dr["batch_no"].toString()))">
+                                @foreach (DataColumn dc in UnAuthDt.Columns)
+                                {
+                                    if (dc.DataType.Name == "DateTime")
+                                    {
+                                        if (dr[dc.ColumnName].toDateTime() == DateTime.MinValue)
+                                        {
+                                            <td></td>
+                                        }
+                                        else
+                                        {
+                                            <td>@(dr[dc.ColumnName].toDateTime().ToString("dd-MMM-yyyy"))</td>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <td>@(dr[dc.ColumnName].toString())</td>
+                                    }
+                                }
+
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <h5>Nothing pending for Autorize</h5>
+        }
+    </div>
+    <div class="col-sm-8">
+        <div style="text-align:center; margin-bottom:10px;">
+            @if (UnAuth_detail_Dt.hasRow())
+            {
+                <span>
+                    <Button Color="Color.Primary" Clicked="@DoAuthorize">Authorize Full Batch</Button>
+                    <Button Color="Color.Danger" Clicked="@DoReject">Reject Full Batch</Button>
+                </span>
+            }
+        </div>
+        @if (UnAuth_detail_Dt.hasRow())
+        {
+            <div style="overflow: scroll auto;">
+                <table class="table table-sm table-bordered">
+
+                    <thead style="font-size:13px;">
+                        <tr>
+                            <th>User Operation</th>
+                            @if (UnAuth_detail_Dt.hasRow())
+                            {
+                                foreach (DataColumn dc in UnAuth_detail_Dt.Columns)
+                                {
+                                    <th>
+                                        @(
+                                            dc.ColumnName.Replace("_", " ").toTitleCase()
+                                            )
+                                    </th>
+                                }
+                            }
+                        </tr>
+                    </thead>
+                    <tbody style="font-size:12px;">
+                        @if (UnAuth_detail_Dt.hasRow())
+                        {
+                            foreach (DataRow dr in UnAuth_detail_Dt.Rows)
+                            {
+                                <tr>
+                                    <td>
+                                        @if (dr["passYN"].toString() == "N")
+                                        {
+                                            <i @onclick="@(() => DoAuthorize_Single(dr["RID"].toString()))" class="fas fa-check" style="font-size:25px; color: green; margin-right: 10px;" title="Apporve Changes"></i>
+                                            <i @onclick="@(() => DoReject_Single(dr["RID"].toString()))" class="fas fa-times" style="font-size:25px; color: red;" title="Reject Changes"></i>
+                                        }
+                                        else
+                                        {
+                                            @if (dr["passYN"].toString() == "Y")
+                                            {
+                                                <span style="color:green;">Approved</span>
+                                            }
+                                            else if (dr["passYN"].toString() == "R")
+                                            {
+                                                <span style="color:red;">Rejected</span>
+                                            }
+                                        }
+                                    </td>
+                                    @foreach (DataColumn dc in UnAuth_detail_Dt.Columns)
+                                    {
+                                        if (dc.DataType.Name == "DateTime")
+                                        {
+                                            if (dr[dc.ColumnName].toDateTime() == DateTime.MinValue)
+                                            {
+                                                <td></td>
+                                            }
+                                            else
+                                            {
+                                                <td>
+                                                    @(
+                                                        dr[dc.ColumnName].toDateTime().ToString("dd-MMM-yyyy")
+                                                        )
+                                                </td>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <td>
+                                                @(
+                                                    dr[dc.ColumnName].toString()
+                                                    )
+                                            </td>
+                                        }
+                                    }
+
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+
+@code {
+
+    [Parameter] public FormMaster fMaster { get; set; } = new FormMaster();
+
+    string vCode = "";
+    string vMsg = "";
+
+    DataTable UnAuthDt = new DataTable();
+    DataTable UnAuth_detail_Dt = new DataTable();
+
+    string selectedBatchNo = "";
+
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            if (firstRender)
+            {
+                LoadUnAuthList();
+            }
+        }
+        catch (Exception ex)
+        {
+
+        }
+    }
+
+    private async Task LoadUnAuthList()
+    {
+        try
+        {
+            selectedBatchNo = "";
+            UnAuthDt = new DataTable();
+            UnAuth_detail_Dt = new DataTable();
+            vCode = "";
+            vMsg = "";
+
+            int userCode = fMaster.mSession.CurrentUser.user_code;
+            string branchCode = fMaster.mSession.generalInfo.branch_code;
+            string tDate = fMaster.mSession.ServerDate.ToString("dd-MMM-yyyy");
+
+            //string sql = $@"SELECT DISTINCT module,ref_no,batch_no FROM FX_Reg_Edit_Log WHERE (batch_no IS NOT NULL OR batch_no <> '') AND  passYN = 'N'";
+
+            string sql = $@"EXEC dwsp_get_dataModify_UnAuthList {userCode},'{branchCode}','{tDate}'";
+
+            UnAuthDt = sql.getDataTable_byAPI();
+        }
+        catch (Exception ex)
+        {
+
+        }
+        StateHasChanged();
+    }
+
+
+    private async Task getDetailInfo(string batch_no)
+    {
+        try
+        {
+            selectedBatchNo = batch_no;
+            string sql = $@"SELECT RID,module,ref_no,head,value,oldValue,tdate,userCode,remarks,batch_no,passYN FROM FX_Reg_Edit_Log WHERE batch_no = '{batch_no}' -- and passYN = 'N'";
+            UnAuth_detail_Dt = sql.getDataTable_byAPI();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+
+        }
+    }
+
+
+    private async Task DoAuthorize()
+    {
+        vCode = "";
+        vMsg = "";
+        DataTable dt = new DataTable();
+
+        string sql = "";
+        string batchNo = selectedBatchNo;
+        if (UnAuth_detail_Dt.hasRow())
+        {
+            try
+            {
+                foreach (DataRow dr in UnAuth_detail_Dt.Rows)
+                {
+                    if (dr["passYN"].toString() == "N")
+                    {
+                        //string sql = $@"exec wsp_Reg_Edit_Authorize ";
+                        sql = $@"exec wsp_Reg_Edit_Authorize '{dr["RID"].toString()}',{fMaster.mSession.CurrentUser.user_code},'{fMaster.mSession.generalInfo.branch_code}','{fMaster.mSession.ServerDate.ToString("dd-MMM-yyyy")}'";
+
+                        dt = sql.getDataTable_byAPI();
+                        if (dt.hasRow())
+                        {
+                            vCode = dt.Rows[0]["vCode"].toString();
+                            if (vCode != "1")
+                            {
+                                vMsg = $@"{vMsg} | {dt.Rows[0]["vMsg"].toString()}";
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+
+            }
+        }
+
+        getUnAuthoList(batchNo);
+
+        if (UnAuth_detail_Dt.hasRow())
+        {
+            vCode = "0";
+            vMsg = $@"{vMsg} | Unable to authorize few data. please check again.";
+        }
+        else
+        {
+            LoadUnAuthList();
+            vCode = "1";
+            vMsg = "All information authorization successfull";
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task DoReject()
+    {
+        vCode = "";
+        vMsg = "";
+        DataTable dt = new DataTable();
+
+        string sql = "";
+        string batchNo = selectedBatchNo;
+        if (UnAuth_detail_Dt.hasRow())
+        {
+            try
+            {
+                foreach (DataRow dr in UnAuth_detail_Dt.Rows)
+                {
+                    if (dr["passYN"].toString() == "N")
+                    {
+                        //string sql = $@"exec wsp_Reg_Edit_Authorize ";
+                        string rid_str = $@"{dr["RID"].toString()}~R";
+                        sql = $@"exec wsp_Reg_Edit_Authorize '{rid_str}',{fMaster.mSession.CurrentUser.user_code},'{fMaster.mSession.generalInfo.branch_code}','{fMaster.mSession.ServerDate.ToString("dd-MMM-yyyy")}'";
+
+                        dt = sql.getDataTable_byAPI();
+                        if (dt.hasRow())
+                        {
+                            vCode = dt.Rows[0]["vCode"].toString();
+                            if (vCode != "1")
+                            {
+                                vMsg = $@"{vMsg} | {dt.Rows[0]["vMsg"].toString()}";
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+
+            }
+        }
+
+        getUnAuthoList(batchNo);
+
+        if (UnAuth_detail_Dt.hasRow())
+        {
+            vCode = "0";
+            vMsg = $@"{vMsg} | Unable to authorize few data. please check again.";
+        }
+        else
+        {
+            LoadUnAuthList();
+            vCode = "1";
+            vMsg = "All information authorization successfull";
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task DoAuthorize_Single(string rid)
+    {
+        vCode = "";
+        vMsg = "";
+        DataTable dt = new DataTable();
+
+        string sql = "";
+        string batchNo = selectedBatchNo;
+
+        sql = $@"exec wsp_Reg_Edit_Authorize '{rid}',{fMaster.mSession.CurrentUser.user_code},'{fMaster.mSession.generalInfo.branch_code}','{fMaster.mSession.ServerDate.ToString("dd-MMM-yyyy")}'";
+
+        dt = sql.getDataTable_byAPI();
+        if (dt.hasRow())
+        {
+            vCode = dt.Rows[0]["vCode"].toString();
+            vMsg = dt.Rows[0]["vMsg"].toString();
+
+            if (vCode == "1")
+            {
+                LoadUnAuthList();
+                getDetailInfo(batchNo);
+            }
+            else
+            {
+                vMsg = $@"{vMsg} | {dt.Rows[0]["vMsg"].toString()}";
+            }
+
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task DoReject_Single(string rid)
+    {
+        vCode = "";
+        vMsg = "";
+        DataTable dt = new DataTable();
+
+        string sql = "";
+        string batchNo = selectedBatchNo;
+
+        string rid_str = $@"{rid}~R";
+
+        sql = $@"exec wsp_Reg_Edit_Authorize '{rid_str}',{fMaster.mSession.CurrentUser.user_code},'{fMaster.mSession.generalInfo.branch_code}','{fMaster.mSession.ServerDate.ToString("dd-MMM-yyyy")}'";
+
+        dt = sql.getDataTable_byAPI();
+        if (dt.hasRow())
+        {
+            vCode = dt.Rows[0]["vCode"].toString();
+            vMsg = dt.Rows[0]["vMsg"].toString();
+
+            if (vCode == "1")
+            {
+                LoadUnAuthList();
+                getDetailInfo(batchNo);
+            }
+            else
+            {
+                vMsg = $@"{vMsg} | {dt.Rows[0]["vMsg"].toString()}";
+            }
+
+        }
+
+        StateHasChanged();
+    }
+
+    private void getUnAuthoList(string batchNo)
+    {
+       string sql = $@"SELECT RID,module,ref_no,head,value,oldValue,tdate,userCode,remarks,batch_no,passYN FROM FX_Reg_Edit_Log WHERE batch_no = '{batchNo}'  and passYN = 'N'";
+        UnAuth_detail_Dt = sql.getDataTable_byAPI();
+        
+    }
+
+}

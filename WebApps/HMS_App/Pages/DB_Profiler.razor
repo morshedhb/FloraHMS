@@ -1,0 +1,89 @@
+﻿@using System.Data
+@using FBUtility
+@using FB_DB_Query
+@using System.Text
+@using TFEntity.DMC
+
+@inject FormSettings fSettings
+@inject IJSRuntime js
+
+
+
+<h3>Download DB Profiler</h3>
+<div class="col-sm-6">
+    <select class="form-control form-control-sm" @bind="@selectedFileName">
+        @foreach (var t in fileList)
+        {
+            <option value=@t.fileNameValue>@t.fileNameText</option>
+            @if (selectedFileName.isNullOrEmpty())
+            {
+                selectedFileName = t.fileNameValue;
+            }
+        }
+    </select>
+    <br />
+    <button class="form-control form-control-sm btn btn-primary" onclick="@DownloadProfilerFile">Download</button>
+</div>
+
+@code {
+
+    public class fileNameList_Entity
+    {
+        public string fileNameText { get; set; } = "";
+        public string fileNameValue { get; set; } = "";
+    }
+
+
+    public string selectedFileName { get; set; } = "";
+
+    List<fileNameList_Entity> fileList = new List<fileNameList_Entity>();
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            fileList = new List<fileNameList_Entity>();
+            string sql = "All DB Profile Files";
+
+            DataTable dt = sql.getDataTable();
+
+            if (dt.hasRow())
+            {
+                fileList = dt.ToConvetList<fileNameList_Entity>();
+            }
+
+
+        }
+        catch (Exception ex)
+        {
+
+        }
+    }
+
+    async Task DownloadProfilerFile()
+    {
+        try
+        {
+            string sql = $@"GET_FILE {selectedFileName}";
+            DataTable dt = sql.getDataTable();
+            if (dt.hasRow())
+            {
+                string fileBase64 = dt.Rows[0][0].toString();
+
+                string file = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(fileBase64));
+
+                byte[] bytes = Encoding.ASCII.GetBytes(file);
+                js.InvokeVoidAsync("saveAsFile", selectedFileName, Convert.ToBase64String(bytes));
+            }
+        }
+        catch (Exception ex)
+        {
+
+        }
+
+    }
+
+
+
+}

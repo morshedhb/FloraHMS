@@ -1,0 +1,159 @@
+﻿@using Login_App.Data
+@using System.Data
+@using FBUtility
+@using TFEntity
+@using TFEntity.ReportEntity
+
+<div style="margin-top: 16%;">
+    Date : <span>@mSession.ServerDate.ToString("dd-MMM-yyyy")</span>
+
+    <table cellpadding="0" cellspacing="0" width="100%">
+        <tr>
+            <td width="50%">
+                To,<br />
+                <span>@list.Select(x => x.bank_name).FirstOrDefault()</span><br />
+                <span>@list.Select(x => x.bank_address).FirstOrDefault()</span><br />
+            </td>
+            <td width="50%">
+                <div style="width: 300px; border: 2px solid black; padding: 5px; text-align:center">
+                    <span>Quote in Correspondence</span><br />
+                    <div style="width: 290px; border: 2px solid black; padding: 2px; text-align:center">
+                        @ref_No
+                    </div>
+                </div>
+            </td>
+        </tr>
+    </table>
+    <br /><br />
+    Dear Sir,<br />
+    <span>@((MarkupString)mDocument)</span><br /><br />
+
+    <table cellpadding="0" cellspacing="0" width="100%" border="1">
+        <thead style="text-align:center; font-weight:bold;">
+            <tr>
+                <td>Draft Amount</td>
+                <td>Tenor</td>
+                <td>Drawer's Name & Address</td>
+                <td>Drawee's Name & Address</td>
+            </tr>
+        </thead>
+        <thead style="text-align:center;">
+            <tr>
+                <td>@list.Select(x => x.amount_fc).FirstOrDefault()</td>
+                <td>@list.Select(x => x.tenor).FirstOrDefault()</td>
+                <td>
+                    @list.Select(x => x.beneficiary_name).FirstOrDefault() <br />
+                    @list.Select(x => x.beneficiary_add).FirstOrDefault()
+                </td>
+                <td>
+                    @list.Select(x => x.applicant_name).FirstOrDefault() <br />
+                    @list.Select(x => x.applicant_add).FirstOrDefault()
+                </td>
+            </tr>
+        </thead>
+    </table>
+    <br />
+    <table cellpadding="0" cellspacing="0" width="100%" border="1">
+        <thead style="text-align:center;font-weight:bold;">
+            <tr>
+                <td>Draft</td>
+                <td>
+                    Packing <br /> List
+                </td>
+                <td>Invoice</td>
+                <td>
+                    Bill of <br /> Lading
+                </td>
+                <td>
+                    Beneficiary's <br /> Cart.
+                </td>
+                <td>
+                    Inspection <br /> Cart.
+                </td>
+                <td>
+                    GSP <br /> Form A
+                </td>
+                <td>
+                    Delivery <br /> Challan
+                </td>
+                <td>
+                    Insur. <br /> Doc.
+                </td>
+                <td>
+                    Lab Test <br /> Report
+                </td>
+                <td>Others</td>
+            </tr>
+        </thead>
+        <tbody style="text-align:center;">
+            <tr>
+                <td>
+                    @list.Select(x => x.DrfOri).FirstOrDefault() / @list.Select(x => x.DrfCopy).FirstOrDefault()
+                </td>
+                <td>
+                    @list.Select(x => x.OtherOri1).FirstOrDefault() / @list.Select(x => x.OtherCopy1).FirstOrDefault()
+                </td>
+                <td>
+                    @list.Select(x => x.InvOri).FirstOrDefault() / @list.Select(x => x.InvCopy).FirstOrDefault()
+                </td>
+                <td>
+                    @list.Select(x => x.BillOri).FirstOrDefault() / @list.Select(x => x.BillCopy).FirstOrDefault()
+                </td>
+                <td>
+                    @list.Select(x => x.BeneOri).FirstOrDefault() / @list.Select(x => x.BeneCopy).FirstOrDefault()
+                </td>
+                <td>
+                    @list.Select(x => x.InsOri).FirstOrDefault() / @list.Select(x => x.InsCopy).FirstOrDefault()
+                </td>
+                <td>
+                    @list.Select(x => x.OtherOri2).FirstOrDefault() / @list.Select(x => x.OtherCopy2).FirstOrDefault()
+                </td>
+                <td>
+                    @list.Select(x => x.OtherOri3).FirstOrDefault() / @list.Select(x => x.OtherCopy3).FirstOrDefault()
+                </td>
+                <td>
+                    @list.Select(x => x.OtherOri4).FirstOrDefault() / @list.Select(x => x.OtherCopy4).FirstOrDefault()
+                </td>
+                <td>
+                    @list.Select(x => x.OtherOri5).FirstOrDefault() / @list.Select(x => x.OtherCopy5).FirstOrDefault()
+                </td>
+                <td>
+                    @list.Select(x => x.OtherOri6).FirstOrDefault() / @list.Select(x => x.OtherCopy6).FirstOrDefault()
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <br /><br />
+    <span style="font-weight:bold;">Please follow the instructions marked [X]</span><br />
+    <span>@((MarkupString)mInstructions)</span>
+    <br /><br />
+    <span style="font-weight:bold;">Please Do Not Combine Payments with Other Documents!</span> <br />
+    <span>@((MarkupString)mNote)</span>
+    <br /><br /><br />
+    <div style="float:right;">
+        <table>
+            <tr>
+                <td style="text-align: center; font-weight:bold;">For Jamuna Bank Ltd.</td>
+            </tr>
+            <tr>
+                <td><hr style="width: 222px; float: left; border-top: 2px solid black; margin-top: 30%;" /></td>
+            </tr>
+            <tr>
+                <td style="text-align: center; font-weight:bold;">Authorized Signature</td>
+            </tr>
+        </table>
+    </div>
+</div>
+
+@code {
+
+    [Parameter] public MySession mSession { get; set; } = new MySession();
+    [Parameter] public List<fe_bill_forwarding_mtbl_mdbl_Entity> list { get; set; } = new List<fe_bill_forwarding_mtbl_mdbl_Entity>();
+
+    [Parameter] public string ref_No { get; set; } = "";
+    [Parameter] public string mInstructions { get; set; } = "";
+    [Parameter] public string mNote { get; set; } = "";
+    [Parameter] public string mSwiftCode { get; set; } = "";
+    [Parameter] public string mDocument { get; set; } = "";
+
+}

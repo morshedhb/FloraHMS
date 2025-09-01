@@ -1,0 +1,58 @@
+﻿@page "/AdminConsole"
+
+@using FB_DB_Query
+@using Login_App.Data
+@using System.Data
+@using TFEntity
+@using TFEntity.DMC
+@using TFEntity.DMC.Hub
+@using FBUtility
+@using DB_Objects
+
+
+@inject ConnectedUser _ConnectedUser
+@inject ConnectedUserList _ConnectedUserList
+
+@inject NavigationManager navigationManager
+@inject fxSessionService SessionService
+@inject IJSRuntime jsRuntime
+
+
+<div class="row" style="margin-left:10px;">
+    <div class="col-2" style="max-height:80vh; overflow-y:auto; ">
+        <h3>AdminConsole</h3>
+        <p @onclick="@(()=>selectedType = typeof(UserActivityConsole))">User Actity Console</p>
+        @* <p @onclick="@(()=>selectedType = typeof(ReGenerateXML_Cache))">XML Generate</p> *@
+        <p @onclick="@(()=>selectedType = typeof(DB_Profiler))">Dowload DB Profiler</p>
+    </div>
+    <div class="col-10">
+        @if (selectedType != null)
+        {
+            <DynamicComponent Type="@selectedType" />
+        }
+    </div>
+</div>
+
+
+
+@code {
+
+
+    private Type? selectedType;
+
+
+    async Task showUserAcitity()
+    {
+        selectedType = typeof(UserActivityConsole);
+    }
+
+
+    async Task doXML()
+    {
+        string sql = $@"SELECT * FROM Form_Meta_Info";
+
+        bool rv = "Form_Meta_Info".reGenerateXML(sql);
+    }
+
+
+}
