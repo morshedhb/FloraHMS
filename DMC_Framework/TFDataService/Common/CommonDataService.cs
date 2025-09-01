@@ -2665,6 +2665,22 @@ namespace TFDataService.Common
 		}
 
 
+		public DataSet getDataSet(string sql, string app_db_name)
+		{
+			DataSet ds = new DataSet();
+			try
+			{
+				var db = DBCon.GetCon("ConStr", app_db_name);
+				ds = db.GetDataSet(sql);
+			}
+			catch (Exception ex)
+			{
+				throw ex;
+			}
+
+			return ds;
+		}
+
 
 
 	}

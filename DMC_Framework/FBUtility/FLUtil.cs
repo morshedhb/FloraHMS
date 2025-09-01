@@ -1647,7 +1647,22 @@ namespace FBUtility
 								throw exx;
 							}
 						}
-
+						else if (a.toUpper() == "DATASET")
+						{
+							DataSet ds = JsonConvert.DeserializeObject<DataSet>(data.Result);
+							if (ds != null && ds.Tables.Count > 0)
+							{
+								DataTable dt = ds.Tables[0];
+								if (dt.Columns.Contains("ERRORMESSAGE"))
+								{
+									string erroCode = dt.Rows[0][0].toString();
+									string erroMessage = dt.Rows[0][1].toString();
+									Exception exx = new Exception(erroMessage);
+									//return null;
+									throw exx;
+								}
+							}
+						}
 
 						return result;
 					}
@@ -1670,7 +1685,22 @@ namespace FBUtility
 									throw exx;
 								}
 							}
-
+							else if (a.toUpper() == "DATASET")
+							{
+								DataSet ds = JsonConvert.DeserializeObject<DataSet>(data.Result);
+								if (ds != null && ds.Tables.Count > 0)
+								{
+									DataTable dt = ds.Tables[0];
+									if (dt.Columns.Contains("ERRORMESSAGE"))
+									{
+										string erroCode = dt.Rows[0][0].toString();
+										string erroMessage = dt.Rows[0][1].toString();
+										Exception exx = new Exception(erroMessage);
+										//return null;
+										throw exx;
+									}
+								}
+							}
 							return result;
 						}
 					}

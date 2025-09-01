@@ -7,7 +7,6 @@ using System.ComponentModel.Design;
 using System.Data;
 using System.Data.Common;
 using System.Linq;
-using System.Reflection.Metadata;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
@@ -21,6 +20,8 @@ namespace Administration_Logics
 {
     public class Payer_Service
     {
+
+
         private DataTable getDataTable_Ext(string sql)
         {
             DMC_All_Class rv = new DMC_All_Class();
@@ -53,9 +54,7 @@ namespace Administration_Logics
 
             if (p.RID == "ADMTOP01016")
             {
-                string stateId = fList.FirstOrDefault(r => r.RID == "ADMTOP01016").FieldValue;
-
-                sql = $@"SELECT cityid,cityname FROM citymaster where stateid={stateId} and active=1 order by cityname";
+                sql = $@"SELECT cityid,cityname FROM citymaster where stateid={p.FieldValue} and active=1 order by cityname";
                 dt = sql.getDataTable();
 
                 if (dt.hasRow())
@@ -195,6 +194,6 @@ namespace Administration_Logics
 
         #endregion
 
-        
+
     }
 }

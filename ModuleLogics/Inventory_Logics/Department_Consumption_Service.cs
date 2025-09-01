@@ -502,40 +502,16 @@ namespace Inventory_Logics
             #region Grid Load
             try
             {
-                sql = $@"exec SP_SG_GetDEPConsumption_DY '{findText}'";
+                /*sql = $@"exec SP_SG_GetDEPConsumption_DY '{findText}'";
                 dt = sql.getDataTable();
                 if (dt.hasRow())
                 {
                     MapDataTableToFormFields(dt, fParameters);
-                    //SetFieldsVisibleYN(fParameters, new[] { "INV04055" }, "N");
-                    //SetFieldsVisibleYN(fParameters, new[] { "INV04055" }, "Y");
-                }
-                
-                    var encodedBy = fParameters.FirstOrDefault(r => r.RID == "INV04059").FieldValue;
-                    var department = fParameters.FirstOrDefault(r => r.RID == "INV04052").FieldValue;
-
-                    sql = $@"EXEC SP_SG_GetBrandDropDownList_DY '{encodedBy}','{department}' ";
-                    dt = sql.getDataTable();
-                    if (dt.hasRow())
-                    {
-                        DataRow nrow = dt.NewRow();
-                        nrow["DataText"] = "Please select";
-                        nrow["DataValue"] = "-1";
-                        dt.Rows.InsertAt(nrow, 0);
-                        ParamValuesList.RemoveAll(x => x.RID == "INV040519");
-                        foreach (DataRow dr in dt.Rows)
-                        {
-                            fParameters.Where(r => r.FieldIndex == 0).FirstOrDefault().FieldValue = dt.Rows[0]["DataValue"].ToString();
-                            FieldValues fv = new FieldValues();
-                            fv.RID = "INV040519"; // static affected filed
-                            fv.DataText = dr["DataText"].ToString();
-                            fv.DataValue = dr["DataValue"].toString();
-                            ParamValuesList.Add(fv);
-                        }
-                    }
+                    SetFieldsVisibleYN(fParameters, new[] { "INV04058" }, "N");
+                    SetFieldsVisibleYN(fParameters, new[] { "INV04055" }, "Y");
+                }*/
 
                 var inyHospitalLocationId = msession.CurrentUser.branch_code;
-                                
                 int intStoreId = Convert.ToInt32(fParameters.FirstOrDefault(r => r.RID == "INV040536")?.FieldValue);
                 int intFacilityId = Convert.ToInt32(fParameters.FirstOrDefault(r => r.RID == "INV040539")?.FieldValue);
                 var chrProcessStatus = fParameters.FirstOrDefault(r => r.RID == "INV040533")?.FieldValue.Replace("ZZ", "");
@@ -559,9 +535,12 @@ namespace Inventory_Logics
                         var MrpAmt = dt.Rows[i][14].toString();
                         var expDate = dt.Rows[i][27].toString();
                         var TaxAmt = dt.Rows[i][17].toString();
-                        var netAmount = (decimal.Parse(quantity) * decimal.Parse(costPrice)).toString();
+                        var netAmount = (int.Parse(quantity) * int.Parse(costPrice)).toString();
                         var bitActive = "1";
-                        var consumptionId = "0";                    
+                        var consumptionId = "0";
+
+                        
+
 
                         //add to grid
                         AddOrUpdateGridRow(fMaster, fParameters, ParamValuesList, batchId, batchNo, ItemId, itemName,
@@ -573,12 +552,13 @@ namespace Inventory_Logics
 
                     var myDepartment = dt.Rows[0][3].ToString();
                     var myDocumentNo = dt.Rows[0][1].ToString();
-/*
+
                     fParameters.FirstOrDefault(r => r.RID == "INV04052").FieldValue = dt.Rows[0][3].ToString(); //Department
                     fParameters.FirstOrDefault(r => r.RID == "INV040511").FieldValue = dt.Rows[0][1].ToString(); //Document No
                     fParameters.FirstOrDefault(r => r.RID == "INV04057").FieldValue = dt.Rows[0][4].ToString(); //Remarks
-                    fParameters.FirstOrDefault(r => r.RID == "INV04051").FieldValue = location.ToString(); //Location*/
-/*
+                    fParameters.FirstOrDefault(r => r.RID == "INV04051").FieldValue = location.ToString(); //Location
+
+
                     fParameters.FirstOrDefault(r => r.RID == "INV040531").FieldValue = dt.Rows[0][16].ToString(); //Item Name
                     fParameters.FirstOrDefault(r => r.RID == "INV040520").FieldValue = dt.Rows[0][10].ToString(); //batch no
                     fParameters.FirstOrDefault(r => r.RID == "INV040521").FieldValue = dt.Rows[0][27].ToString(); //expiry date
@@ -588,10 +568,11 @@ namespace Inventory_Logics
                     fParameters.FirstOrDefault(r => r.RID == "INV040524").FieldValue = dt.Rows[0][12].ToString(); //SalePrice
                     fParameters.FirstOrDefault(r => r.RID == "INV040525").FieldValue = dt.Rows[0][14].ToString(); //MRP
                     fParameters.FirstOrDefault(r => r.RID == "INV040526").FieldValue = dt.Rows[0][8].ToString(); //Net Amt
-                    fParameters.FirstOrDefault(r => r.RID == "INV040527").FieldValue = dt.Rows[0][17].ToString(); //Tax      */              
+                    fParameters.FirstOrDefault(r => r.RID == "INV040527").FieldValue = dt.Rows[0][17].ToString(); //Tax                    
                     
                 }
 
+                //Set to Forms
 
             }
             catch (Exception ex)

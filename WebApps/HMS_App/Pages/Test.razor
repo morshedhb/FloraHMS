@@ -1,0 +1,46 @@
+﻿@page "/Test"
+
+
+@using FB_DB_Query
+@using System.Data
+
+
+
+<h3>Test</h3>
+
+<button Class="btn btn-primary" @onclick="@getDataSet">Test DataSet</button>
+<p>@stringCount</p>
+
+
+
+@code {
+
+
+
+    public DataSet ds { get; set; } = new DataSet();
+
+    string stringCount = "";
+
+    void getDataSet()
+    {
+        try
+        {
+            string dbName = "SeegmaHMS";
+            string sql = $@"exec aaa_asp_test_zaman 'nothing'";
+
+            var ds = sql.getDataSet();
+
+            stringCount = $@"DataSet has {ds.Tables.Count} Tables";
+
+        }
+        catch (Exception ex)
+        {
+            stringCount = ex.Message;
+        }
+
+        StateHasChanged();
+
+
+    }
+
+}

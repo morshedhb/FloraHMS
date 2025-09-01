@@ -1118,5 +1118,47 @@ namespace TFCommon_API.Controllers
 		}
 
 
+		[HttpPost("[action]")]
+		public DataSet GetDs([FromBody] SpExecute_Entity pObj)
+		{
+			//Added by zaman at 31-Aug-2025 
+
+			formSettings = pObj.formSettings;
+			string query = pObj.sp_name;
+			DataSet ds = new DataSet();
+
+			try
+			{
+				ds = new CommonDataService(formSettings).getDataSet(query, pObj.app_db_name);
+			}
+			catch (Exception ex)
+			{
+				string log = $@"TF_CommonController>GetDs>{ex.Message}";
+				log.toWriteLog();
+
+				//throw ex;
+				//new CommonDataService(formSettings).InsertError2DB(pObj.sp_name, ex.Message, pObj.app_db_name);
+				app_error_log_entity err = new app_error_log_entity();
+				err.query_text = pObj.sp_name;
+				err.error_msg = ex.Message;
+				err.remarks = "GetDs method of TF common controller";
+				new CommonDataService(formSettings).InsertError2DB(err);
+
+				ds = new DataSet();
+				DataTable dt = new DataTable();
+				dt.Columns.Add("ErrorCode");
+				dt.Columns.Add("ErrorMessage");
+				DataRow dr = dt.NewRow();
+				dr["ErrorCode"] = "-1";
+				dr["ErrorMessage"] = ex.Message;
+				dt.Rows.Add(dr);
+				dt.TableName = "ErrorDt";
+				ds.Tables.Add(dt);
+			}
+
+			return ds;
+		}
+
+
 	}
 }
